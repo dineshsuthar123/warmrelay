@@ -1,0 +1,10 @@
+node_modules/
+.local/
+.env*
+!.env.example
+dist/
+.aws-sam/
+playwright-report/
+test-results/
+*.log
+*.tsbuildinfo
