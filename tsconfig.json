@@ -1,4 +1,24 @@
 {
- "compilerOptions":{"module":"ESNext","moduleResolution":"Bundler","target":"ES2023","lib":["ES2023","DOM","DOM.Iterable"],"types":["node","vite/client"],"jsx":"react-jsx","allowImportingTsExtensions":true,"noEmit":true,"strict":true,"skipLibCheck":true,"esModuleInterop":true},
- "include":["apps","services","packages","tests","scripts","*.ts"]
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "apps",
+    "services",
+    "packages",
+    "tests",
+    "scripts",
+    "infra/*.ts",
+    "*.ts"
+  ]
 }

@@ -1,0 +1,378 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: WarmRelay isolated synthetic demo only. Recreate to reset.
+Parameters:
+  ApiConcurrency:
+    Type: Number
+    Default: 8
+    MinValue: 1
+    MaxValue: 20
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    Handler: index.handler
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Data
+        ORG_ID: demo
+
+Resources:
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Ref AWS::StackName
+      ProtocolType: HTTP
+      # Browser traffic is same-origin through the distribution. No CORS.
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 30
+  Data:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub warmrelay-demo-${Api}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: PK, AttributeType: S}
+        - {AttributeName: SK, AttributeType: S}
+      KeySchema:
+        - {AttributeName: PK, KeyType: HASH}
+        - {AttributeName: SK, KeyType: RANGE}
+      Tags:
+        - {Key: Environment, Value: warmrelay-demo}
+  ApplicationLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /warmrelay/${Api}/application
+      RetentionInDays: 7
+  MaintenanceLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /warmrelay/${Api}/maintenance
+      RetentionInDays: 7
+  Execution:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: DemoDataAndLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:ConditionCheckItem
+                Resource: !GetAtt Data.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !GetAtt ApplicationLogs.Arn
+                  - !GetAtt MaintenanceLogs.Arn
+  Application:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/application/
+      Role: !GetAtt Execution.Arn
+      Timeout: 15
+      ReservedConcurrentExecutions: !Ref ApiConcurrency
+      Environment:
+        Variables:
+          ISSUER: !Sub https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${Pool}
+          CLIENT_ID: !Ref SpaClient
+      LoggingConfig:
+        LogGroup: !Ref ApplicationLogs
+        LogFormat: Text
+  Maintenance:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/maintenance/
+      Role: !GetAtt Execution.Arn
+      Timeout: 45
+      ReservedConcurrentExecutions: 1
+      LoggingConfig:
+        LogGroup: !Ref MaintenanceLogs
+        LogFormat: Text
+      Events:
+        EveryMinute:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(1 minute)
+            FlexibleTimeWindow: {Mode: 'OFF'}
+            RetryPolicy:
+              MaximumEventAgeInSeconds: 120
+              MaximumRetryAttempts: 1
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Application.Arn}/invocations
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 17000
+  GatewayPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref Application
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/*/api/v1/*
+  AccessToken:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref Api
+      AuthorizerType: JWT
+      Name: CognitoAccess
+      IdentitySource: ['$request.header.Authorization']
+      JwtConfiguration:
+        Issuer: !Sub https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${Pool}
+        Audience: [!Ref SpaClient]
+  PrivateApi:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: ANY /api/v1/{proxy+}
+      AuthorizationType: JWT
+      AuthorizerId: !Ref AccessToken
+      AuthorizationScopes: [warmrelay/access]
+      Target: !Sub integrations/${Integration}
+  PublicDemo:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: GET /api/v1/public/demo
+      AuthorizationType: NONE
+      Target: !Sub integrations/${Integration}
+
+  Pool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolTier: LITE
+      UsernameConfiguration: {CaseSensitive: false}
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - {Name: admin_only, Priority: 1}
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 16
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 1
+      UserPoolTags: {Environment: warmrelay-demo}
+  LoginDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub warmrelay-${Api}
+      ManagedLoginVersion: 1
+      UserPoolId: !Ref Pool
+  ResourceServer:
+    Type: AWS::Cognito::UserPoolResourceServer
+    Properties:
+      UserPoolId: !Ref Pool
+      Identifier: warmrelay
+      Name: WarmRelay
+      Scopes:
+        - ScopeName: access
+          ScopeDescription: Access the drive as your assigned member
+  SpaClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: ResourceServer
+    Properties:
+      ClientName: warmrelay-spa
+      UserPoolId: !Ref Pool
+      GenerateSecret: false
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, warmrelay/access]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 15
+      IdTokenValidity: 15
+      RefreshTokenValidity: 1
+      TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: days}
+      CallbackURLs:
+        - !Sub https://${Distribution.DomainName}/
+      LogoutURLs:
+        - !Sub https://${Distribution.DomainName}/
+
+  Files:
+    Type: AWS::S3::Bucket
+    Properties:
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+  OriginAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub warmrelay-${Api}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  ReadFiles:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Files
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub ${Files.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt Files.Arn, !Sub '${Files.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
+  SpaRoutes:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub warmrelay-${Api}-spa
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Rewrite only extensionless frontend paths. Preserve API errors.
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var r = event.request;
+          if (r.uri === '/api' || r.uri.startsWith('/api/')) return r;
+          if (r.uri.split('/').pop().indexOf('.') < 0) r.uri = '/index.html';
+          return r;
+        }
+  Security:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub warmrelay-${Api}
+        SecurityHeadersConfig:
+          ContentTypeOptions: {Override: true}
+          FrameOptions: {FrameOption: DENY, Override: true}
+          ReferrerPolicy: {ReferrerPolicy: no-referrer, Override: true}
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            Override: true
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: !Sub >-
+              default-src 'none'; base-uri 'none'; frame-ancestors 'none';
+              script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;
+              font-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'self';
+              connect-src 'self' https://cognito-idp.${AWS::Region}.${AWS::URLSuffix} https://${LoginDomain}.auth.${AWS::Region}.amazoncognito.com
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        Origins:
+          - Id: files
+            DomainName: !GetAtt Files.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccess.Id
+            S3OriginConfig: {OriginAccessIdentity: ''}
+          - Id: api
+            DomainName: !Sub ${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: files
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # CachingDisabled
+          ResponseHeadersPolicyId: !Ref Security
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SpaRoutes.FunctionARN
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # AllViewerExceptHostHeader
+            ResponseHeadersPolicyId: !Ref Security
+          - PathPattern: /assets/*
+            TargetOriginId: files
+            ViewerProtocolPolicy: redirect-to-https
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+            ResponseHeadersPolicyId: !Ref Security
+
+  Errors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Inspect application logs for integration failures and throttling before replaying intents.
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - {Name: ApiId, Value: !Ref Api}
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+  ReleaseLag:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Check the schedule, table and maintenance logs for stalled releases. Run read-only reconciliation.
+      Namespace: WarmRelay
+      MetricName: ExpiryLag
+      Dimensions:
+        - {Name: Table, Value: !Ref Data}
+      Statistic: Maximum
+      Period: 180
+      EvaluationPeriods: 2
+      Threshold: 180
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: breaching
+
+Outputs:
+  Origin: {Value: !Sub 'https://${Distribution.DomainName}'}
+  DistributionId: {Value: !Ref Distribution}
+  Bucket: {Value: !Ref Files}
+  DemoTable: {Value: !Ref Data}
+  DemoPool: {Value: !Ref Pool}
+  ClientId: {Value: !Ref SpaClient}
+  Issuer: {Value: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${Pool}'}
+  Login: {Value: !Sub 'https://${LoginDomain}.auth.${AWS::Region}.amazoncognito.com'}
+  ApiId: {Value: !Ref Api}
+  Region: {Value: !Ref 'AWS::Region'}
