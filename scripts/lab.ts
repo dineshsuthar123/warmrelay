@@ -7,14 +7,16 @@ try {
     "390x844 local preview, five fresh contexts, no CPU or network throttling",
   );
   const targets = [
-    ["#17251f", "#f7f4ee"],
-    ["#55645b", "#fffdf9"],
-    ["#fffdf9", "#a33d24"],
-    ["#28664b", "#fffdf9"],
-    ["#814608", "#fbedd2"],
-    ["#848b81", "#fffdf9"],
+    ["#183029", "#f6f3ec"],
+    ["#53645c", "#fffefa"],
+    ["#ffffff", "#a63e25"],
+    ["#246044", "#e4f0e7"],
+    ["#774209", "#fff0d3"],
+    ["#80887e", "#fffefa"],
     ["#788078", "#ffffff"],
-    ["#1d4ed8", "#f7f4ee"],
+    ["#1d4ed8", "#f6f3ec"],
+    ["#254f70", "#e5eef5"],
+    ["#504476", "#ebeafb"],
   ];
   function light(color: string) {
     const c = [1, 3, 5]
@@ -40,12 +42,12 @@ try {
       }).observe({ type: "layout-shift", buffered: true });
     });
     await page.goto("http://127.0.0.1:5173/");
-    await page.locator(".task").first().waitFor({ timeout: 8000 });
+    await page.locator(".coverage-row").first().waitFor({ timeout: 8000 });
     const first = await page.evaluate(() => Math.round(performance.now()));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(1000);
     console.log(
-      "First task visible ms",
+      "First receiving need visible ms",
       first,
       "unexpected shift sum through next second",
       await page.evaluate(() =>

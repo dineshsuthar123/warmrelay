@@ -64,6 +64,12 @@ export const commands = {
     reason,
     actualQty: z.int().min(0).max(10000).optional(),
   }),
+  dispositions: z.strictObject({
+    ...check,
+    missionVersion: version,
+    evidenceId: id,
+    reason,
+  }),
 };
 export type Command = keyof typeof commands;
 export type Input<K extends Command> = z.infer<(typeof commands)[K]>;
@@ -147,6 +153,41 @@ export type Activity = {
   missionId?: string;
   reason?: string;
 };
+// The original server timestamp is "at" on both legacy and new records.
+export const incidentSchema = z.strictObject({
+  id,
+  missionId: id,
+  version,
+  at: time,
+  actor: z.string(),
+  reason,
+  status: z.enum(["OPEN", "RESOLVED"]),
+  command: z.enum(["incidents", "delivery-reports"]),
+  quantity: qty,
+  actualQty: z.int().min(0).max(10000).optional(),
+  reportedNeedId: id,
+  currentNeedId: id,
+  reportedAt: time.optional(),
+  canReview: z.boolean(),
+  evidence: z
+    .strictObject({
+      id,
+      at: time,
+      actor: z.string(),
+      command: z.enum(["receipts", "returns"]),
+      quantity: qty,
+    })
+    .optional(),
+  review: z
+    .strictObject({
+      reason,
+      actor: z.string(),
+      at: time,
+      evidenceId: id,
+    })
+    .optional(),
+});
+export type Incident = z.infer<typeof incidentSchema>;
 export type Board = {
   session: Session;
   locations: Location[];
@@ -155,6 +196,7 @@ export type Board = {
   missions: Mission[];
   suggestions: { lotId: string; needId: string; quantity: number }[];
   activity: Activity[];
+  incidents: Incident[];
   now: string;
 };
 export type Result = { id: string; command: string; outcome: string };

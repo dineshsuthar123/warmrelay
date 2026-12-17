@@ -336,8 +336,10 @@ async function verify() {
   if (
     board.session?.role !== "public" ||
     board.session.subject ||
+    !Array.isArray(board.incidents) ||
+    board.incidents.length !== 0 ||
     !response.headers.get("cache-control")?.includes("no-store") ||
-    /"(volunteerSubject|notes|password|access_token)"\s*:/.test(
+    /"(volunteerSubject|notes|password|access_token|review|actorSubject|confirmationEventId|evidenceId)"\s*:/.test(
       JSON.stringify(board),
     )
   )

@@ -1,62 +1,25 @@
-import { expect, test, type Page, type Browser } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
 import { writeFileSync, readFileSync } from "node:fs";
 import { DeleteTableCommand } from "@aws-sdk/client-dynamodb";
-const base = "http://127.0.0.1:5174";
-const issues: string[] = [];
-const button = (p: Page, name: string) =>
-  p.getByRole("button", { name, exact: true });
-const snap = async (p: Page, name: string) => {
-  await p.evaluate(() => document.fonts.ready);
-  expect(
-    await p.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-    name,
-  ).toBeTruthy();
-  await p.screenshot({ path: "evidence/" + name + ".png" });
-};
-async function sign(p: Page, alias: string) {
-  await p.goto(base + "/__local");
-  await p.locator('[value="' + alias + '"]').click();
-  await expect(p.locator("h1")).toBeVisible();
-}
-async function account(
-  browser: Browser,
-  alias: string,
-  width = 1440,
-  height = 900,
-) {
-  const context = await browser.newContext({
-    baseURL: base,
-    viewport: { width, height },
-    reducedMotion: "reduce",
-  });
-  const p = await context.newPage();
-  p.on("pageerror", (e) => issues.push(e.message));
-  await sign(p, alias);
-  return p;
-}
-async function scan(p: Page, view: string) {
-  const result = await new AxeBuilder({ page: p }).analyze();
-  const problems = result.violations.map((x) => ({
-    id: x.id,
-    impact: x.impact,
-    nodes: x.nodes.map((n) => n.target),
-  }));
-  console.log("axe", view, JSON.stringify(problems));
-  expect
-    .soft(problems.filter((x) => ["critical", "serious"].includes(x.impact!)))
-    .toEqual([]);
-}
-async function refresh(p: Page) {
-  await Promise.all([
-    p.waitForResponse((r) => r.url().endsWith("/board")),
-    button(p, "Refresh drive").click(),
-  ]);
-}
-const getBoard = async (p: Page) =>
-  await (await p.request.get(base + "/api/v1/board")).json();
+import {
+  account,
+  base,
+  button,
+  captures,
+  enter,
+  getBoard,
+  issues,
+  panel,
+  refresh,
+  revise,
+  scan,
+  sign,
+  snap,
+  storedReports,
+  submit,
+  tabTo,
+  checkReflow,
+} from "./support";
 test.afterAll(async () => {
   const t = readFileSync(".local/e2e-table", "utf8");
   if (!/^WarmRelayTestUI[a-f0-9-]{36}$/.test(t))
@@ -81,15 +44,43 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
   const priv = await page.request.get("/api/v1/board");
   expect(priv.status()).toEqual(401);
   expect(priv.headers()["cache-control"]).toBe("no-store");
+  const forbidden = await page.request.post("/api/v1/missions", {
+    data: { lotId: "L1", needId: "A", quantity: 1, requirementsRevision: 1 },
+    headers: { Origin: base, "Idempotency-Key": "public-attempt" },
+  });
+  expect(forbidden.status()).toBe(401);
   await page.goto("/");
-  await expect(
-    page.locator(".top").getByText("Sample drive — read-only"),
-  ).toBeVisible();
-  await button(page, "Review match").click();
+  await expect(page.getByText(/read.only/i).first()).toBeVisible();
+  await expect(page.getByText(/fictional|sample drive/i).first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await snap(page, "preview-390");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const row = page.locator(".coverage-row").filter({ hasText: "Site A" });
+  await enter(row);
+  await expect(page).toHaveURL(/#\/need\/A$/);
+  const preview = page.locator(".match").first();
+  await tabTo(page, preview);
+  await page.keyboard.press("Enter");
+  await expect(panel(page)).toContainText("North");
   await expect(button(page, "Claim pickup")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(button(page, "Review match")).toBeFocused();
+  await expect(preview).toBeFocused();
   const p = await account(browser, "coord");
+  const b = await getBoard(p);
+  expect(b.lots.reduce((sum, l) => sum + l.availableQty, 0)).toBe(20);
+  expect(b.needs.reduce((sum, n) => sum + n.targetQty, 0)).toBe(32);
+  expect(b.needs).toHaveLength(3);
+  expect(b.missions).toHaveLength(0);
+  expect(b.suggestions).toHaveLength(6);
+  const work = p.locator(".coverage-row");
+  await expect(work).toHaveCount(3);
+  await expect(p.locator("main")).toContainText(/32\s+blankets requested/i);
+  await expect(p.locator("main")).toContainText(/20\s+ready/i);
+  await expect(p.locator("main")).toContainText(/6 possible matches/i);
+  await expect(
+    p.getByRole("heading", { name: /Live handoffs\s*0/ }),
+  ).toBeVisible();
+  const viewports = [];
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
@@ -100,35 +91,91 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
   ]) {
     await p.setViewportSize({ width, height });
     await snap(p, "board-" + width);
+    // document overflow alone misses single letters wrapping inside flex items.
+    const splitWords = await p.evaluate(() => {
+      const results: string[] = [];
+      for (const cell of document.querySelectorAll(
+        ".logo,.ledger span,.identity small",
+      )) {
+        for (const text of cell.childNodes) {
+          if (text.nodeType !== Node.TEXT_NODE) continue;
+          const range = document.createRange();
+          for (const word of text.textContent!.matchAll(/\S+/g)) {
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            if (range.getClientRects().length > 1) results.push(word[0]);
+          }
+        }
+      }
+      return results;
+    });
+    expect.soft(splitWords, "Avoid splitting labels at " + width).toEqual([]);
+    const firstNeedTop = await work
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().top);
+    viewports.push({ width, height, splitWords, firstNeedTop });
+    if (width === 390) {
+      const y = firstNeedTop;
+      console.log("First need top at 390x844", y, "CSS px");
+      expect(y).toBeLessThanOrEqual(400);
+      await scan(p, "mobile workbench");
+    }
   }
-  await button(p, "Show schematic").click();
+  writeFileSync(
+    captures + "/viewports.json",
+    JSON.stringify(viewports, null, 2),
+  );
+  await button(p, "Menu").click();
+  await p
+    .getByRole("navigation")
+    .getByRole("button", { name: /^Schematic/ })
+    .click();
   await expect(p.locator(".schematic")).toBeVisible();
-  await button(p, "Show task list").click();
+  await p.goBack();
+  await expect(work).toHaveCount(3);
   await p.setViewportSize({ width: 1440, height: 900 });
   await scan(p, "board");
+  expect(
+    await p.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
+  ).toBe(true);
+  expect(
+    await work.first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.animationName, style.transitionDuration];
+    }),
+  ).toEqual(["none", "0s"]);
   await p.evaluate(() => {
     document.documentElement.style.zoom = "2";
   });
-  await button(p, "Review match").click();
-  await expect(p.getByRole("dialog")).toBeVisible();
+  await enter(work.first());
+  await enter(p.locator(".match").first());
+  await expect(panel(p)).toBeVisible();
+  await p.keyboard.press("Escape");
   await p.keyboard.press("Escape");
   await p.evaluate(() => {
     document.documentElement.style.zoom = "";
   });
   console.log("200% document zoom opens match. Also checked 720x450 reflow.");
-  await button(p, "Search tasks").click();
   await p.getByRole("searchbox").fill("no matches");
   await button(p, "Clear filters").click();
-  await expect(p.locator(".task")).toHaveCount(6);
-  await p.locator(".task").first().focus();
-  await p.keyboard.press("Enter");
-  await p.keyboard.press("Escape");
-  await button(p, "Review match").focus();
-  await p.keyboard.press("Enter");
-  await expect(p.getByRole("dialog")).toBeVisible();
+  await expect(work).toHaveCount(3);
+  await enter(work.first());
+  await expect(p).toHaveURL(/#\/need\/A$/);
+  await p.reload();
+  await expect(panel(p)).toContainText("Site A");
+  await p.goBack();
+  await expect(work).toHaveCount(3);
+  await enter(work.first());
+  const first = p.locator(".match").first();
+  await enter(first);
+  await expect(panel(p)).toBeVisible();
   await scan(p, "review");
   await p.keyboard.press("Escape");
-  await expect(button(p, "Review match")).toBeFocused();
+  await expect(first).toBeFocused();
+  await p.keyboard.press("Escape");
+  await expect(work.first()).toBeFocused();
   const latencies = [];
   for (let i = 0; i < 50; i++) {
     const t = performance.now();
@@ -143,7 +190,7 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
     latencies[49],
   );
   writeFileSync(
-    "evidence/latency.json",
+    captures + "/latency.json",
     JSON.stringify({ unit: "ms", ordered: latencies }),
   );
   await p.close();
@@ -158,7 +205,15 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
     account(browser, "volB", 390, 844),
     account(browser, "siteB"),
   ]);
-  for (const p of [v1, v2]) await p.locator(".task").first().click();
+  for (const p of [v1, v2])
+    await enter(
+      p
+        .locator(".match")
+        .filter({ hasText: "North" })
+        .filter({ hasText: "Site A" })
+        .first(),
+    );
+  await tabTo(v1, button(v1, "Claim pickup"));
   await scan(v1, "claim");
   await snap(v1, "claim-390");
   const claims = await Promise.all(
@@ -166,7 +221,7 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
       const reply = p.waitForResponse(
         (r) => r.url().endsWith("/missions") && r.request().method() === "POST",
       );
-      await button(p, "Claim pickup").click();
+      await enter(button(p, "Claim pickup"));
       return (await reply).status();
     }),
   );
@@ -182,104 +237,226 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await expect(button(v, "Confirm collection")).toBeVisible();
   await scan(v, "reserved");
   const keys: string[] = [];
+  const pickups: object[] = [];
   await v.route("**/pickup", async (route) => {
     keys.push(route.request().headers()["idempotency-key"]);
+    pickups.push(route.request().postDataJSON());
     if (keys.length === 1) {
       expect((await route.fetch()).status()).toBe(200);
       await route.abort("failed");
     } else await route.continue();
   });
-  await button(v, "Confirm collection").click();
-  await expect(v.getByText(/Outcome unknown/)).toBeVisible();
+  await enter(button(v, "Confirm collection"));
+  await expect(
+    v.getByRole("status").filter({ hasText: /Outcome unknown/ }),
+  ).toBeVisible();
   await snap(v, "unknown-390");
   expect((await getBoard(c)).lots[0].inTransitQty).toBe(12);
   await v.reload();
   await expect(button(v, "Check and retry safely")).toBeVisible();
   expect(keys.length).toBe(1);
-  await button(v, "Check and retry safely").click();
+  await enter(button(v, "Check and retry safely"));
   await expect(button(v, "Report delivery")).toBeEnabled();
   expect(keys.length).toBe(2);
+  expect(keys[0]).toBeTruthy();
   expect(keys[0]).toBe(keys[1]);
+  expect(pickups[1]).toEqual(pickups[0]);
   console.log(
     "Pickup HTTP response dropped after 200, retry same key",
     keys[0] === keys[1],
   );
-  await button(a, "Needs").click();
+  const before = await getBoard(c),
+    holder = before.missions[0].volunteerName;
+  expect(before.missions[0]).toMatchObject({
+    state: "IN_TRANSIT",
+    currentNeedId: "A",
+    quantity: 12,
+  });
+  await enter(button(a, "Needs"));
   await refresh(a);
-  await button(a, "Amend need").click();
+  await enter(button(a, "Amend need"));
   await a.getByLabel("Target quantity").fill("0");
   await a.getByLabel("Reason").fill("Receiving room closed");
-  await button(a, "Review changes").click();
-  await expect(a.getByText(/Target 12 → 0/)).toBeVisible();
-  await button(a, "Confirm changes").click();
+  await enter(button(a, "Review changes"));
+  await expect(panel(a)).toContainText(/Requested blankets/i);
+  await expect(panel(a)).toContainText(holder);
+  await expect(panel(a)).toContainText(/12\s*(?:→|to)\s*0/);
+  await expect(panel(a)).toContainText(/collected|with volunteer|custody/i);
+  expect((await getBoard(c)).needs[0].targetQty).toBe(12);
+  await snap(a, "impact-1440");
+  await enter(button(a, "Confirm changes"));
   await expect(a.getByRole("dialog")).toHaveCount(0);
   await refresh(c);
-  await c
-    .locator(".task")
-    .filter({ hasText: "With volunteer" })
-    .first()
-    .click();
-  await expect(button(c, "Propose destination")).toBeVisible();
-  await snap(c, "attention-1440");
-  await button(c, "Propose destination").click();
-  await c.getByLabel("New receiving site").selectOption("B");
+  const review = c
+    .locator(".decision")
+    .filter({ hasText: /Review destination/i })
+    .first();
+  await c.setViewportSize({ width: 390, height: 844 });
+  await expect(review).toBeInViewport();
+  await snap(c, "decision-390");
+  await c.setViewportSize({ width: 1440, height: 900 });
+  await enter(review);
+  await expect(c).toHaveURL(
+    new RegExp("#/mission/" + before.missions[0].id + "$"),
+  );
+  const link = c.url();
+  await c.reload();
+  await expect(panel(c)).toContainText(holder);
+  await expect(panel(c)).toContainText("Site A");
+  await loser.goto(link);
+  await expect(loser.locator("body")).toContainText(
+    /unavailable|access|not available|no longer/i,
+  );
+  expect(
+    (
+      await loser.request.get("/api/v1/missions/" + before.missions[0].id)
+    ).status(),
+  ).toBe(404);
+  await enter(button(c, "Propose destination"));
+  const target = panel(c).getByRole("radio", { name: /Site B/ });
+  await expect(panel(c)).toContainText(/8/);
+  await expect(panel(c).getByRole("radio", { name: /Site C/ })).toBeDisabled();
+  await target.press("Space");
   await c.getByLabel("Reason").fill("Site A has closed its receiving room.");
-  await button(c, "Send proposal").click();
-  await expect(c.getByRole("dialog")).toHaveCount(0);
+  await snap(c, "recovery-1440");
+  await enter(button(c, "Review proposal"));
+  await expect(panel(c)).toContainText("Site A");
+  await expect(panel(c)).toContainText("Site B");
+  await expect(panel(c)).toContainText(holder);
+  await expect(panel(c)).toContainText(/accept/i);
+  await snap(c, "proposal-review-1440");
+  await enter(button(c, "Send proposal"));
+  await expect(panel(c)).toHaveCount(0);
+  const proposal = await getBoard(c);
+  expect(proposal.missions[0]).toMatchObject({
+    currentNeedId: "A",
+    proposal: { needId: "B" },
+  });
+  expect(proposal.lots).toEqual(before.lots);
+  expect(proposal.needs[0]).toMatchObject({
+    start: before.needs[0].start,
+    end: before.needs[0].end,
+    validUntil: before.needs[0].validUntil,
+    targetQty: 0,
+    inTransitQty: 12,
+    openBalance: -12,
+  });
+  expect(proposal.needs[1]).toEqual(before.needs[1]);
   await refresh(v);
   await expect(button(v, "Accept destination")).toBeVisible();
-  await button(v, "Accept destination").click();
+  await expect(v.locator("main")).toContainText(
+    /Accepted destination\s*Site A/i,
+  );
+  await expect(v.locator("main")).toContainText("Site B");
+  await button(v, "Accept destination").evaluate((el) =>
+    el.scrollIntoView({ block: "end" }),
+  );
+  await snap(v, "proposal-390");
+  await enter(button(v, "Accept destination"));
   await expect(button(v, "Accept destination")).toHaveCount(0);
   const move = await getBoard(c);
-  expect(move.needs.map((x: any) => x.inTransitQty)).toEqual([0, 12, 0]);
+  expect((await getBoard(a)).missions).toEqual([]);
+  expect(move.missions[0]).toMatchObject({
+    state: "IN_TRANSIT",
+    currentNeedId: "B",
+  });
+  expect(
+    (await a.request.get("/api/v1/missions/" + move.missions[0].id)).status(),
+  ).toBe(404);
+  expect(move.needs.map((x) => x.inTransitQty)).toEqual([0, 12, 0]);
   expect(move.lots[0].inTransitQty).toBe(12);
   await v.setViewportSize({ width: 360, height: 800 });
+  await v.evaluate(() => window.scrollTo(0, 0));
+  await expect(button(v, "Report delivery")).toBeInViewport();
+  const targetHeight = (await button(v, "Report delivery").boundingBox())!
+    .height;
+  console.log("Report delivery target height at 360px", targetHeight);
+  expect(targetHeight).toBeGreaterThanOrEqual(44);
   await snap(v, "mission-360");
   await v.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await v.context().setOffline(true);
-  await button(v, "Report delivery").click();
+  await enter(button(v, "Report delivery"));
   await expect(v.getByText("Saved on this device")).toBeVisible();
+  await expect(v.getByText(/Pending sync/)).toBeVisible();
+  const captured = (await storedReports(v))[0];
   await v.reload();
   await expect(v.getByText("Saved on this device")).toBeVisible();
-  await expect(v.getByText("Site B", { exact: true })).toBeVisible();
+  await expect(v.getByText("Site B", { exact: true }).first()).toBeVisible();
   await snap(v, "offline-360");
-  const pending = await v.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve) => {
-      const req = indexedDB.open("warmrelay");
-      req.onsuccess = () => resolve(req.result);
-    });
-    const rows = db.transaction("reports").objectStore("reports").getAll();
-    return new Promise<any[]>(
-      (resolve) => (rows.onsuccess = () => resolve(rows.result)),
-    );
-  });
+  const pending = await storedReports(v);
   expect(pending).toHaveLength(1);
+  expect(pending[0]).toMatchObject({
+    key: captured.key,
+    body: captured.body,
+    actor: captured.actor,
+  });
+  expect(pending[0].path).toEqual(
+    "missions/" + move.missions[0].id + "/delivery-reports",
+  );
+  expect(pending[0].actor).toBe(
+    "demo/" + (claims[0] === 200 ? "volA" : "volB"),
+  );
   expect(pending[0].body.needId).toBe("B");
   const context = v.context();
   await v.close();
   await context.setOffline(false);
   const switched = await context.newPage();
+  await switched.setViewportSize({ width: 390, height: 844 });
   const reports: string[] = [];
+  const payloads: object[] = [];
   switched.on("request", (r) => {
-    if (r.url().endsWith("delivery-reports"))
+    if (r.url().endsWith("delivery-reports")) {
       reports.push(r.headers()["idempotency-key"]);
+      payloads.push(r.postDataJSON());
+    }
   });
   await sign(switched, claims[0] === 200 ? "volB" : "volA");
   await expect(switched.getByText("Saved on this device")).toHaveCount(0);
+  await refresh(switched);
   expect(reports).toHaveLength(0);
+  expect((await storedReports(switched))[0]).toMatchObject({
+    key: captured.key,
+    actor: captured.actor,
+    body: captured.body,
+  });
   await sign(switched, claims[0] === 200 ? "volA" : "volB");
   await expect(switched.getByText(/Report received/).first()).toBeVisible();
   expect(reports).toEqual([pending[0].key]);
+  expect(payloads).toEqual([captured.body]);
   console.log("Original report replayed once after account switch");
+  await expect.poll(async () => await storedReports(switched)).toHaveLength(0);
+  const evidence = await getBoard(switched);
+  expect(evidence.missions[0]).toMatchObject({
+    state: "DELIVERY_REPORTED",
+    currentNeedId: "B",
+  });
+  expect(evidence.session.activeMissionId).toBe(move.missions[0].id);
+  expect(evidence.needs.find((n) => n.id === "B")!.fulfilledQty).toBe(0);
+  await expect(switched.locator("body")).toContainText(
+    /awaiting receipt|waiting for.+confirm/i,
+  );
+  await snap(switched, "reported-390");
+  await scan(switched, "reported delivery");
+  const unsent = "Please double-check the count with the receiving team.";
+  await enter(button(switched, "Report a problem"));
+  const pendingNote = switched.getByLabel("Reason");
+  await pendingNote.fill(unsent);
+  await expect(button(switched, "Record incident")).toBeEnabled();
   await refresh(site);
-  const receipt = site
-    .locator(".contextpanel")
-    .getByRole("button", { name: "Confirm receipt" });
-  await receipt.click();
-  await site.getByRole("checkbox").check();
+  const arrival = site.locator(".mission-card").first();
+  await expect(arrival).toContainText(holder);
+  await expect(arrival).toContainText("12");
+  await enter(arrival);
+  await enter(button(site, "Confirm receipt"));
+  const check = panel(site).getByRole("checkbox");
+  await tabTo(site, check);
+  await site.keyboard.press("Space");
+  await expect(check).toBeChecked();
+  await snap(site, "receipt-1440");
   await scan(site, "receipt");
   const response = site.waitForResponse((r) => r.url().endsWith("/receipts"));
-  await receipt.click();
+  await tabTo(site, button(site, "Confirm receipt"));
+  await site.keyboard.press("Enter");
   const received = await response;
   expect(received.status()).toBe(200);
   const replay = await site.request.post(received.url(), {
@@ -305,8 +482,29 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
     "audit",
     final.activity.map((e: any) => e.command),
   );
+  await refresh(switched);
+  await expect(switched.locator("main")).toContainText(
+    /Receipt confirmed|Confirmed received/i,
+  );
+  await expect(pendingNote).toHaveValue(unsent);
+  await expect(button(switched, "Record incident")).toBeDisabled();
+  await button(switched, "Discard and go back").scrollIntoViewIfNeeded();
+  await snap(switched, "draft-390");
+  await enter(button(switched, "Discard and go back"));
+  await expect(
+    switched.getByRole("heading", { name: "Available pickups" }),
+  ).toBeVisible();
+  expect((await getBoard(c)).incidents).toEqual([]);
+  console.log(
+    "Volunteer draft survived receipt from another actor. Stale submission blocked until explicitly discarded.",
+  );
+  await snap(switched, "confirmed-390");
   await refresh(c);
-  await button(c, "Activity").click();
+  await enter(button(c, "Activity"));
+  await expect(panel(c)).toContainText("confirmed receipt of 12 blankets");
+  await expect(panel(c)).not.toContainText(
+    "The volunteer must accept before the destination changes",
+  );
   await snap(c, "activity-1440");
   await scan(c, "history");
   expect(issues).toEqual([]);
@@ -315,22 +513,66 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
 
 test("Cross-tab outbox, auth failure, mismatch and coordinator full return", async ({
   browser,
+  page,
 }) => {
   const p = await account(browser, "volA", 390, 844),
     c = await account(browser, "coord");
-  await p.locator(".task").first().click();
+  await p.locator(".match").filter({ hasText: "Site C" }).first().click();
   await button(p, "Claim pickup").click();
   await button(p, "Confirm collection").click();
   await expect(button(p, "Report delivery")).toBeEnabled();
+  const original = (await getBoard(p)).session.activeMissionId!;
+  // Fail writes only. The live board and IndexedDB reads remain available.
+  const quota = await account(browser, "volA", 390, 844);
+  let attempted = 0;
+  quota.on("request", (r) => {
+    if (r.url().endsWith("/delivery-reports")) attempted++;
+  });
+  await quota.addInitScript(() => {
+    const { put, add } = IDBObjectStore.prototype;
+    function fail(): never {
+      throw new DOMException("Device storage is full", "QuotaExceededError");
+    }
+    IDBObjectStore.prototype.put = function (...args) {
+      return this.name === "instructions" || this.name === "reports"
+        ? fail()
+        : put.apply(this, args);
+    };
+    IDBObjectStore.prototype.add = function (...args) {
+      return this.name === "reports" ? fail() : add.apply(this, args);
+    };
+  });
+  await quota.reload();
+  await expect(quota.locator("main")).toContainText("Site C");
+  expect((await getBoard(quota)).session.activeMissionId).toBe(original);
+  await expect(
+    quota.getByText(/Offline instructions unavailable/),
+  ).toBeVisible();
+  await enter(button(quota, "Report delivery"));
+  await expect(quota.getByText(/Could not save this report/)).toBeVisible();
+  expect(await storedReports(quota)).toEqual([]);
+  expect(attempted).toBe(0);
+  await expect(quota.getByText("Saved on this device")).toHaveCount(0);
+  await quota.close();
+
   const other = await p.context().newPage();
   await other.goto(base);
   await expect(button(other, "Report delivery")).toBeEnabled();
   await p.context().setOffline(true);
   await button(p, "Report delivery").click();
   await expect(p.getByText("Saved on this device")).toBeVisible();
+  await expect(p.getByText(/Pending sync/)).toBeVisible();
+  const [row] = await storedReports(p);
+  expect(row.body.needId).toBe("C");
   await button(other, "Report delivery").click();
   await expect(other.getByText(/Another report is pending/)).toBeVisible();
+  expect(await storedReports(other)).toEqual([row]);
   await other.close();
+  const attempts: string[] = [];
+  p.on("request", (r) => {
+    if (r.url().endsWith("/delivery-reports"))
+      attempts.push(r.headers()["idempotency-key"]);
+  });
   let failed = false;
   await p.route("**/delivery-reports", async (route) => {
     failed = true;
@@ -343,17 +585,26 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
   await expect.poll(() => failed).toBe(true);
   await expect(p.getByText(/Sign in as the same volunteer/)).toBeVisible();
   await expect(p.getByText("Saved on this device")).toBeVisible();
+  await refresh(p);
+  expect(attempts).toEqual([row.key]);
+  expect((await storedReports(p))[0]).toMatchObject({
+    key: row.key,
+    sync: { state: "auth" },
+  });
   await p.unroute("**/delivery-reports");
   await p.reload();
   await expect(
-    p.getByText("Reported delivered", { exact: true }),
+    p.getByText("Awaiting receipt", { exact: true }).first(),
   ).toBeVisible();
+  expect(attempts).toEqual([row.key, row.key]);
+  await expect.poll(() => storedReports(p)).toEqual([]);
   await refresh(c);
-  await c
-    .locator(".task")
-    .filter({ hasText: "Reported delivered" })
-    .first()
-    .click();
+  await enter(
+    c.getByRole("navigation").getByRole("button", { name: /^Live handoffs/ }),
+  );
+  const mission = c.locator(".mission-card").filter({ hasText: "Site C" });
+  await expect(mission).toContainText("Awaiting receipt");
+  await enter(mission);
   await button(c, "Report a problem").click();
   await c.getByLabel("Actual quantity, if known").fill("5");
   await c.getByLabel("Reason").fill("Bundle count disagrees with the log");
@@ -365,10 +616,50 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
   expect(
     unsettled.activity.filter((e: any) => e.command === "delivery-reports"),
   ).toHaveLength(2);
-  await c
-    .locator(".task")
-    .filter({ hasText: "Custody awaiting reconciliation" })
-    .click();
+  const first = unsettled.incidents[0];
+  expect(first).toMatchObject({
+    status: "OPEN",
+    quantity: 8,
+    actualQty: 5,
+    missionId: original,
+  });
+  expect(first.evidence).toBeUndefined();
+  const second = "Six loose blankets counted at the collection point";
+  const version = unsettled.missions.find((x) => x.id === original)!.version;
+  await submit(
+    c,
+    "incidents/" + first.id + "/dispositions",
+    {
+      version: first.version,
+      missionVersion: version,
+      evidenceId: "unconfirmed",
+      reason: "No evidence yet",
+    },
+    "POST",
+    409,
+  );
+  await submit(p, "missions/" + original + "/incidents", {
+    version,
+    actualQty: 6,
+    reason: second,
+  });
+  await refresh(c);
+  await enter(button(c, "Overview"));
+  await expect(
+    c.locator(".decision").filter({ hasText: /2 open incidents/i }),
+  ).toHaveCount(1);
+  await enter(
+    c.getByRole("navigation").getByRole("button", { name: /^Exceptions/ }),
+  );
+  const statements = c.locator(".incident-row");
+  await expect(statements).toHaveCount(2);
+  await expect(statements.filter({ hasText: first.reason })).toBeVisible();
+  await expect(statements.filter({ hasText: second })).toBeVisible();
+  await enter(
+    c.getByRole("navigation").getByRole("button", { name: /^Live handoffs/ }),
+  );
+  await expect(mission).toContainText("Custody awaiting reconciliation");
+  await enter(mission);
   await button(c, "Confirm full return").click();
   await c.getByLabel("Reason").fill("Recounted all eight at West");
   await c.getByRole("checkbox").check();
@@ -378,6 +669,64 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
   expect(after.lots[1].availableQty).toBe(8);
   expect(after.lots[1].receivedQty).toBe(8);
   expect(after.needs[2].openBalance).toBe(8);
+  expect(after.incidents).toHaveLength(2);
+  for (const i of after.incidents)
+    expect(i).toMatchObject({
+      status: "OPEN",
+      evidence: { command: "returns", quantity: 8 },
+    });
+  await enter(
+    c.getByRole("navigation").getByRole("button", { name: /^Exceptions/ }),
+  );
+  await enter(statements.filter({ hasText: first.reason }));
+  await expect(c).toHaveURL(base + "/#/incident/" + first.id);
+  await c.reload();
+  await expect(panel(c)).toContainText(first.reason);
+  await expect(panel(c)).toContainText(
+    /returned|return confirmed|full return/i,
+  );
+  await snap(c, "incident-1440");
+  await scan(c, "incident review");
+  const link = c.url();
+  for (const visitor of [p, page]) {
+    await visitor.goto(link);
+    await expect(visitor.locator("body")).toContainText(
+      /unavailable|access|not available|no longer/i,
+    );
+    const detail = await visitor.request.get("/api/v1/incidents/" + first.id);
+    expect([401, 403, 404]).toContain(detail.status());
+    expect(await detail.text()).not.toContain(first.reason);
+    await expect(visitor.locator("body")).not.toContainText(first.reason);
+  }
+  const reason = "Recount and return confirmed at West";
+  await c.getByLabel("Review explanation").fill(reason);
+  await enter(button(c, "Resolve with evidence"));
+  await expect
+    .poll(
+      async () =>
+        (await getBoard(c)).incidents.find((i) => i.id === first.id)?.status,
+    )
+    .toBe("RESOLVED");
+  const resolved = await getBoard(c);
+  expect(resolved.incidents.find((i) => i.id === first.id)).toMatchObject({
+    reason: first.reason,
+    review: { reason },
+  });
+  expect(resolved.incidents.find((i) => i.id !== first.id)).toMatchObject({
+    reason: second,
+    status: "OPEN",
+  });
+  expect(resolved.lots).toEqual(after.lots);
+  expect(resolved.needs).toEqual(after.needs);
+  expect(
+    resolved.missions.map((m) => [m.id, m.state, m.currentNeedId, m.quantity]),
+  ).toEqual(
+    after.missions.map((m) => [m.id, m.state, m.currentNeedId, m.quantity]),
+  );
+  expect((await getBoard(p)).session.activeMissionId).toBeUndefined();
+  console.log(
+    "Quota prevented unsaved dispatch. Two statements retained, one resolved against a full return. All physical counters unchanged by disposition.",
+  );
   console.log(
     "Two offline tabs retained one report through 401. Mismatch left 8 in transit. Full return restored 8 available.",
   );
@@ -388,6 +737,7 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
   browser,
 }) => {
   const p = await account(browser, "coord", 360, 800);
+  await button(p, "Record").tap();
   await button(p, "Record stock").click();
   await button(p, "Add collection point").click();
   await p
@@ -395,7 +745,14 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
     .fill(
       "A very long fictional name for another collection point near the metro station",
     );
-  await button(p, "Save location").click();
+  // Simulate the reduced space above the keyboard. No native IME runs in headless Chromium.
+  await p.setViewportSize({ width: 360, height: 430 });
+  await p.getByLabel("Name").scrollIntoViewIfNeeded();
+  await checkReflow(p, "touch input at 360x430");
+  await expect(p.getByLabel("Name")).toBeFocused();
+  await expect(p.getByLabel("Name")).toBeInViewport();
+  await enter(button(p, "Save location"));
+  await p.setViewportSize({ width: 360, height: 800 });
   await expect(p.getByLabel("Inspected quantity")).toBeVisible();
   await expect(p.locator("select[name=place] option:checked")).toHaveText(
     /very long fictional/,
@@ -429,7 +786,20 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
   await snap(p, "inventory-360");
   await button(p, "Correct available stock").first().click();
   await p.getByLabel("Write off from available").fill("1");
-  await p.getByLabel("Reason").fill("Inspection damage");
+  const longReason = "Inspection damage. ".repeat(15).trim();
+  await p.getByLabel("Reason").fill(longReason);
+  await expect(p.getByLabel("Reason")).toHaveValue(longReason);
+  await p
+    .addStyleTag({
+      content:
+        "body,button,textarea,input,select,small,label {font-size:125% !important}",
+    })
+    .then(async (tag) => {
+      await checkReflow(p, "enlarged form and long reason");
+      await button(p, "Write off available stock").scrollIntoViewIfNeeded();
+      await expect(button(p, "Write off available stock")).toBeInViewport();
+      await tag.evaluate((el) => el.parentNode!.removeChild(el));
+    });
   await button(p, "Write off available stock").click();
   await expect(p.getByRole("dialog")).toHaveCount(0);
   const stock = await getBoard(p);
@@ -438,6 +808,7 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
   );
   await button(p, "Menu").click();
   await button(p, "Needs").click();
+  await button(p, "Record").click();
   await button(p, "Record need").click();
   await button(p, "Add receiving site").click();
   await p.getByLabel("Name").fill("Sample east");
@@ -446,6 +817,8 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
   await button(p, "Confirm need").click();
   await expect(p.getByRole("dialog")).toHaveCount(0);
   expect((await getBoard(p)).needs).toHaveLength(4);
+  await expect(p.locator("main")).toContainText("Sample east");
+  await snap(p, "needs-360");
   await p.setViewportSize({ width: 1280, height: 800 });
   // Break the optional SVG projection only. API data and list rendering remain intact.
   await p.addInitScript(() => {
@@ -456,11 +829,476 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
     }) as typeof document.createElementNS;
   });
   await p.reload();
+  await p
+    .getByRole("navigation")
+    .getByRole("button", { name: /^Schematic/ })
+    .click();
   await expect(p.getByText(/Schematic unavailable/)).toBeVisible();
-  await button(p, "Review match").click();
+  await button(p, "Overview").click();
+  await enter(p.locator(".coverage-row").filter({ hasText: "Site C" }));
+  await enter(p.locator(".match").first());
   await expect(p.getByText("Deliver to", { exact: true })).toBeVisible();
   console.log(
     "503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work after simulated SVG failure.",
   );
+  await p.close();
+});
+test("Storage failure gates unsafe claims and corrupt actions survive for review while live reads continue", async ({
+  browser,
+}) => {
+  const p = await account(browser, "volA", 390, 844);
+  const commands: string[] = [];
+  p.on("request", (r) => {
+    if (r.method() === "POST" && r.url().includes("/api/v1/"))
+      commands.push(r.url());
+  });
+  const real = await getBoard(p);
+  expect(real.suggestions.length).toBeGreaterThan(0);
+  const first = p.locator(".match").first();
+  const faults: {
+    mode: string;
+    status: number;
+    warning: string;
+    claimEnabled: boolean;
+  }[] = [];
+  const check = async (message?: RegExp, blocked = true) => {
+    const reply = p.waitForResponse(
+      (r) => r.url().endsWith("/board") && r.request().method() === "GET",
+    );
+    await p.reload();
+    await expect(first).toBeVisible();
+    const status = (await reply).status();
+    expect(status).toBe(200);
+    if (message) await expect(p.getByText(message).first()).toBeVisible();
+    const warning = (await p.getByRole("status").allInnerTexts()).join(" ");
+    expect(warning).not.toContain("Offline or service unavailable");
+    await enter(first);
+    await expect(panel(p)).toContainText(/blankets/);
+    const claim = button(p, "Claim pickup");
+    if (blocked) await expect(claim).toBeDisabled();
+    else await expect(claim).toBeEnabled();
+    faults.push({
+      mode: await p.evaluate(
+        () => localStorage.getItem("testFailure") || "recovery",
+      ),
+      status,
+      warning,
+      claimEnabled: await claim.isEnabled(),
+    });
+    await p.keyboard.press("Escape");
+    await expect(panel(p)).toHaveCount(0);
+    expect(commands).toEqual([]);
+  };
+  // Inject faults in this tab only. Every server read uses the running API.
+  await p.addInitScript(() => {
+    const mode = localStorage.getItem("testFailure");
+    if (mode === "idb")
+      IDBFactory.prototype.open = () => {
+        throw new DOMException("Blocked", "SecurityError");
+      };
+    if (mode === "delete") {
+      const original = IDBObjectStore.prototype.delete;
+      IDBObjectStore.prototype.delete = function (key) {
+        if (this.name === "instructions")
+          throw new DOMException("Blocked", "SecurityError");
+        return original.call(this, key);
+      };
+    }
+    if (mode === "session")
+      Object.defineProperty(window, "sessionStorage", {
+        get() {
+          throw new DOMException("Blocked", "SecurityError");
+        },
+      });
+    if (mode === "quota") {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k.startsWith("pending/"))
+          throw new DOMException("Full", "QuotaExceededError");
+        original.call(this, k, v);
+      };
+    }
+  });
+  const mode = async (name: string) =>
+    p.evaluate((value) => localStorage.setItem("testFailure", value), name);
+  await mode("idb");
+  await check(/Device storage unavailable/);
+  await mode("delete");
+  await check(/Offline instructions unavailable/, false);
+  await mode("session");
+  await check(/Session storage unavailable/);
+  await mode("quota");
+  await check(undefined, false);
+  await enter(first);
+  await enter(button(p, "Claim pickup"));
+  await expect(
+    p.getByText(/Session storage unavailable/).first(),
+  ).toBeVisible();
+  expect(commands).toEqual([]);
+  await expect(button(p, "Claim pickup")).toBeDisabled();
+  faults.push({
+    ...faults.at(-1)!,
+    mode: "quota-at-write",
+    claimEnabled: await button(p, "Claim pickup").isEnabled(),
+    warning: (await p.getByRole("status").allInnerTexts()).join(" "),
+  });
+  await mode("malformed-pending");
+  await p.reload(); // Remove the sessionStorage fault before seeding corrupt bytes.
+  await p.evaluate(() =>
+    sessionStorage.setItem("pending/demo/volA", "{bad-json"),
+  );
+  await check(/Saved action needs review/);
+  expect(
+    await p.evaluate(() => sessionStorage.getItem("pending/demo/volA")),
+  ).toBe("{bad-json");
+  await enter(button(p, "Review saved action"));
+  await enter(button(p, "Keep record"));
+  await enter(button(p, "Review saved action"));
+  await enter(button(p, "I checked activity · Set aside"));
+  await expect(p.getByText(/set aside for manual review/i)).toBeVisible();
+  expect(
+    await p.evaluate(() =>
+      Object.keys(sessionStorage)
+        .filter((k) => k.startsWith("quarantine/demo/volA/"))
+        .map((k) => sessionStorage.getItem(k)),
+    ),
+  ).toEqual(["{bad-json"]);
+  const bad = {
+    format: 1,
+    actor: "demo/volA",
+    key: "corrupt",
+    created: Date.now(),
+    path: "missions",
+    command: "delivery-reports",
+    body: { version: 1, needId: "C", reportedAt: new Date().toISOString() },
+  };
+  await mode("invalid-report-path");
+  await storedReports(p, bad);
+  await check(/Saved action needs review/);
+  expect(await storedReports(p)).toEqual([bad]);
+  expect((await getBoard(p)).missions).toEqual(real.missions);
+  await enter(button(p, "Review saved action"));
+  await enter(button(p, "I checked activity · Set aside"));
+  await expect(p.getByText(/set aside for manual review/i)).toBeVisible();
+  await mode("recovered");
+  await check(undefined, false);
+  writeFileSync(captures + "/faults.json", JSON.stringify(faults, null, 2));
+  expect(await storedReports(p)).toEqual([bad]);
+  expect(issues).toEqual([]);
+  console.log(
+    "Denied IDB open and session access. Failed only at pending write. Invalid JSON and mismatched report path retained for review. No command sent.",
+  );
+  await p.close();
+});
+
+test("Drafts survive polls and explicit review. Shared lot, excess and a real acceptance conflict", async ({
+  browser,
+  page,
+}) => {
+  const [c, b, x, y] = await Promise.all([
+    account(browser, "coord"),
+    account(browser, "siteB"),
+    account(browser, "volA"),
+    account(browser, "volB"),
+  ]);
+  await enter(button(b, "Needs"));
+  await enter(button(b, "Amend need"));
+  const instructions = "Meet inside the east entrance after ringing twice";
+  const reason = "Four additional families asked for assistance";
+  const i = b.getByLabel("Instructions"),
+    r = b.getByLabel("Reason");
+  await b.getByLabel("Target quantity").fill("20");
+  await i.fill(instructions);
+  await r.fill(reason);
+  const patches: number[] = [];
+  b.on("request", (req) => {
+    if (req.method() === "PATCH") patches.push(req.postDataJSON().version);
+  });
+  await revise(c, "B", { targetQty: 24 });
+  const competing = (await getBoard(c)).needs.find((n) => n.id === "B")!;
+  const latest = button(b, "Review latest version");
+  // Observe a real background read while focus stays inside the amendment.
+  await b.waitForResponse(
+    (res) => res.url().endsWith("/board") && res.status() === 200,
+  );
+  await expect(latest).toBeEnabled();
+  await expect(i).toHaveValue(instructions);
+  await expect(r).toHaveValue(reason);
+  await expect(r).toBeFocused();
+  expect(patches).toEqual([]);
+  await enter(latest);
+  await expect(i).toHaveValue(instructions);
+  await expect(r).toHaveValue(reason);
+  await enter(button(b, "Review changes"));
+  await expect(panel(b)).toContainText(/24\s*(?:to|→)\s*20/i);
+  await expect(panel(b)).toContainText(instructions);
+  expect(patches).toEqual([]);
+  await enter(button(b, "Confirm changes"));
+  await expect(panel(b)).toHaveCount(0);
+  expect(patches).toEqual([competing.version]);
+  const after = await getBoard(c);
+  const need = (id: string) => after.needs.find((n) => n.id === id)!;
+  expect(need("B")).toMatchObject({ instructions, targetQty: 20 });
+  const reserve = (needId: string) => ({
+    lotId: "L2",
+    needId,
+    quantity: 2,
+    requirementsRevision: need(needId).requirementsRevision,
+  });
+  const first = await submit(x, "missions", reserve("B"));
+  const second = await submit(y, "missions", reserve("C"));
+  const mission = "missions/" + first.id;
+  await submit(x, mission + "/pickup", {
+    version: 1,
+    requirementsRevision: need("B").requirementsRevision,
+  });
+  await revise(c, "B", { targetQty: 10 });
+  await refresh(c);
+  const row = (id: string) =>
+    c.locator(".coverage-row").filter({ hasText: "Site " + id });
+  await expect(row("A")).toContainText("0 requested");
+  await expect(row("B")).toContainText("12 received");
+  await expect(row("B")).toContainText("2 committed");
+  await expect(row("B")).toContainText("0 unassigned");
+  await expect(row("B")).toContainText(
+    "Above target by 4 · 2 active · 2 already received",
+  );
+  await expect(row("C")).toContainText("2 committed");
+  await expect(row("C")).toContainText("6 unassigned");
+  const shared = await getBoard(c);
+  expect(shared.lots.find((l) => l.id === "L2")).toMatchObject({
+    reservedQty: 2,
+    inTransitQty: 2,
+  });
+  const scoped = await getBoard(b);
+  expect(scoped.needs.map((n) => n.id)).toEqual(["B"]);
+  expect(scoped.missions.every((m) => m.currentNeedId === "B")).toBe(true);
+  expect(scoped.missions.find((m) => m.id === first.id)).toMatchObject({
+    state: "IN_TRANSIT",
+  });
+  expect((await b.request.get("/api/v1/missions/" + second.id)).status()).toBe(
+    404,
+  );
+  const preview = await page.request.get("/api/v1/public/demo");
+  expect(preview.status()).toBe(200);
+  const sanitized = await preview.json();
+  expect(sanitized.incidents).toEqual([]);
+  expect(
+    sanitized.missions.every(
+      (m: { volunteerName: string }) => m.volunteerName === "Volunteer",
+    ),
+  ).toBe(true);
+  for (const sensitive of [
+    instructions,
+    reason,
+    "Bundle count disagrees",
+    "very long fictional name",
+    scoped.missions[0].volunteerName,
+  ])
+    expect(JSON.stringify(sanitized)).not.toContain(sensitive);
+  await c.goto(base + "/#/mission/" + first.id);
+  await enter(button(c, "Propose destination"));
+  await panel(c)
+    .getByRole("radio", { name: /Site C/ })
+    .press("Space");
+  const note =
+    "Site B revised its request. Site C can take this smaller bundle.";
+  const proposalReason = c.getByLabel("Reason");
+  await proposalReason.fill(note);
+  const routes: number[] = [];
+  c.on("request", (req) => {
+    if (req.url().endsWith("/reroute-proposals"))
+      routes.push(req.postDataJSON().version);
+  });
+  const current = shared.missions.find((m) => m.id === first.id)!;
+  await submit(x, mission + "/incidents", {
+    version: current.version,
+    reason: "Site B asked me to wait for instructions",
+  });
+  await c.waitForResponse(
+    (res) => res.url().endsWith("/board") && res.status() === 200,
+  );
+  await expect(button(c, "Review latest version")).toBeEnabled();
+  await expect(proposalReason).toHaveValue(note);
+  expect(routes).toEqual([]);
+  await enter(button(c, "Review latest version"));
+  await expect(proposalReason).toHaveValue(note);
+  await panel(c)
+    .getByRole("radio", { name: /Site C/ })
+    .press("Space");
+  await enter(button(c, "Review proposal"));
+  expect(routes).toEqual([]);
+  await enter(button(c, "Send proposal"));
+  await expect(panel(c)).toHaveCount(0);
+  expect(routes).toEqual([current.version + 1]);
+  await refresh(x);
+  const proposed = await getBoard(c);
+  expect(proposed.missions.find((m) => m.id === first.id)).toMatchObject({
+    currentNeedId: "B",
+    proposal: { needId: "C" },
+  });
+  expect(proposed.lots).toEqual(shared.lots);
+  expect(proposed.needs).toEqual(shared.needs);
+  // Hold the browser request while another actor commits a real demand change.
+  await x.route(
+    "**/reroute-acceptances",
+    async (route) => {
+      await revise(c, "C", { targetQty: 0 });
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const acceptance = x.waitForResponse((res) =>
+    res.url().endsWith("/reroute-acceptances"),
+  );
+  await enter(button(x, "Accept destination"));
+  const rejected = await acceptance;
+  expect(rejected.status()).toBe(409);
+  const problem = await rejected.json();
+  await expect(x.locator("body")).toContainText(problem.detail);
+  await x.evaluate(() => window.scrollTo(0, 0));
+  await snap(x, "rejected-1440");
+  await expect(x.locator("main")).toContainText(
+    /Accepted destination\s*Site B/i,
+  );
+  const final = await getBoard(c);
+  expect(final.lots).toEqual(proposed.lots);
+  expect(final.needs.find((n) => n.id === "B")).toEqual(
+    proposed.needs.find((n) => n.id === "B"),
+  );
+  expect(final.needs.find((n) => n.id === "C")).toMatchObject({
+    targetQty: 0,
+    reservedQty: 2,
+    inTransitQty: 0,
+    openBalance: -2,
+  });
+  expect(final.missions.find((m) => m.id === first.id)).toEqual(
+    proposed.missions.find((m) => m.id === first.id),
+  );
+  await submit(c, mission + "/returns", {
+    version: final.missions.find((m) => m.id === first.id)!.version,
+    confirmed: true,
+    reason: "Full return at West after failed acceptance",
+  });
+  await submit(y, "missions/" + second.id + "/cancel", { version: 1 });
+  console.log(
+    "Changed version review preserved both drafts, shared L2 verified across B and C. Real acceptance 409",
+    problem.code,
+  );
+  await Promise.all([x, y, b, c].map((p) => p.close()));
+});
+
+test("Legacy report preserved through transient failure, rejection, reload and deliberate same-key recovery", async ({
+  browser,
+}) => {
+  const p = await account(browser, "volA", 390, 844);
+  const original = await getBoard(p);
+  const m = original.missions.find(
+    (m) => m.state === "RETURNED" && m.currentNeedId === "C",
+  )!;
+  expect(m.quantity).toBe(8);
+  const legacy = {
+    actor: "demo/volA",
+    key: crypto.randomUUID(),
+    created: Date.now(),
+    path: "missions/" + m.id + "/delivery-reports",
+    command: "delivery-reports",
+    body: {
+      version: m.version,
+      needId: "C",
+      reportedAt: new Date().toISOString(),
+    },
+  };
+  const attempts: { key: string; body: unknown }[] = [];
+  await p.route("**/delivery-reports", async (route) => {
+    const request = route.request();
+    attempts.push({
+      key: request.headers()["idempotency-key"],
+      body: request.postDataJSON(),
+    });
+    if (attempts.length === 1)
+      return route.fulfill({
+        status: 503,
+        json: { code: "SERVICE_TEMPORARILY_UNAVAILABLE" },
+      });
+    if (attempts.length === 2)
+      return route.fulfill({
+        status: 409,
+        json: { code: "DESTINATION_CHANGED" },
+      });
+    return route.continue();
+  });
+  await storedReports(p, legacy);
+  await p.reload();
+  await expect
+    .poll(async () => (await storedReports(p))[0]?.sync?.state)
+    .toBe("retry");
+  const { sync } = (await storedReports(p))[0];
+  expect(sync.nextAttempt).toBeGreaterThan(sync.lastAttempt);
+  await expect(p.getByText(/Destination disputed/)).toBeVisible();
+  expect((await storedReports(p))[0]).toMatchObject({
+    ...legacy,
+    sync: { state: "rejected", attempts: 2 },
+  });
+  await p.reload();
+  await expect(p.getByText(/Destination disputed/)).toBeVisible();
+  await refresh(p);
+  expect(attempts).toHaveLength(2);
+  await enter(button(p, "Try now"));
+  await expect(p.getByText(/Incident recorded for review/)).toBeVisible();
+  expect(attempts).toEqual(
+    Array(3).fill({ key: legacy.key, body: legacy.body }),
+  );
+  expect(await storedReports(p)).toEqual([]);
+  const after = await getBoard(p);
+  expect(after.missions.find((i) => i.id === m.id)?.state).toBe("RETURNED");
+  expect(after.lots).toEqual(original.lots);
+  expect(after.needs).toEqual(original.needs);
+  console.log(
+    "Legacy intent preserved for three attempts. Injected 503 and 409. Real late report recorded as an incident with no custody reversal.",
+  );
+  await p.close();
+});
+test("Slow live fetch, recoverable outage and workspace-limit screen with no partial totals", async ({
+  browser,
+}) => {
+  const p = await account(browser, "coord");
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await p.route(
+    "**/board",
+    async (route) => {
+      await wait;
+      return route.fulfill({
+        status: 503,
+        json: { code: "SERVICE_TEMPORARILY_UNAVAILABLE" },
+      });
+    },
+    { times: 1 },
+  );
+  await p.reload();
+  try {
+    await expect(p.getByRole("status")).toContainText("Loading drive");
+  } finally {
+    release();
+  }
+  await expect(
+    p.getByRole("heading", { name: "The drive is unavailable" }),
+  ).toBeVisible();
+  await enter(button(p, "Try again"));
+  await expect(p.locator(".coverage-row")).toHaveCount(4);
+  await p.route("**/board", (route) =>
+    route.fulfill({ status: 503, json: { code: "WORKSPACE_LIMIT" } }),
+  );
+  await enter(button(p, "Refresh drive"));
+  await expect(p.getByRole("heading")).toHaveText(
+    "Drive exceeds workspace capacity",
+  );
+  await expect(p.locator("main")).toContainText("Totals are unavailable");
+  await expect(p.locator(".coverage-row")).toHaveCount(0);
+  await scan(p, "workspace limit (injected 503)");
+  expect(issues).toEqual([]);
   await p.close();
 });

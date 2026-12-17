@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { z } from "zod";
-import { commands } from "../packages/contracts/index.ts";
+import { commands, incidentSchema } from "../packages/contracts/index.ts";
 const paths: Record<string, any> = {};
 const iso = z.iso.datetime(),
   str = z.string(),
@@ -18,6 +18,7 @@ const counters = {
   unit: str,
 };
 const types = {
+  Incident: incidentSchema,
   Session: z.object({
     organizationId: str,
     subject: str,
@@ -27,15 +28,13 @@ const types = {
     activeMissionId: str.optional(),
   }),
   Location: commands.locations.extend(row),
-  Lot: commands.lots
-    .partial({ notes: true })
-    .extend({
-      ...row,
-      ...counters,
-      availableQty: count,
-      deliveredQty: count,
-      writtenOffQty: count,
-    }),
+  Lot: commands.lots.partial({ notes: true }).extend({
+    ...row,
+    ...counters,
+    availableQty: count,
+    deliveredQty: count,
+    writtenOffQty: count,
+  }),
   Need: commands.needs.extend({
     ...row,
     ...counters,
@@ -103,6 +102,7 @@ const lists: Record<string, string> = {
   missions: "Mission",
   suggestions: "Suggestion",
   activity: "Activity",
+  incidents: "Incident",
 };
 const arrays = Object.fromEntries(
   Object.entries(lists).map(([k, v]) => [k, { type: "array", items: ref(v) }]),
@@ -116,6 +116,7 @@ function response(path: string) {
   if (path === "board" || path === "public/demo") return ref("Board");
   if (path === "session") return ref("Session");
   if (path.startsWith("missions/")) return ref("Mission");
+  if (path.startsWith("incidents/")) return ref("Incident");
   if (path.startsWith("operations/")) return ref("Result");
   return {
     type: "object",
@@ -135,10 +136,17 @@ function route(path: string, method: string, name: string, schema?: z.ZodType) {
       name: "Idempotency-Key",
       in: "header",
       required: true,
-      schema: { type: "string", format: "uuid" },
+      schema: { type: "string", pattern: "^[a-zA-Z0-9_.:-]{1,128}$" },
     });
   if (
-    ["locations", "lots", "needs", "suggestions", "activity"].includes(path) &&
+    [
+      "locations",
+      "lots",
+      "needs",
+      "suggestions",
+      "activity",
+      "incidents",
+    ].includes(path) &&
     !schema
   )
     parameters.push(
@@ -151,6 +159,14 @@ function route(path: string, method: string, name: string, schema?: z.ZodType) {
   const json = (schema: object) => ({ "application/json": { schema } });
   (paths["/" + path] ??= {})[method] = {
     operationId: name,
+    ...(path.startsWith("incidents")
+      ? {
+          description:
+            method === "post"
+              ? "Organization-wide coordinator only. The assignee cannot review this incident. Reference the full receipt or return for this handoff. Only the incident, audit event and replay outcome change."
+              : "Organization-wide coordinator only. Includes the original statement and any matching full receipt or return evidence.",
+        }
+      : {}),
     parameters,
     ...(path === "public/demo" ? { security: [] } : {}),
     ...(schema
@@ -182,11 +198,17 @@ for (const path of [
   "needs",
   "suggestions",
   "missions/{id}",
+  "incidents",
+  "incidents/{id}",
   "activity",
   "operations/{command}/{key}",
   "public/demo",
 ])
-  route(path, "get", "read_" + path.split("/")[0]);
+  route(
+    path,
+    "get",
+    path === "incidents/{id}" ? "read_incident" : "read_" + path.split("/")[0],
+  );
 for (const [name, schema] of Object.entries(commands))
   route(
     (
@@ -194,6 +216,7 @@ for (const [name, schema] of Object.entries(commands))
         reserve: "missions",
         amend: "needs/{id}",
         adjustments: "lots/{id}/adjustments",
+        dispositions: "incidents/{id}/dispositions",
       } as Record<string, string>
     )[name] ??
       (["locations", "lots", "needs"].includes(name)
@@ -229,7 +252,14 @@ writeFileSync(
           ),
           Board,
           Result: fields("command", "id", "outcome"),
-          Problem: fields("code", "detail", "requestId"),
+          Problem: schema(
+            z.object({
+              code: str,
+              detail: str,
+              requestId: str,
+              retryable: z.boolean().optional(),
+            }),
+          ),
         },
       },
     },

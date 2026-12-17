@@ -98,6 +98,14 @@ createServer(async (req, res) => {
       } catch {
         return json(400, { code: "INVALID_JSON" });
       }
+      // A cookie can switch accounts in a second tab during a retry. An
+      // expected identity may only restrict the server's session authority.
+      const expected = headers["x-expected-actor"];
+      if (expected && expected !== "demo/" + sessions.get(sid))
+        return json(401, {
+          code: "LOGIN",
+          detail: "Sign in with the original account.",
+        });
       const response = await handle({
         path,
         method,

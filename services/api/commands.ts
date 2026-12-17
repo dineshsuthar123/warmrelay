@@ -22,6 +22,7 @@ import {
   collected,
 } from "../../packages/domain/index";
 import type { Transaction, Member, Assignment } from "./store";
+import { confirmation, confirmationTime } from "./incidents";
 
 type Action =
   | { [K in Command]: { name: K; input: Input<K> } }[Command]
@@ -301,7 +302,76 @@ export async function apply(
     );
   }
 
+  if (name === "dispositions") {
+    authorize(coordinator && actor.siteIds.length === 0);
+    const statement = tx.must("INCIDENT", target);
+    await tx.load("MISSION#" + statement.missionId);
+    const mission = tx.must("MISSION", statement.missionId);
+    authorize(actor.subject !== mission.volunteerSubject);
+    ensure(
+      statement.id === target &&
+        statement.missionId === mission.id &&
+        statement.version === input.version &&
+        mission.version === input.missionVersion &&
+        statement.status === "OPEN",
+      "INCIDENT_CHANGED",
+      "This incident or mission has changed. Review the latest details before continuing.",
+    );
+    const at = confirmationTime(mission);
+    const required =
+      "Review requires the recorded full receipt or full return for this mission. Keep the incident open until the full count can be verified.";
+    ensure(
+      at &&
+        statement.quantity === mission.quantity &&
+        statement.lotId === mission.lotId,
+      "CONFIRMATION_REQUIRED",
+      required,
+    );
+    const ref = at + "#" + input.evidenceId;
+    await tx.load("EVENT#" + ref);
+    const evidence =
+      tx.get("EVENT", ref) && confirmation(mission, tx.must("EVENT", ref));
+    ensure(
+      evidence?.id === input.evidenceId,
+      "CONFIRMATION_REQUIRED",
+      required,
+    );
+    statement.review = {
+      reason: input.reason,
+      actor: actor.name,
+      at: now,
+      evidenceId: evidence.id,
+    };
+    statement.status = "RESOLVED";
+    tx.put("INCIDENT", target, statement);
+    return record(
+      target,
+      "reviewed a discrepancy against the recorded full " +
+        (evidence.command === "receipts" ? "receipt" : "return"),
+      {
+        incidentId: target,
+        missionId: mission.id,
+        lotId: mission.lotId,
+        needId: mission.currentNeedId,
+        quantity: mission.quantity,
+        version: statement.version + 1,
+        missionVersion: mission.version,
+        evidenceId: evidence.id,
+        status: statement.status,
+      },
+      statement.status,
+    );
+  }
+
   const m = tx.must("MISSION", target);
+  // A stale sweep candidate is harmless. Missing data or a broken slot for a
+  // still-due mission is a separate operational failure and must surface.
+  if (name === "expire")
+    ensure(
+      m.state === "RESERVED" && Date.parse(m.reservationExpiresAt) <= t,
+      "STALE_EXPIRY",
+      "This reservation is no longer due for expiry.",
+    );
   const own = actor.subject === m.volunteerSubject;
   const from = m.state;
   const q = m.quantity;
@@ -390,6 +460,8 @@ export async function apply(
       ...details,
       reason,
       ...facts,
+      command: name === "delivery-reports" ? "delivery-reports" : "incidents",
+      missionVersion: m.version + 1,
       needId: m.currentNeedId,
       status: "OPEN",
       version: 1,
@@ -476,8 +548,7 @@ export async function apply(
     );
     allowed(m.state === "RESERVED");
     const expired = Date.parse(m.reservationExpiresAt) <= t;
-    if (name === "expire") allowed(expired);
-    else
+    if (name !== "expire")
       ensure(
         !expired,
         "RESERVATION_EXPIRED",
@@ -558,6 +629,7 @@ export async function apply(
       m.state = "RETURNED";
     }
     m.confirmedBy = actor.name;
+    m.confirmationEventId = uid;
     delete m.proposal;
     delete m.attentionReason;
     release();

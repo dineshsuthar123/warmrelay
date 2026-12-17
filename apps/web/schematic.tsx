@@ -179,13 +179,11 @@ export function Schematic({
       y: ((index + 0.65) / (subset.length + 0.3)) * 100,
     };
   });
-  const links = b.missions
-    .filter(active)
-    .map((m) => ({
-      id: m.id,
-      a: b.lots.find((l) => l.id === m.lotId)?.collectionPointId,
-      c: b.needs.find((n) => n.id === m.currentNeedId)?.receivingSiteId,
-    }));
+  const links = b.missions.filter(active).map((m) => ({
+    id: m.id,
+    a: b.lots.find((l) => l.id === m.lotId)?.collectionPointId,
+    c: b.needs.find((n) => n.id === m.currentNeedId)?.receivingSiteId,
+  }));
   if (t && !t.m) links.push({ id: t.id, a: t.from.id, c: t.to.id });
   return (
     <div className="schematic">

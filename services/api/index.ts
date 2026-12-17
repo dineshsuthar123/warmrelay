@@ -6,7 +6,13 @@ import {
   requireThat as ensure,
   asISO,
 } from "../../packages/domain/index";
-import { Transaction, org, type Operation, type Options } from "./store";
+import {
+  Transaction,
+  ReadConflict,
+  org,
+  type Operation,
+  type Options,
+} from "./store";
 import { apply, siteAccess, type Intent, type Operator } from "./commands";
 import { project, ProjectionChanged } from "./read";
 
@@ -54,6 +60,8 @@ function parse(method: string, route: string, body: unknown): Intent {
     }
     if (kind === "lots" && validId && action === "adjustments")
       name = "adjustments";
+    if (kind === "incidents" && validId && action === "dispositions")
+      name = "dispositions";
   } else if (
     method === "PATCH" &&
     kind === "needs" &&
@@ -77,6 +85,8 @@ function member(tx: Transaction, subject: string) {
     user?.active === true &&
       user.organizationId === org() &&
       user.subject === subject &&
+      Array.isArray(user.siteIds) &&
+      (user.role !== "coordinator" || user.siteIds.length === 0) &&
       ["coordinator", "volunteer", "receiving"].includes(user.role),
     "FORBIDDEN",
     "An active membership is required.",
@@ -126,25 +136,31 @@ async function read(route: string, req: Request, t: number, stats: Stats) {
     "GET " +
     (route.startsWith("missions/")
       ? "mission"
-      : [
-            "session",
-            "board",
-            "public/demo",
-            "lots",
-            "needs",
-            "locations",
-            "activity",
-            "suggestions",
-          ].includes(route)
-        ? route
-        : "unknown");
+      : route.startsWith("incidents/")
+        ? "incident"
+        : [
+              "session",
+              "board",
+              "public/demo",
+              "lots",
+              "needs",
+              "locations",
+              "activity",
+              "incidents",
+              "suggestions",
+            ].includes(route)
+          ? route
+          : "unknown");
   const result = await project(route, t, req.query, user);
   if (route !== "session") {
     const guard = new Transaction();
     await guard.load(...keys);
+    const current = user ? member(guard, subject) : undefined;
     if (
       configured(guard).generation !== config.generation ||
-      (user && member(guard, subject).version !== user.version)
+      current?.version !== user?.version ||
+      current?.role !== user?.role ||
+      JSON.stringify(current?.siteIds) !== JSON.stringify(user?.siteIds)
     )
       throw new ProjectionChanged();
   }
@@ -172,6 +188,7 @@ async function write(
   if (name === "reserve")
     keys.push("LOT#" + intent.input.lotId, "NEED#" + intent.input.needId);
   if (missionCommands.includes(name) || worker) keys.push("MISSION#" + target);
+  if (name === "dispositions") keys.push("INCIDENT#" + target);
   await tx.load(...keys);
   configured(tx);
   const actor: Operator = worker
@@ -208,10 +225,11 @@ async function retry<T>(fn: () => Promise<T>, stats: Stats) {
       }
       if (
         !(e instanceof Error) ||
-        ![
-          "TransactionCanceledException",
-          "TransactionConflictException",
-        ].includes(e.name) ||
+        (!(e instanceof ReadConflict) &&
+          ![
+            "TransactionCanceledException",
+            "TransactionConflictException",
+          ].includes(e.name)) ||
         stats.retries >= 10
       )
         throw e;
@@ -238,11 +256,7 @@ export async function expire(id: string, options: Options = {}) {
     );
     return !stats.replay;
   } catch (e) {
-    if (
-      e instanceof Problem &&
-      ["NOT_FOUND", "MISSION_STATE_CONFLICT"].includes(e.code)
-    )
-      return false;
+    if (e instanceof Problem && e.code === "STALE_EXPIRY") return false;
     throw e;
   }
 }
@@ -339,7 +353,8 @@ export async function handle(
         code: p.code,
         detail: p.message,
         requestId,
-        retryable: status === 503 || status === 429,
+        retryable:
+          (status === 503 && p.code !== "WORKSPACE_LIMIT") || status === 429,
       },
     };
   } finally {

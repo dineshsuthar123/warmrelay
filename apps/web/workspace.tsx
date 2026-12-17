@@ -1,98 +1,245 @@
 import { useState, useEffect, type FormEvent } from "react";
-import { Plus, Warehouse, Building2 } from "lucide-react";
+import {
+  Plus,
+  Warehouse,
+  Building2,
+  ArrowRight,
+  TriangleAlert,
+} from "lucide-react";
 import type { Board, Need, Lot, Input } from "../../packages/contracts";
-import { stamp, type Execute } from "./ui";
+import { stamp, type Execute, Empty, blankets, Status } from "./ui";
+import {
+  active,
+  site,
+  short,
+  contains,
+  eligibility,
+  coverage,
+  tasks,
+  matches,
+} from "./presentation";
+import { canSend } from "../../packages/domain";
 export type Edit = "stock" | "need" | "adjust";
 export function Workspace({
   b,
   inventory,
   edit,
+  term,
+  clear,
+  go,
 }: {
   b: Board;
   inventory: boolean;
   edit: (k: Edit, x?: Need | Lot) => void;
+  term: string;
+  clear: () => void;
+  go: (to: string) => void;
 }) {
-  const rows = inventory ? b.lots : b.needs;
+  const all = tasks(b);
+  const groups = b.locations
+    .map((p) => ({
+      p,
+      items: (inventory ? b.lots : b.needs).filter(
+        (x) =>
+          ("receivedQty" in x ? x.collectionPointId : x.receivingSiteId) ===
+            p.id &&
+          (contains(term, p.name, x.id) ||
+            all.some(
+              (t) =>
+                ("receivedQty" in x ? t.l.id : t.n.id) === x.id &&
+                matches(term, t),
+            )),
+      ),
+    }))
+    .filter((g) => g.items.length);
   return (
     <section className="stack">
-      <div className="row spread">
-        <h2>{inventory ? "Inspected blankets" : "Receiving requests"}</h2>
-        <small>{rows.length} records</small>
-      </div>
-      {!rows.length && <p>No records yet.</p>}
-      {rows.map((x) => {
-        const stock = "receivedQty" in x;
-        const site = b.locations.find(
-          (p) => p.id === (stock ? x.collectionPointId : x.receivingSiteId),
-        );
-        const metrics = stock
-          ? {
-              Received: x.receivedQty,
-              Available: x.availableQty,
-              Reserved: x.reservedQty,
-              "In transit": x.inTransitQty,
-              Delivered: x.deliveredQty,
-              "Written off": x.writtenOffQty,
-            }
-          : {
-              Target: x.targetQty,
-              Fulfilled: x.fulfilledQty,
-              Committed: x.reservedQty + x.inTransitQty,
-              Unmet: Math.max(0, x.openBalance),
-              "Active excess": Math.min(
-                x.reservedQty + x.inTransitQty,
-                Math.max(0, -x.openBalance),
-              ),
-              "Received above target": Math.max(
-                0,
-                x.fulfilledQty - x.targetQty,
-              ),
-            };
-        return (
-          <article className="record stack" key={x.id}>
-            <div className="row spread wrap">
-              <h3 className="row">
-                {stock ? <Warehouse /> : <Building2 />}
-                {site?.name}
-              </h3>
-              <span className="badge">
-                {stock ? "Inspected" : x.status + " · " + x.urgency}
-              </span>
-            </div>
-            <p>
-              Standard blankets · {stamp(x.start)} – {stamp(x.end)} IST
-            </p>
-            <dl>
-              {Object.entries(metrics).map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
+      <h1>{inventory ? "Inspected inventory" : "Receiving needs"}</h1>
+      <p>
+        {inventory
+          ? "Standard blankets by collection point. In transit includes delivery reports awaiting receipt."
+          : "Requests by receiving site. Committed counts include reservations and collected blankets."}
+      </p>
+      {!groups.length && (
+        <Empty reset={term ? clear : undefined}>
+          {term
+            ? "No records match your search."
+            : "There are no records here yet."}
+        </Empty>
+      )}
+      {groups.map(({ p, items }) => (
+        <section key={p.id} className="location-group surface">
+          <h2 className="row">
+            {inventory ? <Warehouse /> : <Building2 />}
+            {p.name}
+          </h2>
+          {items.map((x) => {
+            const stock = "receivedQty" in x;
+            const metrics = stock
+              ? {
+                  Inspected: x.receivedQty,
+                  Available: x.availableQty,
+                  Reserved: x.reservedQty,
+                  "In transit": x.inTransitQty,
+                  Delivered: x.deliveredQty,
+                  "Written off": x.writtenOffQty,
+                }
+              : {
+                  Requested: x.targetQty,
+                  Received: x.fulfilledQty,
+                  Committed: coverage(x).commitment,
+                  Unassigned: coverage(x).unassigned,
+                  "Active excess": coverage(x).activeExcess,
+                  "Past excess": coverage(x).historicalExcess,
+                };
+            return (
+              <article key={x.id} className="record">
+                <div className="row spread wrap">
+                  <strong>
+                    {stock ? "Lot" : "Request"} #{short(x.id)}
+                  </strong>
+                  <span className="badge">
+                    {stock
+                      ? canSend(Date.parse(b.now), x, p) && x.availableQty
+                        ? "Ready for collection"
+                        : "Unavailable for collection"
+                      : (eligibility(b.now, x, p) ||
+                          (x.openBalance > 0
+                            ? "Open"
+                            : x.openBalance < 0
+                              ? "Above target"
+                              : x.targetQty
+                                ? "Covered"
+                                : "No demand")) +
+                        " · " +
+                        (x.urgency === "HIGH" ? "High priority" : "Standard")}
+                  </span>
                 </div>
-              ))}
-            </dl>
-            {stock ? (
-              x.notes && <p>{x.notes}</p>
-            ) : (
-              <>
+                <dl>
+                  {Object.entries(metrics).map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
                 <small>
-                  Confirmed {stamp(x.confirmedAt)} · Valid until{" "}
-                  {stamp(x.validUntil)}
+                  {stamp(x.start)} – {stamp(x.end)} IST
                 </small>
-                <p>{x.instructions}</p>
-              </>
-            )}
-            {b.session.role !== "public" && (!stock || x.availableQty > 0) && (
-              <button
-                className="secondary"
-                onClick={() => edit(stock ? "adjust" : "need", x)}
-              >
-                {stock ? "Correct available stock" : "Amend need"}
-              </button>
-            )}
-          </article>
-        );
-      })}
+                {stock ? (
+                  x.notes && <p>{x.notes}</p>
+                ) : (
+                  <>
+                    <small>
+                      Confirmed {stamp(x.confirmedAt)} · Valid to{" "}
+                      {stamp(x.validUntil)}
+                    </small>
+                    {x.instructions && <p>{x.instructions}</p>}
+                  </>
+                )}
+                <div className="row spread wrap">
+                  {b.session.role !== "public" &&
+                    (!stock || x.availableQty > 0) && (
+                      <button
+                        className="secondary"
+                        onClick={() => edit(stock ? "adjust" : "need", x)}
+                      >
+                        {stock ? "Correct available stock" : "Amend need"}
+                      </button>
+                    )}
+                  <button
+                    className="text"
+                    onClick={() =>
+                      go(stock ? "location/" + p.id : "need/" + x.id)
+                    }
+                  >
+                    {stock ? "Location" : "Handoffs"}
+                    <ArrowRight />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      ))}
     </section>
+  );
+}
+const fields = {
+  targetQty: "Requested blankets",
+  status: "Receiving status",
+  urgency: "Priority",
+  start: "Receiving opens",
+  end: "Receiving closes",
+  validUntil: "Request confirmation valid until",
+  instructions: "Receiving instructions",
+};
+type Key = keyof typeof fields;
+function differences(n: Need, v: Input<"amend"> | Need) {
+  const changed = (Object.keys(fields) as Key[]).filter((k) => v[k] !== n[k]);
+  const format = (k: Key, x: string | number) =>
+    ["start", "end", "validUntil"].includes(k)
+      ? stamp(String(x)) + " IST"
+      : ["status", "urgency"].includes(k)
+        ? String(x).slice(0, 1) + String(x).slice(1).toLowerCase()
+        : String(x) || "None";
+  return changed.length ? (
+    <dl className="changes">
+      {changed.map((k) => (
+        <div key={k}>
+          <dt>{fields[k]}</dt>
+          <dd>
+            {format(k, n[k])} → <b>{format(k, v[k])}</b>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  ) : null;
+}
+function Impact({ b, n, v }: { b: Board; n: Need; v: Input<"amend"> }) {
+  const missions = b.missions.filter(
+    (m) => active(m) && m.currentNeedId === n.id,
+  );
+  return (
+    <div className="stack">
+      <h3>{site(b, n.receivingSiteId)?.name} · Review changes</h3>
+      {differences(n, v) ?? (
+        <p>No request fields changed. This will reconfirm the request.</p>
+      )}
+      <p>
+        <b>Reason</b> · {v.reason}
+      </p>
+      {missions.length ? (
+        <section className="notice warn stack">
+          <b>
+            <TriangleAlert /> Affects {missions.length} active handoff
+            {missions.length === 1 ? "" : "s"}
+          </b>
+          {missions.map((m) => (
+            <div key={m.id}>
+              <div className="row spread wrap">
+                <strong>
+                  {blankets(m.quantity)} · {m.volunteerName}
+                </strong>
+                <Status m={m} />
+              </div>
+              <p>
+                {m.state === "RESERVED"
+                  ? "The reservation stays in place. Check the request before pickup."
+                  : m.state === "IN_TRANSIT"
+                    ? "Saving preserves custody. Review the destination next."
+                    : "Delivery was reported. Check the full physical count before confirming."}
+              </p>
+            </div>
+          ))}
+        </section>
+      ) : (
+        <p>No active handoffs for this request.</p>
+      )}
+      <small>
+        {n.fulfilledQty} already received. Existing receipts stay recorded.
+      </small>
+    </div>
   );
 }
 const local = (iso: string) =>
@@ -101,7 +248,7 @@ const utc = (str: string) => new Date(str + "+05:30").toISOString();
 export function Editor({
   b,
   kind,
-  item,
+  item: initial,
   execute,
 }: {
   b: Board;
@@ -109,13 +256,23 @@ export function Editor({
   item?: Need | Lot;
   execute: Execute;
 }) {
+  const [item, update] = useState(initial);
+  const original = kind === "need" ? (initial as Need | undefined) : undefined;
+  const latest = (kind === "adjust" ? b.lots : b.needs).find(
+    (x) => x.id === item?.id,
+  );
+  const outdated = !!item && item.version !== latest?.version;
   const need = kind === "need",
     adjust = kind === "adjust",
     n = need ? (item as Need | undefined) : undefined;
   const [adding, add] = useState(false),
     [error, warn] = useState(""),
     [review, show] = useState<Input<"amend">>(),
-    [picked, pick] = useState("");
+    [picked, pick] = useState(
+      () =>
+        b.locations.find((x) => x.kind === (need ? "RECEIVING" : "COLLECTION"))
+          ?.id ?? "",
+    );
   const places = b.locations.filter(
     (x) => x.kind === (need ? "RECEIVING" : "COLLECTION"),
   );
@@ -148,6 +305,10 @@ export function Editor({
           Closes · IST
           <input
             name="end"
+            aria-invalid={error.startsWith("Closing")}
+            aria-describedby={
+              error.startsWith("Closing") ? "form-error" : undefined
+            }
             type="datetime-local"
             required
             defaultValue={local(x?.end || later)}
@@ -158,6 +319,7 @@ export function Editor({
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (outdated) return;
     warn("");
     const data = new FormData(e.currentTarget),
       get = (key: string) => String(data.get(key) || "").trim();
@@ -250,7 +412,7 @@ export function Editor({
         hidden={adding || !!review}
         onSubmit={submit}
       >
-        <p>Standard blankets · Individual items</p>
+        <small>Standard blankets · * Required</small>
         {!item ? (
           <>
             <label>
@@ -258,7 +420,7 @@ export function Editor({
               <select
                 name="place"
                 required
-                value={picked || places[0]?.id || ""}
+                value={picked}
                 onChange={(e) => pick(e.target.value)}
               >
                 {places.map((x) => (
@@ -298,31 +460,35 @@ export function Editor({
             max={adjust ? (item as Lot).availableQty : 10000}
             name="qty"
             required
-            defaultValue={n?.targetQty}
+            defaultValue={original?.targetQty}
           />
         </label>
-        {!adjust && dates(n)}
+        {!adjust && dates(original)}
         {need ? (
           <>
             <label>
               Valid until · IST
               <input
                 name="validUntil"
+                aria-invalid={error.startsWith("Validity")}
+                aria-describedby={
+                  error.startsWith("Validity") ? "form-error" : undefined
+                }
                 required
                 type="datetime-local"
-                defaultValue={local(n?.validUntil || later)}
+                defaultValue={local(original?.validUntil || later)}
               />
             </label>
             <label>
               Urgency
-              <select name="urgency" defaultValue={n?.urgency}>
+              <select name="urgency" defaultValue={original?.urgency}>
                 <option>NORMAL</option>
                 <option>HIGH</option>
               </select>
             </label>
             <label>
               Status
-              <select name="status" defaultValue={n?.status}>
+              <select name="status" defaultValue={original?.status}>
                 <option>OPEN</option>
                 <option>PAUSED</option>
                 <option>CLOSED</option>
@@ -332,7 +498,7 @@ export function Editor({
               Instructions
               <textarea
                 name="instructions"
-                defaultValue={n?.instructions}
+                defaultValue={original?.instructions}
                 maxLength={500}
               />
             </label>
@@ -354,10 +520,10 @@ export function Editor({
         {item && (
           <label>
             Reason
-            <input name="reason" required maxLength={300} />
+            <textarea name="reason" required maxLength={300} />
           </label>
         )}
-        <button className="primary">
+        <button className="primary" disabled={outdated}>
           {n
             ? "Review changes"
             : need
@@ -372,35 +538,10 @@ export function Editor({
           {error}
         </p>
       )}
-      {review && n && (
+
+      {review && n && !outdated && (
         <div className="stack">
-          <h3>Review changes</h3>
-          <p>
-            Target {n.targetQty} → {review.targetQty} ·{" "}
-            {n.reservedQty + n.inTransitQty} committed · {n.fulfilledQty}{" "}
-            fulfilled
-          </p>
-          {(
-            [
-              "status",
-              "urgency",
-              "start",
-              "end",
-              "validUntil",
-              "instructions",
-            ] as const
-          )
-            .filter((k) => review[k] !== n[k])
-            .map((k) => (
-              <p key={k}>
-                {k} · {n[k]} → {review[k]}
-              </p>
-            ))}
-          <p>{review.reason}</p>
-          <p>
-            Existing commitments and receipts remain. Material changes require
-            review.
-          </p>
+          <Impact b={b} n={n} v={review} />
           <button
             className="primary"
             onClick={() => execute("amend", "needs/" + n.id, review)}
@@ -410,6 +551,40 @@ export function Editor({
           <button className="text" onClick={() => show(undefined)}>
             Back to edit
           </button>
+        </div>
+      )}
+      {outdated && item && (
+        <div className="notice warn stack" role="alert">
+          <strong>This record changed while editing.</strong>
+          {n && latest && "targetQty" in latest ? (
+            (differences(n, latest) ?? (
+              <p>
+                Current commitments · {coverage(latest).commitment} blankets
+              </p>
+            ))
+          ) : latest && "receivedQty" in latest ? (
+            <p>
+              Available quantity · {(item as Lot).availableQty} →{" "}
+              {latest.availableQty}
+            </p>
+          ) : (
+            <p>This item is no longer available.</p>
+          )}
+          <p>
+            Your draft is kept. Review each value before replacing newer
+            information.
+          </p>
+          {latest && (
+            <button
+              className="secondary"
+              onClick={() => {
+                update(latest);
+                show(undefined);
+              }}
+            >
+              Review latest version
+            </button>
+          )}
         </div>
       )}
     </>

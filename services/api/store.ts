@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
@@ -14,6 +15,7 @@ import type {
   Lot,
   Need,
   Mission,
+  Incident,
 } from "../../packages/contracts/index";
 import { Problem } from "../../packages/domain/index";
 
@@ -25,7 +27,43 @@ export type Member = Session & {
 export type Assignment = Mission & {
   volunteerSubject: string;
   previousNeedIds?: string[];
+  confirmationEventId?: string;
   proposal?: Mission["proposal"] & { proposedBy: string; quantity: number };
+};
+export type IncidentRow = Pick<
+  Incident,
+  | "id"
+  | "missionId"
+  | "version"
+  | "at"
+  | "actor"
+  | "command"
+  | "quantity"
+  | "reason"
+  | "actualQty"
+  | "reportedAt"
+  | "status"
+  | "review"
+> & {
+  actorSubject: string;
+  lotId: string;
+  needId: string;
+  originalNeedId: string;
+  reportedNeedId?: string;
+  missionVersion?: number;
+  reportVersion?: number;
+  from: Mission["state"];
+};
+export type AuditRow = Activity & {
+  needId?: string;
+  siteId?: string;
+  actorSubject?: string;
+  quantity?: number;
+  lotId?: string;
+  version?: number;
+  state?: Mission["state"];
+  incidentId?: string;
+  missionVersion?: number;
 };
 export type Operation = {
   hash: string;
@@ -48,10 +86,10 @@ export type Records = {
   LOCATION: Location;
   MISSION: Assignment;
   NEED: Need;
-  EVENT: Activity & { needId?: string; siteId?: string };
+  EVENT: AuditRow;
   IDEMPOTENCY: Operation;
   CONFIG: Config;
-  INCIDENT: Record<string, unknown>;
+  INCIDENT: IncidentRow;
 };
 type Kind = keyof Records;
 type Entry = Record<string, any>;
@@ -113,7 +151,21 @@ export function item(SK: string, row: object) {
   return { ...row, ...key(SK), organizationId: org(), campaignId: "winter" };
 }
 
+// A legacy assignment has a confirmation timestamp but no event ID. Restrict
+// the fallback query to this exact timestamp, across all its result pages.
+export async function eventsAt(at: string) {
+  return queryRows("EVENT", Infinity, "EVENT#" + at + "#");
+}
+
 export async function rows<K extends Kind>(kind: K, limit = 500) {
+  return queryRows(kind, limit, kind + "#");
+}
+
+async function queryRows<K extends Kind>(
+  kind: K,
+  limit: number,
+  prefix: string,
+) {
   const result: Records[K][] = [];
   let cursor: Entry | undefined;
   do {
@@ -121,7 +173,7 @@ export async function rows<K extends Kind>(kind: K, limit = 500) {
       new QueryCommand({
         TableName: table(),
         KeyConditionExpression: "PK = :org AND begins_with(SK, :kind)",
-        ExpressionAttributeValues: { ":org": key("").PK, ":kind": kind + "#" },
+        ExpressionAttributeValues: { ":org": key("").PK, ":kind": prefix },
         ConsistentRead: true,
         // Read one extra row at the boundary. A LastEvaluatedKey alone
         // does not establish that another record exists.
@@ -131,8 +183,19 @@ export async function rows<K extends Kind>(kind: K, limit = 500) {
       }),
     );
     for (const { PK, SK, organizationId, campaignId, ...row } of page.Items ??
-      [])
+      []) {
+      if (
+        organizationId !== org() ||
+        campaignId !== "winter" ||
+        (kind === "EVENT" && SK !== "EVENT#" + row.at + "#" + row.id)
+      )
+        throw new Problem(
+          503,
+          "INVALID_RECORD",
+          "Unable to verify drive records. Ask an administrator to investigate.",
+        );
       result.push(row as Records[K]);
+    }
     cursor = page.LastEvaluatedKey;
     // Never silently understate totals. Activity alone may be clipped to recent events.
     if (result.length > limit) {
@@ -140,40 +203,50 @@ export async function rows<K extends Kind>(kind: K, limit = 500) {
       throw new Problem(
         503,
         "WORKSPACE_LIMIT",
-        "This drive needs an administrator to archive older records.",
+        "The drive exceeds 500 records in a workspace category. Contact the administrator to review capacity before continuing. Preserve all records.",
       );
     }
   } while (cursor);
   return result;
 }
 
-// One check or conditional put per distinct key, even when assignee and actor coincide.
-// Later reads can add references. The commit guards the union of all read sets.
+export class ReadConflict extends Error {}
+
+// Commands discover keys in stages. Re-read the union atomically before using
+// new dependencies: an older mission paired with a newly released slot could
+// otherwise cause a false business rejection before commit checks even run.
 export class Transaction {
   private read = new Map<string, Entry | undefined>();
   private writes = new Map<string, Entry>();
   async load(...keys: string[]) {
     const missing = [...new Set(keys)].filter((k) => !this.read.has(k));
     if (!missing.length) return;
+    const combined = [...this.read.keys(), ...missing];
     const data = await db().send(
       new TransactGetCommand({
-        TransactItems: missing.map((k) => ({
+        TransactItems: combined.map((k) => ({
           Get: { TableName: table(), Key: key(k) },
         })),
       }),
     );
-    missing.forEach((k, i) => this.read.set(k, data.Responses?.[i].Item));
+    combined.forEach((k, i) => {
+      const snapshot = data.Responses?.[i].Item;
+      if (this.read.has(k) && !isDeepStrictEqual(this.read.get(k), snapshot))
+        throw new ReadConflict();
+      this.read.set(k, snapshot);
+    });
   }
   get<K extends Kind>(kind: K, id: string): Records[K] | undefined {
     const k = kind + "#" + id;
     if (!this.read.has(k)) throw new Error("Unloaded key");
     const row = this.read.get(k);
+    if (row && (row.organizationId !== org() || row.campaignId !== "winter"))
+      throw new Problem(404, "NOT_FOUND", "Record not found.");
     return row && (structuredClone(row) as Records[K]);
   }
   must<K extends Kind>(kind: K, id: string): Records[K] {
     const row = this.get(kind, id);
-    if (!row || (row as Entry).organizationId !== org())
-      throw new Problem(404, "NOT_FOUND", "Record not found.");
+    if (!row) throw new Problem(404, "NOT_FOUND", "Record not found.");
     return row;
   }
   put<K extends Kind>(kind: K, id: string, row: Records[K]) {
@@ -198,13 +271,51 @@ export class Transaction {
           });
         continue;
       }
-      const fields = ["version"];
+      const fields = ["version", "organizationId", "campaignId"];
       if (k.startsWith("MISSION#"))
         fields.push(
+          "id",
           "state",
           "currentNeedId",
           "volunteerSubject",
           "reservationExpiresAt",
+          "quantity",
+          "lotId",
+          "receiptConfirmedAt",
+          "returnConfirmedAt",
+          "confirmationEventId",
+          "confirmedBy",
+        );
+      if (k.startsWith("INCIDENT#"))
+        fields.push(
+          "id",
+          "status",
+          "missionId",
+          "quantity",
+          "lotId",
+          "reason",
+          "reportedNeedId",
+          "actualQty",
+          "reportedAt",
+          "at",
+          "actor",
+          "actorSubject",
+          "command",
+          "needId",
+          "missionVersion",
+        );
+      if (k.startsWith("EVENT#"))
+        fields.push(
+          "id",
+          "at",
+          "actor",
+          "actorSubject",
+          "command",
+          "missionId",
+          "state",
+          "quantity",
+          "lotId",
+          "needId",
         );
       if (k.startsWith("MEMBER#"))
         fields.push(
@@ -213,7 +324,8 @@ export class Transaction {
           "role",
           "siteIds",
           "capacity",
-          "organizationId",
+          "subject",
+          "name",
         );
       if (k.startsWith("LOT#"))
         fields.push("availableQty", "reservedQty", "inTransitQty");

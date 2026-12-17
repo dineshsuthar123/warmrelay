@@ -1,105 +1,131 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   QueryClient,
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
 import {
-  ArrowRight,
   Boxes,
-  CheckCheck,
   ClipboardList,
-  Clock3,
+  LayoutGrid,
   History,
-  LayoutDashboard,
   LogIn,
   LogOut,
   MapPin,
   Menu,
-  PackageOpen,
   Plus,
   RefreshCw,
   Search,
   Truck,
-  WifiOff,
   X,
-  CalendarDays,
+  Map,
+  Eye,
+  ShieldAlert,
   ArrowUpRight,
   ChevronRight,
-  Building2,
-  Warehouse,
-  Eye,
+  SunSnow,
 } from "lucide-react";
+import { type Board, type Need, type Lot } from "../../packages/contracts";
+import { actor, board, Failure, login, logout, snapshot } from "./data";
+import { useSync } from "./useSync";
+import { active, matches, tasks, contains, type Task } from "./presentation";
 import {
-  type Board,
-  type Need,
-  type Lot,
-  commands,
-} from "../../packages/contracts";
-import {
-  actor,
-  board,
-  clearPending,
-  Failure,
-  type Intent,
-  login,
-  logout,
-  pending,
-  savePending,
-  send,
-  snapshot,
-  storage,
-  updateOutbox,
-} from "./data";
-import {
-  active,
   Activity,
-  attention,
-  Card,
-  ContextBoundary,
-  date,
+  Empty,
+  Match,
+  MissionCard,
   Panel,
-  tasks,
+  StableList,
   time,
-  type Execute,
-  type Task,
 } from "./ui";
-import { Schematic } from "./schematic";
 import { Thread } from "./thread";
 import { Editor, Workspace, type Edit } from "./workspace";
+import {
+  Dashboard,
+  NeedDetail,
+  Locations,
+  LocationDetail,
+  showName,
+} from "./board";
+import { Exceptions, IncidentReview } from "./exceptions";
 import "./styles.css";
+import "./workbench.css";
+
 const client = new QueryClient();
 if ("serviceWorker" in navigator)
   void navigator.serviceWorker.register("/sw.js").catch(() => {});
+const brand = (
+  <div className="logo">
+    <img alt="" src="/mark.svg" />
+    WarmRelay
+  </div>
+);
 function App() {
   const query = useQuery({
     queryKey: ["board"],
     queryFn: board,
     retry: false,
     networkMode: "always",
-    refetchInterval: 5000,
+    refetchInterval: (q) =>
+      q.state.error instanceof Failure &&
+      q.state.error.code === "WORKSPACE_LIMIT"
+        ? false
+        : Math.min(30000, 5000 * 2 ** Math.min(q.state.fetchFailureCount, 3)),
     refetchOnWindowFocus: "always",
   });
   const [cached, cache] = useState<Board>();
   useEffect(() => {
-    if (query.isError && !query.data) void snapshot().then(cache);
+    if (query.isError && !query.data)
+      void snapshot()
+        .then(cache)
+        .catch(() => cache(undefined));
   }, [query.isError, query.data]);
   useEffect(() => {
     const update = () => void query.refetch();
     window.addEventListener("online", update);
     return () => window.removeEventListener("online", update);
-  }, []);
+  }, [query.refetch]);
   const b = query.data ?? cached;
   const auth =
     query.error instanceof Failure && [401, 403].includes(query.error.status);
+  const limit =
+    query.error instanceof Failure && query.error.code === "WORKSPACE_LIMIT";
+  if (query.error instanceof Failure && query.error.status === 403)
+    return (
+      <main className="loading stack">
+        {brand}
+        <h1>Drive access unavailable</h1>
+        <p>
+          Check your membership with the coordinator. Saved actions remain on
+          this device.
+        </p>
+        <button className="secondary" onClick={() => void logout()}>
+          Sign out
+        </button>
+      </main>
+    );
+  if (limit)
+    return (
+      <main className="loading stack">
+        {brand}
+        <h1>Drive exceeds workspace capacity</h1>
+        <p>
+          One category has more than 500 records. Totals are unavailable. Ask
+          the drive operator to reconcile the complete ledger and plan a
+          supported migration. Keep existing records and saved reports intact.
+        </p>
+        {query.error instanceof Failure && query.error.requestId && (
+          <details>
+            <summary>Support details</summary>Request {query.error.requestId}
+          </details>
+        )}
+      </main>
+    );
   if (!b)
     return (
       <main className="loading stack" aria-busy={query.isPending}>
-        <div className="logo">
-          <img src="/mark.svg" alt="" />
-          WarmRelay
-        </div>
+        {brand}
         {query.isPending ? (
           <>
             <p role="status">Loading drive…</p>
@@ -111,7 +137,7 @@ function App() {
           </>
         ) : (
           <section className="stack">
-            <h2>{auth ? "Sign in to continue" : "The drive is unavailable"}</h2>
+            <h1>{auth ? "Sign in to continue" : "The drive is unavailable"}</h1>
             <p>
               {auth
                 ? "Use the same account to recover pending actions."
@@ -135,19 +161,21 @@ function App() {
   return (
     <Drive
       b={b}
-      key={actor(b)}
+      key={JSON.stringify([actor(b), b.session.role, b.session.siteIds])}
       refresh={async () => {
         const r = await query.refetch();
         return r.isSuccess ? r.data : undefined;
       }}
-      online={!query.isError}
+      online={!!query.data && !query.isError}
       auth={auth}
       revision={query.dataUpdatedAt}
     />
   );
 }
-type Screen = "Dispatch board" | "Inventory" | "Needs";
-type Drawer = Edit | "activity" | "thread" | "nav" | "logout";
+type Modal = "nav" | "logout" | "record" | "match" | Edit;
+function address() {
+  return location.hash.replace(/^#\/?/, "") || "board";
+}
 function Drive({
   b,
   refresh,
@@ -165,457 +193,424 @@ function Drive({
     coord = role === "coordinator",
     vol = role === "volunteer",
     preview = role === "public",
-    receiving = role === "receiving",
-    who = actor(b);
-  const [screen, view] = useState<Screen>("Dispatch board"),
-    [drawer, open] = useState<Drawer>(),
-    [focus, select] = useState<Task>(),
-    [editing, edit] = useState<Need | Lot>();
-  const [message, say] = useState(""),
-    [busy, working] = useState(""),
-    [uncertain, check] = useState<Intent | null>(() => pending(who)),
-    [queued, queue] = useState<Intent>(),
-    [ready, loaded] = useState(false),
-    lock = useRef(false);
-  const [confirmDiscard, discard] = useState(false);
-  const [filter, filterBy] = useState(""),
-    [search, showSearch] = useState(false),
-    [tab, setTab] = useState("All"),
-    [context, map] = useState(false);
+    receiving = role === "receiving";
+  const [path, pathTo] = useState(address),
+    [modal, open] = useState<Modal>(),
+    [editing, edit] = useState<Need | Lot>(),
+    [picked, pick] = useState<Task>();
+  const [term, search] = useState(""),
+    [searchOpen, showSearch] = useState(false);
+  const [kind, id] = path.split("/");
+  const detail = [
+    "need",
+    "mission",
+    "location",
+    "incident",
+    "activity",
+  ].includes(kind);
+  const screen = detail ? history.state?.screen || "board" : kind;
+  function clear() {
+    search("");
+  }
+  function go(to: string) {
+    const layer = /^(mission|need|incident|location)\/|^activity$/.test(to);
+    if (address() !== to)
+      history.pushState(
+        { screen: layer ? screen : to, nested: layer },
+        "",
+        "#/" + to,
+      );
+    pathTo(to);
+    open(undefined);
+    if (!layer) {
+      clear();
+      window.scrollTo(0, 0);
+    }
+  }
+  function close() {
+    if (modal) {
+      open(undefined);
+      return;
+    }
+    if (detail) {
+      if (history.state?.nested) history.back();
+      else {
+        history.replaceState({}, "", "#/board");
+        pathTo("board");
+      }
+    }
+  }
+  useEffect(() => {
+    const change = () => {
+      pathTo(address());
+      open(undefined);
+    };
+    window.addEventListener("popstate", change);
+    window.addEventListener("hashchange", change);
+    return () => {
+      window.removeEventListener("popstate", change);
+      window.removeEventListener("hashchange", change);
+    };
+  }, []);
+  const sync = useSync({
+    b,
+    refresh,
+    online,
+    auth,
+    revision,
+    onSaved() {
+      if (modal) {
+        open(undefined);
+        return;
+      }
+      if (detail) close();
+    },
+    onConflict() {
+      open(undefined);
+      clear();
+    },
+  });
+  const { execute, disabled, notice, queued, uncertain } = sync;
+  const [draftId, trackDraft] = useState<string>();
+  useEffect(() => {
+    if (screen !== "board") trackDraft(undefined);
+  }, [screen]);
   const all = tasks(b),
-    current = vol && all.find((x) => x.m && active(x.m));
-  const alerts = all.filter((x) => attention(x, b.now));
-  const [underPointer, hold] = useState<string[]>([]);
-  const eligible = all.filter(
-    (x) =>
-      (tab === "All"
-        ? !x.m || active(x.m)
-        : tab === "Suggested"
-          ? !x.m
-          : tab === "Active"
-            ? x.m && active(x.m)
-            : x.m && !active(x.m)) &&
-      [x.from.name, x.to.name, x.l.id, x.m?.volunteerName, x.m?.state]
-        .join(" ")
-        .toLowerCase()
-        .includes(filter.trim().toLowerCase()),
-  );
-  // Retain the relative order of existing cards while the pointer is in the queue.
-  const ranks = new Map(underPointer.map((id, index) => [id, index]));
-  const filtered = underPointer.length
-    ? eligible.sort(
-        (a, c) => (ranks.get(a.id) ?? Infinity) - (ranks.get(c.id) ?? Infinity),
-      )
-    : eligible;
-  const selected = filtered.find((x) => x.id === focus?.id) ?? filtered[0];
-  const reviewing = focus?.m ? all.find((x) => x.id === focus.id) : focus;
-  const last = all
-    .filter((x) => x.m && !active(x.m))
+    live = all.filter((t) => t.m && active(t.m)),
+    mine = vol && (all.find((t) => t.m && t.id === draftId) ?? live[0]);
+  const ownLast = all
+    .filter((t) => t.m && !active(t.m))
     .sort((a, c) => c.m!.updatedAt.localeCompare(a.m!.updatedAt))[0];
-  const close = () => open(undefined);
-  const [staleAfterWrite, staleWrite] = useState(false);
-  useEffect(() => {
-    staleWrite(false);
-  }, [revision]);
-  useEffect(() => {
-    if (!message || uncertain || !online) return;
-    const timer = setTimeout(() => say(""), 12000);
-    return () => clearTimeout(timer);
-  }, [message, uncertain, online]);
-  const panel = (t: Task) => {
-    select(t);
-    open("thread");
-  };
-  const editor = (k: Edit, x?: Need | Lot) => {
-    edit(x);
+  const openCount = (b.incidents || []).filter(
+    (i) => i.status === "OPEN",
+  ).length;
+  const editor = (k: Edit, item?: Need | Lot) => {
+    edit(item);
     open(k);
   };
-  function navigate(s: Screen) {
-    view(s);
-    close();
-    map(false);
-    window.scrollTo(0, 0);
-  }
-  useEffect(() => {
-    void storage
-      .then((db) => db.get("reports", who))
-      .then((op) => {
-        queue(op);
-        loaded(true);
-      })
-      .catch(() =>
-        say("Device storage unavailable. Reports cannot be queued."),
-      );
-  }, [who]);
-  async function commit(op: Intent) {
-    if (lock.current || op.actor !== who) return false;
-    lock.current = true;
-    const report = op.command === "delivery-reports";
-    working(
-      op.command === "reserve"
-        ? "Checking availability…"
-        : op.command === "pickup"
-          ? "Checking collection with the server…"
-          : "Saving…",
-    );
-    say("");
-    let durable = false;
-    try {
-      if (report) {
-        const saved = await updateOutbox(op);
-        queue(saved);
-        durable = true;
-        if (saved?.key !== op.key) {
-          say("Another report is pending. Sync it before continuing.");
-          return false;
-        }
-      } else savePending(op);
-      const result = await send(op);
-      if (report) queue(await updateOutbox(op, true));
-      else {
-        clearPending(who);
-        check(null);
-      }
-      const next = await refresh();
-      if (op.command !== "locations" || uncertain) close();
-      if (!next) {
-        staleWrite(true);
-        say(
-          "Server saved the action. Refresh to see current status. Do not repeat the handoff.",
-        );
-        return true;
-      }
-      const m = next?.missions.find((x) => x.id === result.id);
-      say(
-        report
-          ? result.outcome === "INCIDENT"
-            ? "Delivery conflicts with the assignment. Incident saved for review."
-            : result.outcome === "DELIVERED"
-              ? "Already confirmed received."
-              : "Report received. Waiting for the receiving site to confirm."
-          : op.command === "reserve"
-            ? m?.state === "RESERVED"
-              ? "Pickup reserved. Confirm collection online."
-              : "Reservation checked. See current status."
-            : op.command === "pickup"
-              ? "Collection confirmed online."
-              : op.command === "receipts"
-                ? "Receipt confirmed."
-                : op.command === "incidents"
-                  ? "Incident recorded. Review the handoff."
-                  : op.command === "reroute-acceptances"
-                    ? "Destination updated. Follow the accepted instructions."
-                    : op.command === "reroute-proposals"
-                      ? "Proposal sent. The volunteer must accept before the destination changes."
-                      : "Change saved.",
-      );
-      return true;
-    } catch (error) {
-      if (report) {
-        if (!durable)
-          say(
-            "Could not save this report on this device. Free up storage and try again.",
-          );
-        if (error instanceof Failure && error.status < 500)
-          say(
-            error.status === 401
-              ? "Sign in as the same volunteer to send your report."
-              : error.message,
-          );
-        return false;
-      }
-      if (
-        !(error instanceof Failure) ||
-        error.status >= 500 ||
-        [401, 429].includes(error.status)
-      ) {
-        check(op);
-        say(
-          error instanceof Failure && error.status === 401
-            ? "Sign in again to check this action."
-            : "",
-        );
-      } else {
-        clearPending(who);
-        check(null);
-        const fresh = await refresh();
-        if (op.command === "reserve") {
-          close();
-          filterBy("");
-          setTab("All");
-          map(false);
-          const alt = fresh && tasks(fresh).find((t) => !t.m);
-          select(alt);
-          say(
-            error.message +
-              (alt
-                ? " " +
-                  alt.q +
-                  " blankets are still available at " +
-                  alt.from.name +
-                  " for " +
-                  alt.to.name +
-                  "."
-                : ""),
-          );
-        } else say(error.message);
-      }
-      return false;
-    } finally {
-      working("");
-      lock.current = false;
-    }
-  }
-  const execute: Execute = async (command, path, body) => {
-    if (uncertain || queued || !ready || lock.current) return false;
-    if (command === "reserve" || command === "reroute-acceptances") {
-      const other = await (await storage).get("reports", who);
-      if (other) {
-        queue(other);
-        say("Sync the existing delivery report first.");
-        return false;
-      }
-    }
-    const input = commands[command].safeParse(body);
-    if (!input.success) {
-      say("Check the required fields, counts and times.");
-      return false;
-    }
-    return commit({
-      command,
-      path,
-      body: input.data,
-      key: crypto.randomUUID(),
-      created: Date.now(),
-      actor: who,
-    });
+  const choose = (t: Task) => {
+    pick(t);
+    open("match");
   };
-  useEffect(() => {
-    if (queued && online && !auth && Date.now() - queued.created < 86400000)
-      void commit(queued);
-  }, [revision, ready]);
-  const notice = (
-    <div className="notices" role="status">
-      {!online && (auth || !queued) && (
-        <div className="notice warn">
-          <WifiOff />
-          <span>
-            {auth
-              ? "Sign in again with the same account."
-              : "Offline or service unavailable. Showing saved information."}
-          </span>
-          <button
-            className="text"
-            onClick={auth ? login : () => void refresh()}
-          >
-            {auth ? "Sign in" : "Retry connection"}
-          </button>
-        </div>
-      )}
-      {message && (
-        <div className="notice spread dismissible">
-          <span>{message}</span>
-          <button className="icon" aria-label="Dismiss" onClick={() => say("")}>
-            <X />
-          </button>
-        </div>
-      )}
-      {uncertain && (
-        <div className="notice warn">
-          Outcome unknown.{" "}
-          {uncertain.command === "pickup"
-            ? "Do not take the blankets yet. "
-            : ""}
-          The server may have saved this action.{" "}
-          <button
-            className="secondary"
-            disabled={!!busy}
-            onClick={() => void commit(uncertain)}
-          >
-            Check and retry safely
-          </button>
-          {!auth && message.startsWith("Sign in") ? (
-            <button className="text" onClick={login}>
-              Sign in
-            </button>
-          ) : null}
-        </div>
-      )}
-      {queued && (
-        <div className="notice warn">
-          <b>Saved on this device</b>
-          <span>
-            Pending sync ·{" "}
-            {Math.max(0, Math.floor((Date.now() - queued.created) / 60000))}{" "}
-            min.{" "}
-            {Date.now() - queued.created >= 86400000
-              ? "Automatic sync paused after 24 hours. Check the destination before retrying."
-              : "Reconnect to send your delivery report."}
-          </span>
-          <button
-            className="text"
-            disabled={!!busy}
-            onClick={() => void commit(queued)}
-          >
-            Retry sync
-          </button>
-          {confirmDiscard ? (
-            <div>
-              <p>
-                Discard this device copy only? A previously sent report may
-                already be on the server. Check activity first.
-              </p>
-              <button
-                className="secondary"
-                disabled={!!busy}
-                onClick={async () => {
-                  queue(await updateOutbox(queued, true));
-                  discard(false);
-                }}
-              >
-                Discard device copy
-              </button>
-              <button className="text" onClick={() => discard(false)}>
-                Keep report
-              </button>
-            </div>
-          ) : (
-            <button
-              className="text"
-              disabled={!!busy}
-              onClick={() => discard(true)}
-            >
-              Manage report
-            </button>
-          )}
-        </div>
-      )}
-      {busy && <div className="notice">{busy}</div>}
-    </div>
-  );
-  const disabled = !!busy || !!uncertain || !ready || staleAfterWrite;
-  const thread = (t: Task) => (
-    <fieldset disabled={disabled}>
-      <Thread
-        key={t.id + "-" + t.m?.version}
-        b={b}
-        t={t}
-        execute={execute}
-        queued={!!queued}
-      />
-    </fieldset>
-  );
-  const title = vol
-    ? current
-      ? "My mission"
-      : "Available pickups"
-    : receiving
-      ? "Receiving panel"
-      : "Tonight’s blanket drive";
-  const brand = (
-    <div className="logo">
-      <img alt="" src="/mark.svg" />
-      WarmRelay
-    </div>
-  );
+  const navEntries = [
+    [
+      "board",
+      vol ? "My pickups" : receiving ? "Receiving" : "Overview",
+      LayoutGrid,
+      true,
+    ],
+    ["handoffs", "Live handoffs", Truck, true],
+    ["inventory", "Inventory", Boxes, coord || preview],
+    ["needs", "Needs", ClipboardList, !vol],
+    ["exceptions", "Exceptions", ShieldAlert, coord],
+    ["activity", "Activity", History, true],
+    ["map", "Schematic", Map, coord || preview],
+  ] as const;
   const nav = (
     <>
-      <div className="campaign">
-        <span>WORKSPACE</span>
-        <strong>Winter drive</strong>
-        <small>
-          <MapPin /> Delhi · Fictional sample
-        </small>
-      </div>
       <nav aria-label="Main">
-        {(
-          [
-            [
-              "Dispatch board",
-              LayoutDashboard,
-              vol ? "My pickups" : receiving ? "Receiving" : "Dispatch board",
-            ],
-            ["Inventory", Boxes, "Inventory"],
-            ["Needs", ClipboardList, "Needs"],
-          ] as const
-        ).map(([s, Icon, label]) =>
-          s !== "Dispatch board" &&
-          (vol || (s === "Inventory" && receiving)) ? null : (
+        {navEntries
+          .filter((x) => x[3])
+          .map(([key, title, Icon]) => (
             <button
-              key={s}
-              aria-current={screen === s ? "page" : undefined}
-              onClick={() => navigate(s)}
+              key={key}
+              aria-current={key === screen ? "page" : undefined}
+              onClick={() => go(key)}
             >
               <Icon />
-              {label}
+              {title}
+              {key === "handoffs" && <span>{live.length}</span>}
+              {key === "exceptions" && !!openCount && <span>{openCount}</span>}
             </button>
-          ),
-        )}
-        <button onClick={() => open("activity")}>
-          <History />
-          Activity
-        </button>
+          ))}
       </nav>
-      <div className="bottom">
-        <div className="skyline" aria-hidden="true" />
-        <div className="identity">
-          <span className="avatar">{preview ? <Eye /> : name.slice(0, 1)}</span>
-          <div>
-            <strong>{preview ? "Preview" : name}</strong>
-            <small>{preview ? "Read only" : role}</small>
-          </div>
-          <button
-            className="icon"
-            aria-label={preview ? "Sign in" : "Sign out"}
-            onClick={() => (preview ? login() : open("logout"))}
-          >
-            {preview ? <LogIn /> : <LogOut />}
-          </button>
+      <div className="identity">
+        <span className="avatar">{preview ? <Eye /> : name.slice(0, 1)}</span>
+        <div>
+          <strong>{preview ? "Preview" : name}</strong>
+          <small>{preview ? "Read only" : role}</small>
         </div>
+        <button
+          className="icon"
+          aria-label={preview ? "Sign in" : "Sign out"}
+          onClick={() => (preview ? login() : open("logout"))}
+        >
+          {preview ? <LogIn /> : <LogOut />}
+        </button>
       </div>
     </>
   );
-  const boardView = screen === "Dispatch board";
-  const button = (kind: "stock" | "need") => (
-    <button
-      className={kind === "stock" ? "primary" : "secondary"}
-      onClick={() => editor(kind)}
-    >
-      <Plus />
-      Record {kind}
-    </button>
+  const recordActions = (
+    <>
+      {coord && (
+        <button className="secondary" onClick={() => editor("stock")}>
+          <Plus />
+          Record stock
+        </button>
+      )}
+      {(coord || receiving) && (
+        <button className="primary" onClick={() => editor("need")}>
+          <Plus />
+          Record need
+        </button>
+      )}
+    </>
   );
-  const showMetrics = (coord || preview) && boardView;
-  const inspect = (t: Task) => {
-    select(t);
-    if ((t.m && !receiving) || vol || window.innerWidth < 900) panel(t);
+  const filter = (
+    <div className="search">
+      <Search />
+      <input
+        type="search"
+        aria-label="Search sites, people, references"
+        placeholder="Search this drive"
+        value={term}
+        onChange={(e) => search(e.target.value)}
+      />
+      {term && (
+        <button aria-label="Clear search" className="icon" onClick={clear}>
+          <X />
+        </button>
+      )}
+    </div>
+  );
+  const thread = (t: Task, inline = false) => (
+    <Thread
+      key={t.id}
+      trackDraft={inline ? trackDraft : undefined}
+      b={b}
+      t={t}
+      execute={execute}
+      queued={queued?.path === "missions/" + t.id + "/delivery-reports"}
+      disabled={disabled}
+      reportDisabled={sync.reportDisabled}
+      go={go}
+    />
+  );
+  const props = { b, all, term, clear, go };
+  const actual = all.filter((t) => t.m && matches(term, t));
+  const eligible = all.filter((t) => !t.m && matches(term, t));
+  const handoffs = (list: Task[]) =>
+    list.length ? (
+      <StableList
+        className="handoff-list"
+        items={list}
+        render={(t) => <MissionCard key={t.id} go={go} t={t} />}
+      />
+    ) : (
+      <Empty reset={term ? clear : undefined}>
+        {term
+          ? "No handoffs match your search."
+          : receiving
+            ? "There are no arrivals for your site."
+            : "No live handoffs yet. A pickup claim starts a handoff."}
+      </Empty>
+    );
+  function workspace() {
+    if (screen === "exceptions" && coord) return <Exceptions {...props} />;
+    if (screen === "handoffs")
+      return (
+        <section className="stack">
+          <h1>Live handoffs</h1>
+          {handoffs(actual.filter((t) => active(t.m!)))}
+          <h2>History</h2>
+          {actual.some((t) => !active(t.m!)) ? (
+            handoffs(actual.filter((t) => !active(t.m!)))
+          ) : (
+            <p>Completed handoffs and released reservations appear here.</p>
+          )}
+        </section>
+      );
+    if (screen === "map" && (coord || preview))
+      return <Locations b={b} go={go} />;
+    if (
+      (screen === "inventory" && (coord || preview)) ||
+      (screen === "needs" && !vol)
+    )
+      return (
+        <Workspace
+          b={b}
+          inventory={screen === "inventory"}
+          edit={editor}
+          term={term}
+          clear={clear}
+          go={go}
+        />
+      );
+    if (screen !== "board")
+      return (
+        <Empty>
+          This view is unavailable to this account. Choose an item in the menu.
+        </Empty>
+      );
+    if (vol)
+      return mine ? (
+        <section className="mission-page">
+          <h1>My mission</h1>
+          {thread(mine, true)}
+        </section>
+      ) : (
+        <section className="stack">
+          <h1>Available pickups</h1>
+          {ownLast && <MissionCard t={ownLast} go={go} />}
+          <p>
+            Choose one pickup. The same blankets can appear in several matches
+            until claimed.
+          </p>
+          {eligible.length ? (
+            <StableList
+              className="match-list"
+              items={eligible}
+              render={(t) => <Match key={t.id} choose={choose} t={t} />}
+            />
+          ) : (
+            <Empty reset={term ? clear : undefined}>
+              {term
+                ? "No pickups match this search."
+                : "No open pickups right now. Check back when the drive has matching stock."}
+            </Empty>
+          )}
+        </section>
+      );
+    if (receiving)
+      return (
+        <section className="stack">
+          <div className="eyebrow">
+            <MapPin /> Receiving desk
+          </div>
+          <h1>{b.session.siteIds.map((id) => showName(b, id)).join(" · ")}</h1>
+          <h2>Incoming handoffs</h2>
+          {handoffs(
+            actual
+              .filter((t) => active(t.m!))
+              .sort(
+                (a, c) =>
+                  Number(c.m!.state === "DELIVERY_REPORTED") -
+                  Number(a.m!.state === "DELIVERY_REPORTED"),
+              ),
+          )}
+          <div className="row spread">
+            <h2>Your requests</h2>
+            <button className="text" onClick={() => go("needs")}>
+              Manage needs
+              <ArrowUpRight />
+            </button>
+          </div>
+          {b.needs
+            .filter((n) => contains(term, n.id, showName(b, n.receivingSiteId)))
+            .map((n) => (
+              <button
+                className="point surface row"
+                key={n.id}
+                onClick={() => go("need/" + n.id)}
+              >
+                {showName(b, n.receivingSiteId)} · {n.targetQty} requested ·{" "}
+                {n.fulfilledQty} received
+                <ChevronRight className="ml-auto" />
+              </button>
+            ))}
+        </section>
+      );
+    return <Dashboard {...props} />;
+  }
+  const titles: Record<string, string> = {
+    need: "Receiving need",
+    mission: "Delivery thread",
+    location: "Location",
+    activity: "Activity",
+    incident: "Incident review",
   };
+  function selected(): ReactNode {
+    if (kind === "incident" && coord) {
+      const incident = b.incidents?.find((x) => x.id === id);
+      const mission = b.missions.find((x) => x.id === incident?.missionId);
+      if (incident && mission)
+        return (
+          <IncidentReview
+            b={b}
+            go={go}
+            i={incident}
+            m={mission}
+            execute={execute}
+            disabled={disabled}
+          />
+        );
+    }
+    if (kind === "activity") return <Activity b={b} />;
+    if (kind === "location" && (coord || preview))
+      return <LocationDetail {...props} id={id} />;
+    const n = b.needs.find((x) => x.id === id);
+    if (kind === "need" && n && !vol)
+      return (
+        <NeedDetail
+          b={b}
+          all={all}
+          go={go}
+          n={n}
+          choose={choose}
+          edit={(n) => editor("need", n)}
+        />
+      );
+    const task = all.find((t) => t.m?.id === id);
+    if (kind === "mission" && task) return thread(task);
+    return (
+      <Empty>
+        This item is no longer available to this account. Close to return to the
+        drive.
+      </Empty>
+    );
+  }
+  const modalTitle =
+    modal === "nav"
+      ? "WarmRelay"
+      : modal === "match"
+        ? "Review match"
+        : modal === "record"
+          ? "Record items"
+          : modal === "logout"
+            ? "Sign out"
+            : modal === "adjust"
+              ? "Correct available stock"
+              : editing
+                ? "Amend need"
+                : "Record " + modal;
   return (
     <div className="shell">
       <aside>
         {brand}
+        <div className="workspace-name">
+          <SunSnow />
+          <div>
+            Winter drive<small>Delhi · Fictional data</small>
+          </div>
+        </div>
         {nav}
       </aside>
       <main>
-        <header className="top row spread">
-          <div className="row">
+        <header className="top">
+          <div className="mobile row">
             <button
-              className="icon mobile"
+              className="icon"
               aria-label="Menu"
               onClick={() => open("nav")}
             >
               <Menu />
             </button>
-            <div className="mobile">{brand}</div>
-            <b className="desktop">{screen}</b>
-            <span className="sample">
-              {preview ? "Sample drive — read-only" : "Sample drive"}
-            </span>
+            {brand}
           </div>
-          <div className="row">
-            <span className="live">
+          <div className="desktop title">
+            <b>Delhi winter drive</b>
+            <small>
+              {preview ? "Sample drive — read-only" : "Fictional sample drive"}
+            </small>
+          </div>
+          {screen !== "map" && !mine && (
+            <div className="desktop search-bar">{filter}</div>
+          )}
+          <div className="fresh">
+            <span className={"live " + (!online ? "unavailable" : "")}>
               <i />
-              {online ? "Connected" : "Offline"}
+              {online ? "Synced" : auth ? "Sign in" : "Last sync"} {time(b.now)}{" "}
+              IST
             </span>
             <button
               className="icon"
@@ -624,308 +619,90 @@ function Drive({
             >
               <RefreshCw />
             </button>
-            {preview && (
-              <button className="text" onClick={login}>
-                Sign in
+          </div>
+          <div className="desktop row">{recordActions}</div>
+          <div className="mobile row">
+            {!mine && screen !== "map" && (
+              <button
+                className="icon"
+                aria-label="Search"
+                onClick={() => showSearch(!searchOpen)}
+              >
+                <Search />
               </button>
             )}
-          </div>
-        </header>
-        <div className="content">
-          <small className="mobile sample-caption">
-            {preview
-              ? "Sample drive — read-only"
-              : "Sample drive · Fictional data"}
-          </small>
-          <div className="heading row spread wrap">
-            <div>
-              <h1>{boardView ? title : screen}</h1>
-              <p className="row">
-                <CalendarDays />
-                {date(b.now)} · {time(b.now)} IST
-                <span className="dot" />
-                <MapPin /> Delhi
-              </p>
-            </div>
-            {(coord || receiving) && (
-              <div className="row actions">
-                {screen !== "Inventory" && button("need")}
-                {coord && screen !== "Needs" && button("stock")}
-              </div>
+            {coord ? (
+              <button className="primary" onClick={() => open("record")}>
+                <Plus />
+                Record
+              </button>
+            ) : (
+              receiving && (
+                <button className="primary" onClick={() => editor("need")}>
+                  Record need
+                </button>
+              )
             )}
           </div>
-          {!drawer && notice}
-          {showMetrics && (
-            <section className="metrics" aria-label="Blanket counts">
-              {(
-                [
-                  ["Available", "availableQty", PackageOpen, "clay"],
-                  ["Reserved", "reservedQty", Clock3, "gold"],
-                  ["In transit", "inTransitQty", Truck, "blue"],
-                  ["Confirmed received", "deliveredQty", CheckCheck, "sage"],
-                ] as const
-              ).map(([label, k, Icon, tone]) => (
-                <div key={k}>
-                  <i className={tone}>
-                    <Icon />
-                  </i>
-                  <div>
-                    <small>{label}</small>
-                    <strong>{b.lots.reduce((a, x) => a + x[k], 0)}</strong>
-                  </div>
-                </div>
-              ))}
-            </section>
+          {preview && (
+            <button className="text" onClick={login}>
+              Sign in
+            </button>
           )}
-          {!boardView ? (
-            <Workspace b={b} inventory={screen === "Inventory"} edit={editor} />
-          ) : current ? (
-            <section className="single">{thread(current)}</section>
-          ) : (
-            <>
-              {alerts.map((t) => (
-                <button
-                  key={t.id}
-                  className="notice warn spread"
-                  onClick={() => panel(t)}
-                >
-                  {attention(t, b.now)} · {t.q} blankets · {t.to.name}
-                  <ChevronRight />
-                </button>
-              ))}
-              {last && vol && (
-                <button className="notice spread" onClick={() => panel(last)}>
-                  Last mission ·{" "}
-                  {last.m?.state === "DELIVERED"
-                    ? "Receipt confirmed"
-                    : last.m?.state === "EXPIRED"
-                      ? "Reservation expired. Claim again to continue."
-                      : last.m?.state.toLowerCase()}{" "}
-                  · {last.q} blankets <ChevronRight />
-                </button>
-              )}
-              {!receiving && (
-                <button
-                  className="secondary mobile toggle"
-                  onClick={() => map(!context)}
-                >
-                  {context ? "Show task list" : "Show schematic"}
-                </button>
-              )}
-              <div
-                className={
-                  "board " +
-                  (context ? "context " : "") +
-                  (receiving ? "receive" : "")
-                }
-              >
-                <section className="queue">
-                  <div className="row spread">
-                    <h2>
-                      {receiving ? "Incoming missions" : "Dispatch queue"}{" "}
-                      <span className="count">{filtered.length}</span>
-                    </h2>
-                    <button
-                      className="icon"
-                      aria-label="Search tasks"
-                      onClick={() => {
-                        showSearch(!search);
-                        filterBy("");
-                      }}
-                    >
-                      {search ? <X /> : <Search />}
-                    </button>
-                  </div>
-                  {search && (
-                    <input
-                      type="search"
-                      aria-label="Filter tasks"
-                      autoFocus
-                      placeholder="Search location, volunteer or lot"
-                      value={filter}
-                      onChange={(e) => filterBy(e.target.value)}
-                    />
-                  )}
-                  <div className="tabs">
-                    {(receiving
-                      ? ["All", "History"]
-                      : ["All", "Suggested", "Active", "History"]
-                    ).map((x) => (
-                      <button
-                        key={x}
-                        aria-pressed={tab === x}
-                        onClick={() => setTab(x)}
-                      >
-                        {x}
-                      </button>
-                    ))}
-                  </div>
-                  <div
-                    className="cards"
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse")
-                        hold(filtered.map((x) => x.id));
-                    }}
-                    onPointerLeave={() => hold([])}
-                  >
-                    {filtered.map((t) => (
-                      <Card
-                        key={t.id}
-                        t={t}
-                        now={b.now}
-                        selected={selected?.id === t.id}
-                        click={() => inspect(t)}
-                      />
-                    ))}
-                    {!filtered.length && (
-                      <div className="empty stack">
-                        <PackageOpen />
-                        <h3>
-                          {filter || tab !== "All"
-                            ? "No matching tasks"
-                            : receiving
-                              ? "No incoming missions"
-                              : "No pickups available"}
-                        </h3>
-                        {filter || tab !== "All" ? (
-                          <button
-                            className="text"
-                            onClick={() => {
-                              filterBy("");
-                              setTab("All");
-                            }}
-                          >
-                            Clear filters
-                          </button>
-                        ) : (
-                          <p>
-                            {receiving
-                              ? "New assignments for your site will appear here."
-                              : coord
-                                ? "Record inspected stock and an open need to see a match."
-                                : "Check back when stock and open needs match."}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </section>
-                {receiving ? (
-                  <section className="contextpanel desktop">
-                    {selected ? (
-                      thread(selected)
-                    ) : (
-                      <Workspace b={b} inventory={false} edit={editor} />
-                    )}
-                  </section>
-                ) : (
-                  <section className="contextpanel">
-                    <header className="row spread wrap">
-                      <h2>Drive overview</h2>
-                      <div className="legend row">
-                        <Warehouse /> Collection <Building2 /> Receiving
-                      </div>
-                    </header>
-                    <ContextBoundary>
-                      <Schematic
-                        b={b}
-                        t={selected}
-                        choose={(id) => {
-                          const t = all.find(
-                            (x) => x.from.id === id || x.to.id === id,
-                          );
-                          if (t) {
-                            setTab("All");
-                            filterBy("");
-                            select(t);
-                          } else say("No current task for this location.");
-                        }}
-                      />
-                    </ContextBoundary>
-                    {selected && (
-                      <footer className="row spread wrap">
-                        <div>
-                          <small>
-                            {selected.m ? "Assignment" : "Suggested match"}
-                          </small>
-                          <strong>
-                            {selected.from.name.replace(
-                              " Collection Point",
-                              "",
-                            )}{" "}
-                            <ArrowRight /> {selected.to.name}{" "}
-                            <span>· {selected.q} blankets</span>
-                          </strong>
-                        </div>
-                        <button
-                          className="secondary review"
-                          onClick={() => panel(selected)}
-                        >
-                          {selected.m
-                            ? "View handoff"
-                            : vol
-                              ? "Review pickup"
-                              : "Review match"}
-                          <ArrowUpRight />
-                        </button>
-                      </footer>
-                    )}
-                  </section>
-                )}
-              </div>
-            </>
-          )}
+        </header>
+        <div className="mobile phone-info">
+          <span>
+            {preview ? "Sample drive — read-only" : "Delhi · Fictional sample"}
+          </span>
+          <span className={"live " + (!online ? "unavailable" : "")}>
+            <i />
+            {online ? "Synced" : "Last sync"} {time(b.now)} IST
+          </span>
+        </div>
+        {searchOpen && screen !== "map" && !mine && (
+          <div className="mobile phone-filter">{filter}</div>
+        )}
+        <div className="content">
+          {!detail && !modal && notice}
+          {workspace()}
         </div>
       </main>
-      {drawer && (
-        <Panel
-          key={drawer}
-          title={
-            drawer === "nav"
-              ? "WarmRelay"
-              : drawer === "thread"
-                ? reviewing?.m
-                  ? "Delivery thread"
-                  : "Review match"
-                : drawer === "activity"
-                  ? "Activity"
-                  : drawer === "logout"
-                    ? "Sign out"
-                    : drawer === "adjust"
-                      ? "Correct available stock"
-                      : editing
-                        ? "Amend need"
-                        : "Record " + drawer
-          }
-          close={close}
-        >
+      {detail && (
+        <Panel key={path} title={titles[kind]} close={close}>
+          {!modal && notice}
+          {selected()}
+        </Panel>
+      )}
+      {modal && (
+        <Panel key={modal} title={modalTitle} close={close}>
           {notice}
-          {drawer === "nav" ? (
+          {modal === "nav" ? (
             nav
-          ) : drawer === "logout" ? (
+          ) : modal === "record" ? (
+            <div className="stack">{recordActions}</div>
+          ) : modal === "logout" ? (
             <div className="stack">
               <p>
                 {queued || uncertain
-                  ? "Pending work will stay on this device. Sign back in as " +
+                  ? "Saved work remains on this device for " +
                     name +
-                    " to finish it. Clearing browser storage will discard pending actions."
+                    ". Finish it before clearing browser storage."
                   : "Sign out of this drive?"}
               </p>
               <button className="primary" onClick={() => void logout()}>
                 Sign out
               </button>
             </div>
-          ) : drawer === "activity" ? (
-            <Activity b={b} />
-          ) : drawer === "thread" ? (
-            reviewing ? (
-              thread(reviewing)
-            ) : (
-              <p>This assignment has changed. Close to refresh.</p>
-            )
+          ) : modal === "match" && picked ? (
+            thread(picked)
           ) : (
             <fieldset disabled={disabled}>
-              <Editor kind={drawer} b={b} item={editing} execute={execute} />
+              <Editor
+                kind={modal as Edit}
+                b={b}
+                item={editing}
+                execute={execute}
+              />
             </fieldset>
           )}
         </Panel>

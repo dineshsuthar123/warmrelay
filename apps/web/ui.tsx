@@ -1,67 +1,33 @@
-import { Component, useEffect, useRef, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   X,
   Clock3,
-  MapPin,
+  Truck,
+  PackageCheck,
+  ClipboardCheck,
+  RotateCcw,
+  Ban,
+  Hourglass,
+  ChevronRight,
   Warehouse,
-  Building2,
+  ArrowRight,
   AlertTriangle,
-  ChevronsUp,
 } from "lucide-react";
-import type {
-  Board,
-  Lot,
-  Need,
-  Mission,
-  Location,
-  Command,
-  Input,
-} from "../../packages/contracts";
+import type { Board, Mission, Command, Input } from "../../packages/contracts";
+import { type Task, short, stages, active } from "./presentation";
+export { type Task, active, stages, stale, tasks } from "./presentation";
 export type Execute = <K extends Command>(
   command: K,
   path: string,
   body: Input<K>,
 ) => Promise<boolean>;
-export type Task = {
-  id: string;
-  l: Lot;
-  n: Need;
-  from: Location;
-  to: Location;
-  q: number;
-  m?: Mission;
-};
-export const stages = {
-  RESERVED: "Reserved",
-  IN_TRANSIT: "With volunteer",
-  DELIVERY_REPORTED: "Reported delivered",
-  DELIVERED: "Receipt confirmed",
-  EXPIRED: "Expired",
-  RETURNED: "Returned",
-  CANCELLED: "Cancelled",
-};
-export function active(m: Mission) {
-  return ["RESERVED", "IN_TRANSIT", "DELIVERY_REPORTED"].includes(m.state);
-}
-export function tasks(b: Board) {
-  function pair(lotId: string, needId: string, q: number, m?: Mission): Task {
-    const l = b.lots.find((x) => x.id === lotId)!,
-      n = b.needs.find((x) => x.id === needId)!;
-    return {
-      id: m?.id ?? lotId + "/" + needId,
-      l,
-      n,
-      from: b.locations.find((x) => x.id === l.collectionPointId)!,
-      to: b.locations.find((x) => x.id === n.receivingSiteId)!,
-      q,
-      m,
-    };
-  }
-  return [
-    ...b.missions.map((x) => pair(x.lotId, x.currentNeedId, x.quantity, x)),
-    ...b.suggestions.map((x) => pair(x.lotId, x.needId, x.quantity)),
-  ].filter((t) => t.from && t.to);
-}
 export const fmt = (iso: string, options: Intl.DateTimeFormatOptions = {}) =>
   new Date(iso).toLocaleString("en-GB", {
     timeZone: "Asia/Kolkata",
@@ -85,24 +51,6 @@ export const age = (now: string, then: string) => {
         : date(then);
 };
 export const blankets = (n: number) => n + " blanket" + (n === 1 ? "" : "s");
-export const stale = ({ m, n }: Task) =>
-  m &&
-  active(m) &&
-  m.acknowledgedRequirementsRevision !== n.requirementsRevision;
-export function attention(t: Task, now: string) {
-  const { m } = t;
-  if (!m) return "";
-  if (m.attentionReason) return m.attentionReason;
-  if (m.state === "RESERVED" && m.reservationExpiresAt <= now)
-    return "Collect-by time passed. Waiting for release.";
-  if (stale(t)) return "Request changed · Review destination";
-  if (m.proposal)
-    return m.proposal.expiresAt <= now
-      ? "Proposal expired"
-      : "Destination proposed";
-  if (active(m) && t.n.end <= now) return "Receiving window closed";
-  return "";
-}
 export function Panel({
   title,
   children,
@@ -112,7 +60,8 @@ export function Panel({
   children: ReactNode;
   close: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useRef<HTMLDialogElement>(null),
+    titleId = useId();
   useEffect(() => {
     const dialog = ref.current!,
       prev = document.activeElement as HTMLElement;
@@ -124,7 +73,7 @@ export function Panel({
   }, []);
   return (
     <dialog
-      aria-labelledby="panelTitle"
+      aria-labelledby={titleId}
       ref={ref}
       onCancel={close}
       onClick={(e) => {
@@ -133,7 +82,7 @@ export function Panel({
     >
       <article>
         <header className="row spread">
-          <h2 id="panelTitle">{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <button className="icon" aria-label="Close panel" onClick={close}>
             <X />
           </button>
@@ -163,71 +112,6 @@ export function Activity({ b, id }: { b: Board; id?: string }) {
     </ol>
   );
 }
-export function Card({
-  t,
-  selected,
-  now,
-  click,
-}: {
-  t: Task;
-  selected: boolean;
-  now: string;
-  click: () => void;
-}) {
-  const { m, from, to, q, n } = t,
-    warning = attention(t, now);
-  return (
-    <button
-      className={"task " + (selected ? "selected" : "")}
-      onClick={click}
-      aria-pressed={selected}
-    >
-      <span className="row spread">
-        <strong>{blankets(q)}</strong>
-        {m ? (
-          <span className="badge green">
-            {m.attentionReason && active(m)
-              ? "Custody awaiting reconciliation"
-              : stages[m.state]}
-          </span>
-        ) : n.urgency === "HIGH" ? (
-          <span className="badge amber">
-            <ChevronsUp />
-            High priority
-          </span>
-        ) : (
-          <span className="badge">Standard</span>
-        )}
-      </span>
-      <span className="route">
-        <span>
-          <Warehouse />
-          {from.name}
-        </span>
-        <span>
-          <MapPin />
-          {to.name}
-        </span>
-      </span>
-      {warning ? (
-        <span className="warning">
-          <AlertTriangle />
-          {warning}
-        </span>
-      ) : (
-        <small className="row">
-          <Clock3 />
-          {m
-            ? "Updated " + stamp(m.updatedAt)
-            : "Until " + time(n.end) + " · " + date(n.end)}
-          {!m && (
-            <span className="ml-auto">Confirmed {age(now, n.confirmedAt)}</span>
-          )}
-        </small>
-      )}
-    </button>
-  );
-}
 export class ContextBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }
@@ -239,11 +123,154 @@ export class ContextBoundary extends Component<
   render() {
     return this.state.failed ? (
       <p role="status">
-        Schematic unavailable. Select a task to review the handoff.
+        Schematic unavailable. Choose a location from the list below.
       </p>
     ) : (
       this.props.children
     );
   }
 }
-export { Warehouse, Building2 };
+
+const statusIcons = {
+  RESERVED: Clock3,
+  IN_TRANSIT: Truck,
+  DELIVERY_REPORTED: ClipboardCheck,
+  DELIVERED: PackageCheck,
+  EXPIRED: Hourglass,
+  RETURNED: RotateCcw,
+  CANCELLED: Ban,
+};
+export function Status({ m }: { m: Mission }) {
+  const Icon = statusIcons[m.state];
+  return (
+    <span className={"status " + m.state}>
+      <Icon />
+      {stages[m.state]}
+    </span>
+  );
+}
+export function MissionCard({
+  t,
+  go,
+}: {
+  t: Task;
+  go: (route: string) => void;
+}) {
+  const m = t.m!;
+  return (
+    <button className="mission-card" onClick={() => go("mission/" + m.id)}>
+      <span className="row spread wrap">
+        <b>{blankets(m.quantity)}</b>
+        <Status m={m} />
+      </span>
+      <span className="row">
+        {m.volunteerName} <ArrowRight /> {t.to.name}
+        <ChevronRight className="ml-auto" />
+      </span>
+      <small>
+        #{short(m.id)} ·{" "}
+        {m.deliveryReportedAt
+          ? "Reported " + stamp(m.deliveryReportedAt)
+          : t.from.name}
+      </small>
+      {m.attentionReason && (
+        <span className="warning">
+          <AlertTriangle />{" "}
+          {active(m)
+            ? "Custody awaiting reconciliation"
+            : "Evidence needs review"}
+        </span>
+      )}
+    </button>
+  );
+}
+export function Match({ t, choose }: { t: Task; choose: (x: Task) => void }) {
+  return (
+    <button className="match" onClick={() => choose(t)}>
+      <span className="row spread wrap">
+        <strong>{blankets(t.q)}</strong>
+        {t.n.urgency === "HIGH" && (
+          <span className="badge amber">High priority</span>
+        )}
+      </span>
+      <span className="row">
+        <Warehouse />
+        {t.from.name} <ArrowRight />
+        {t.to.name}
+      </span>
+      <small className="row spread">
+        Lot {short(t.l.id)} · Deliver by {stamp(t.n.end)}
+        <ChevronRight />
+      </small>
+    </button>
+  );
+}
+export function StableList<T extends { id: string }>({
+  items,
+  render,
+  className = "",
+}: {
+  items: T[];
+  render: (t: T) => ReactNode;
+  className?: string;
+}) {
+  const [order, freeze] = useState<string[]>([]);
+  const pointer = useRef(false),
+    keyboard = useRef(false);
+  const hold = () =>
+    freeze((prev) => (prev.length ? prev : items.map((t) => t.id)));
+  const release = () => {
+    if (!pointer.current && !keyboard.current) freeze([]);
+  };
+  const rank = new Map(order.map((id, i) => [id, i]));
+  const shown = order.length
+    ? [...items].sort(
+        (a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity),
+      )
+    : items;
+  return (
+    <div
+      className={className}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") {
+          pointer.current = true;
+          hold();
+        }
+      }}
+      onPointerLeave={() => {
+        pointer.current = false;
+        release();
+      }}
+      onFocus={() => {
+        keyboard.current = true;
+        hold();
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          keyboard.current = false;
+          release();
+        }
+      }}
+    >
+      {shown.map(render)}
+    </div>
+  );
+}
+export function Empty({
+  children,
+  reset,
+}: {
+  children: ReactNode;
+  reset?: () => void;
+}) {
+  return (
+    <section className="empty">
+      <p>{children}</p>
+      {reset && (
+        <button className="text" onClick={reset}>
+          Clear filters
+        </button>
+      )}
+    </section>
+  );
+}

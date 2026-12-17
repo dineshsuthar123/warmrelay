@@ -17,6 +17,7 @@ import {
   checkBalance,
 } from "../../packages/domain/index";
 import { rows, org, type Member, type Assignment } from "./store";
+import { incidentViews } from "./incidents";
 
 // Strong prefix queries are individually current, not a transactional snapshot.
 // Detect a read straddling a custody change before exposing contradictory totals.
@@ -96,14 +97,47 @@ async function board(t: number, member?: Member): Promise<Board> {
   const publicView = session.role === "public";
   const receiving = session.role === "receiving";
   const volunteer = session.role === "volunteer";
-  const [locations, lots, needs, missions, events] = await Promise.all([
+  const [locations, lots, needs, missions] = await Promise.all([
     rows("LOCATION"),
     rows("LOT"),
     rows("NEED"),
     rows("MISSION"),
-    rows("EVENT"),
   ]);
   reconcileView(lots, needs, locations, missions, member);
+  const [statements, events] = await Promise.all([
+    rows("INCIDENT"),
+    rows("EVENT"),
+  ]);
+  const byMission = new Map(missions.map((m) => [m.id, m]));
+  const open = new Map<string, number>();
+  for (const i of statements) {
+    const m = byMission.get(i.missionId);
+    if (
+      !m ||
+      i.lotId !== m.lotId ||
+      i.quantity !== m.quantity ||
+      (i.missionVersion && i.missionVersion > m.version)
+    )
+      throw new ProjectionChanged();
+    if (i.status === "OPEN") open.set(m.id, (open.get(m.id) ?? 0) + 1);
+  }
+  const byStatement = new Map(statements.map((i) => [i.id, i]));
+  for (const e of events) {
+    // An activity query can see a receipt committed after the totals were
+    // read. A disposition's own version tracks the incident, not the mission.
+    if (e.missionId) {
+      const mission = byMission.get(e.missionId);
+      const version =
+        e.command === "dispositions" ? e.missionVersion : e.version;
+      if (!mission || (version !== undefined && version > mission.version))
+        throw new ProjectionChanged();
+    }
+    if (!e.incidentId) continue;
+    const i = byStatement.get(e.incidentId);
+    if (!i || (e.command === "dispositions" && i.status !== "RESOLVED"))
+      throw new ProjectionChanged();
+  }
+  const incidents = await incidentViews(statements, byMission, member);
   const requests = needs.filter(
     (n) => !receiving || session.siteIds.includes(n.receivingSiteId),
   );
@@ -122,6 +156,13 @@ async function board(t: number, member?: Member): Promise<Board> {
       inventory.some((l) => l.collectionPointId === x.id),
   );
   const visibleEvents = events.filter((e) => {
+    if (
+      session.role !== "coordinator" &&
+      (e.incidentId ||
+        e.command === "incidents" ||
+        e.command === "dispositions")
+    )
+      return false;
     if (!receiving && !volunteer) return true;
     if (
       receiving &&
@@ -150,15 +191,30 @@ async function board(t: number, member?: Member): Promise<Board> {
       session.role === "coordinator" ? { ...l, notes } : l,
     ),
     needs: requests.map((n) => (publicView ? { ...n, instructions: "" } : n)),
+    incidents,
     missions: visible.map(
-      ({ volunteerSubject, previousNeedIds, proposal, ...m }) =>
-        publicView
+      ({
+        volunteerSubject,
+        previousNeedIds,
+        proposal,
+        confirmationEventId,
+        ...m
+      }) => {
+        // The legacy mission note can disappear at receipt or linger after a
+        // disposition. Only the independent incident rows determine attention.
+        const count = open.get(m.id) ?? 0;
+        m.attentionReason = count
+          ? session.role === "coordinator"
+            ? count +
+              (count === 1
+                ? " incident needs review"
+                : " incidents need review")
+            : "Custody awaiting reconciliation"
+          : undefined;
+        return publicView
           ? {
               ...m,
               volunteerName: "Volunteer",
-              attentionReason: m.attentionReason
-                ? "Custody awaiting reconciliation"
-                : undefined,
               confirmedBy: m.confirmedBy ? "Authorized staff" : undefined,
               proposal: proposal && {
                 ...proposal,
@@ -168,11 +224,9 @@ async function board(t: number, member?: Member): Promise<Board> {
             }
           : {
               ...m,
-              ...(receiving && m.attentionReason
-                ? { attentionReason: "Custody awaiting reconciliation" }
-                : {}),
               ...(!receiving && proposal ? { proposal } : {}),
-            },
+            };
+      },
     ),
     activity: visibleEvents.map(
       ({ id, actor, at, command, message, missionId, reason }) => ({
@@ -231,14 +285,29 @@ export async function project(
 ) {
   if (route === "session") return profile(member);
   const match = /^missions\/([\w-]{1,80})$/.exec(route);
+  const incident = /^incidents\/([\w-]{1,80})$/.exec(route);
+  if (incident || route === "incidents")
+    requireThat(
+      member?.role === "coordinator" && member.siteIds.length === 0,
+      "FORBIDDEN",
+      "Only a drive coordinator can view incident details.",
+      403,
+    );
   const list = [
     "lots",
     "needs",
     "suggestions",
     "locations",
     "activity",
+    "incidents",
   ].includes(route);
-  if (!list && !match && route !== "board" && route !== "public/demo")
+  if (
+    !list &&
+    !match &&
+    !incident &&
+    route !== "board" &&
+    route !== "public/demo"
+  )
     throw new Problem(404, "NOT_FOUND", "Record not found.");
   if (route === "public/demo" && org() !== "demo")
     throw new Problem(404, "NOT_FOUND", "Preview unavailable.");
@@ -250,6 +319,11 @@ export async function project(
     400,
   );
   const data = await board(t, member);
+  if (incident) {
+    const result = data.incidents.find((i) => i.id === incident[1]);
+    requireThat(result, "NOT_FOUND", "Incident not found.", 404);
+    return result;
+  }
   if (match) {
     const result = data.missions.find((m) => m.id === match[1]);
     requireThat(result, "NOT_FOUND", "Mission not found.", 404);
@@ -258,7 +332,15 @@ export async function project(
   if (!list) return { ...data, activity: data.activity.slice(0, 60) };
   const { limit, cursor, q } = options.data;
   const records =
-    data[route as "lots" | "needs" | "suggestions" | "locations" | "activity"];
+    data[
+      route as
+        | "lots"
+        | "needs"
+        | "suggestions"
+        | "locations"
+        | "activity"
+        | "incidents"
+    ];
   const results = q
     ? records.filter((r) =>
         Object.values(r).some((value) =>
