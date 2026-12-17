@@ -169,9 +169,13 @@ export function MissionCard({
       </span>
       <small>
         #{short(m.id)} ·{" "}
-        {m.deliveryReportedAt
-          ? "Reported " + stamp(m.deliveryReportedAt)
-          : t.from.name}
+        {m.receiptConfirmedAt
+          ? "Received " + stamp(m.receiptConfirmedAt)
+          : m.returnConfirmedAt
+            ? "Returned " + stamp(m.returnConfirmedAt)
+            : m.deliveryReportedAt
+              ? "Reported " + stamp(m.deliveryReportedAt)
+              : t.from.name}
       </small>
       {m.attentionReason && (
         <span className="warning">

@@ -387,7 +387,11 @@ export function Dashboard({ b, all, go, term, clear }: ViewProps) {
         <section className="surface points">
           <header className="box-heading">
             <h2>Collection points</h2>
-            <button className="text" onClick={() => go("map")}>
+            <button
+              className="text"
+              aria-label="Open collection point schematic"
+              onClick={() => go("map")}
+            >
               <Map /> Schematic
             </button>
           </header>

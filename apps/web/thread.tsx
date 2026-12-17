@@ -583,8 +583,9 @@ export function Thread({
           {step === "incident" && (
             <>
               <p>
-                Record what happened. A partial count cannot settle this
-                handoff. Custody stays open until full receipt or return.
+                {active(m)
+                  ? "Record what happened. A partial count cannot settle this handoff. Only full receipt or return closes custody."
+                  : "The handoff has closed. These notes were never submitted."}
               </p>
               <label>
                 Actual quantity, if known
@@ -629,9 +630,23 @@ export function Thread({
             <div className="notice warn stack" role="alert">
               <b>Handoff changed while editing</b>
               <p>
-                {stages[draft.base.m!.state]} at {draft.base.to.name} →{" "}
-                {stages[m.state]} at {to.name}. Requested blankets{" "}
-                {draft.base.n.targetQty} → {n.targetQty}.
+                {draft.base.m!.state !== m.state || draft.base.n.id !== n.id ? (
+                  <>
+                    {stages[draft.base.m!.state]} at {draft.base.to.name} →{" "}
+                    {stages[m.state]} at {to.name}.
+                  </>
+                ) : (
+                  <>
+                    Still {stages[m.state].toLowerCase()} · {to.name}. Check the
+                    latest handoff and activity before continuing.
+                  </>
+                )}
+                {draft.base.n.targetQty !== n.targetQty && (
+                  <>
+                    {" "}
+                    Requested blankets {draft.base.n.targetQty} → {n.targetQty}.
+                  </>
+                )}
               </p>
               {draft.base.n.instructions !== n.instructions && (
                 <p>

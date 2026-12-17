@@ -332,7 +332,7 @@ function Drive({
         </div>
         <button
           className="icon"
-          aria-label={preview ? "Sign in" : "Sign out"}
+          aria-label={preview ? "Sign in to the drive" : "Sign out"}
           onClick={() => (preview ? login() : open("logout"))}
         >
           {preview ? <LogIn /> : <LogOut />}
@@ -356,6 +356,7 @@ function Drive({
       )}
     </>
   );
+  const showFilter = screen !== "map" && !(screen === "board" && mine);
   const filter = (
     <div className="search">
       <Search />
@@ -603,9 +604,7 @@ function Drive({
               {preview ? "Sample drive — read-only" : "Fictional sample drive"}
             </small>
           </div>
-          {screen !== "map" && !mine && (
-            <div className="desktop search-bar">{filter}</div>
-          )}
+          {showFilter && <div className="desktop search-bar">{filter}</div>}
           <div className="fresh">
             <span className={"live " + (!online ? "unavailable" : "")}>
               <i />
@@ -622,7 +621,7 @@ function Drive({
           </div>
           <div className="desktop row">{recordActions}</div>
           <div className="mobile row">
-            {!mine && screen !== "map" && (
+            {showFilter && (
               <button
                 className="icon"
                 aria-label="Search"
@@ -652,14 +651,16 @@ function Drive({
         </header>
         <div className="mobile phone-info">
           <span>
-            {preview ? "Sample drive — read-only" : "Delhi · Fictional sample"}
+            {preview
+              ? "Fictional drive · Read only"
+              : "Delhi · Fictional sample"}
           </span>
           <span className={"live " + (!online ? "unavailable" : "")}>
             <i />
             {online ? "Synced" : "Last sync"} {time(b.now)} IST
           </span>
         </div>
-        {searchOpen && screen !== "map" && !mine && (
+        {searchOpen && showFilter && (
           <div className="mobile phone-filter">{filter}</div>
         )}
         <div className="content">
