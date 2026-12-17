@@ -74,12 +74,23 @@ function App() {
         : Math.min(30000, 5000 * 2 ** Math.min(q.state.fetchFailureCount, 3)),
     refetchOnWindowFocus: "always",
   });
-  const [cached, cache] = useState<Board>();
+  // An unresolved snapshot read is still loading. Only null means that
+  // the device has no usable instructions for this actor.
+  const [cached, cache] = useState<Board | null>();
   useEffect(() => {
-    if (query.isError && !query.data)
-      void snapshot()
-        .then(cache)
-        .catch(() => cache(undefined));
+    if (!query.isError || query.data) return;
+    let current = true;
+    void snapshot().then(
+      (value) => {
+        if (current) cache(value ?? null);
+      },
+      () => {
+        if (current) cache(null);
+      },
+    );
+    return () => {
+      current = false;
+    };
   }, [query.isError, query.data]);
   useEffect(() => {
     const update = () => void query.refetch();
@@ -122,13 +133,18 @@ function App() {
         )}
       </main>
     );
+  const loading = query.isPending || cached === undefined;
   if (!b)
     return (
-      <main className="loading stack" aria-busy={query.isPending}>
+      <main className="loading stack" aria-busy={loading}>
         {brand}
-        {query.isPending ? (
+        {loading ? (
           <>
-            <p role="status">Loading drive…</p>
+            <p role="status">
+              {query.isPending
+                ? "Loading drive…"
+                : "Checking saved instructions…"}
+            </p>
             <div className="placeholders" />
             <div className="skeleton">
               <div />

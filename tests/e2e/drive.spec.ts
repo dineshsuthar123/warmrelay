@@ -379,9 +379,27 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await expect(v.getByText("Saved on this device")).toBeVisible();
   await expect(v.getByText(/Pending sync/)).toBeVisible();
   const captured = (await storedReports(v))[0];
+  // Record every rendered heading, including transient failures between
+  // the failed network request and the asynchronous IndexedDB result.
+  await v.addInitScript(() => {
+    new MutationObserver(() => {
+      if (
+        document.querySelector("h1")?.textContent === "The drive is unavailable"
+      )
+        document.documentElement.dataset.unavailable = "yes";
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
   await v.reload();
   await expect(v.getByText("Saved on this device")).toBeVisible();
   await expect(v.getByText("Site B", { exact: true }).first()).toBeVisible();
+  expect(await v.locator("html").getAttribute("data-unavailable")).toBeNull();
+  console.log(
+    "Offline reload restored the assignment without a transient unavailable screen.",
+  );
   await snap(v, "offline-360");
   const pending = await storedReports(v);
   expect(pending).toHaveLength(1);
