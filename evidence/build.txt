@@ -1,0 +1,57 @@
+9c056e4ebaf95b0ac5ba55fa5fb314b1b7dd9b0d
+2026-12-17T15:53:20.733Z | Windows Node v24.23.0 | local only
+
+$ npm.cmd run typecheck
+> warmrelay@0.1.0 typecheck
+> tsc
+Exit 0
+
+$ npm.cmd run build
+> warmrelay@0.1.0 build
+> vite build --config apps/web/vite.config.ts
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2377 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.53 kB │ gzip:   0.33 kB
+dist/sw.js                                                   0.86 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2   14.90 kB
+dist/assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2        24.53 kB
+dist/assets/index-BceJZ6Aj.css                              20.20 kB │ gzip:   6.44 kB
+dist/assets/index-qx85YSZd.js                              463.35 kB │ gzip: 138.35 kB
+
+✓ built in 445ms
+Exit 0
+
+$ npm.cmd audit
+found 0 vulnerabilities
+Exit 0
+
+$ npm.cmd run reconcile
+> warmrelay@0.1.0 reconcile
+> tsx scripts/local.ts reconcile --demo
+
+{
+  table: 'WarmRelay-demo',
+  missions: 0,
+  lots: 2,
+  needs: 3,
+  discrepancies: []
+}
+Exit 0
+
+$ node --import tsx infra/ops.ts preflight
+Web build allowlist checked 4 hashed assets and 4 shell files
+Exit 0
+
+$ node infra/build.mjs
+application 1050424 bytes
+maintenance 1042061 bytes
+Loaded both Lambda bundles. Private route rejected anonymous role headers.
+Exit 0
+
+$ node infra/check-pkce.mjs
+PASS Local Chromium, simulated OAuth endpoints. Template CSP, PKCE S256, rejected exchange, URL cleanup and sign-in recovery.
+Exit 0

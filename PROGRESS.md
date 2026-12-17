@@ -3,6 +3,10 @@
 17 December 2026, IST. Fresh workspace, both briefs reviewed. One synthetic Delhi campaign, inspected standard blankets only. P0 selected. No existing repository or additional instructions found.
 
 - Shared strict payloads and OpenAPI under packages/contracts. Local DynamoDB 3.3.1 verified against AWS SHA-256, Java 21. Node 24.23.0.
-- In progress — persisted handoff, role-specific views, transaction races, offline recovery, isolated SAM deployment preparation and independent review.
-- Private repository per owner. No AWS credentials or CLI configured. No live AWS verification, public release, recording, check-in or submission claimed.
+- The local scenario works from inspected stock through reservation, acknowledged collection, changed demand, accepted reroute, offline report and authorized receipt. Also implemented expiry, return, incident, scope isolation and replay.
+- Release candidate 9c056e4 passed 42 integration tests and four browser scenarios. [Evidence and remaining gates](EVIDENCE.md) include independent review, final counters, screenshots, the local recording and lab measurements.
+- The SAM template passed local lint and build. Bundled handlers and simulated PKCE were exercised locally. The SDK could not resolve credentials. No AWS CLI or account profile was configured. [Deploy and verify](docs/deployment.md) in an authorized Mumbai sandbox before claiming the deployed milestone.
+- The repository is private per owner. [Submission copy](docs/submission.md) and [demo script](docs/demo.md) are ready for review. Publication, managed AWS recording, YouTube upload, signed-out checks and event submission remain external. No check-in or terms accepted.
+- Known limits include one bounded campaign, full quantities only, advisory five-second polling, manual review of disputed goods, and browser storage subject to eviction. No field user study. No P1 work included.
 
+At 20:00 IST on 18 December, reassess the deployed reservation, collection and receipt path. If still unverified, use the reduced submission story of contention, acknowledged pickup, lost-response recovery, authorized receipt, final accounting and AWS evidence. Mark deployment blocked until tested. Freeze domain expansion by noon on 19 December. Aim to submit by 20:00 IST on 20 December.

@@ -1,0 +1,47 @@
+9c056e4ebaf95b0ac5ba55fa5fb314b1b7dd9b0d
+2026-12-17T15:53:48.644Z | Windows Node v24.23.0 | local only
+
+$ npm.cmd run e2e
+> warmrelay@0.1.0 e2e
+> playwright test
+
+
+Running 4 tests using 1 worker
+
+axe board []
+200% document zoom opens match. Also checked 720x450 reflow.
+axe review []
+50 sequential warm GET board p50/p95/p99 ms 9.7 13 13.6
+  ok 1 tests\e2e\drive.spec.ts:77:1 › Preview, authenticated board, responsive layouts, keyboard and API latency (2.5s)
+axe claim []
+Two browsers [ 409, 200 ]
+axe reserved []
+Pickup HTTP response dropped after 200, retry same key true
+Original report replayed once after account switch
+axe receipt []
+L1 delivered 12 B fulfilled 12 audit [
+  'receipts',
+  'delivery-reports',
+  'reroute-acceptances',
+  'reroute-proposals',
+  'amend',
+  'pickup',
+  'reserve'
+]
+axe history []
+  ok 2 tests\e2e\drive.spec.ts:151:1 › Concurrent claim, lost pickup response, changed demand, reroute, offline reload, account isolation, receipt replay (4.4s)
+Two offline tabs retained one report through 401. Mismatch left 8 in transit. Full return restored 8 available.
+  ok 3 tests\e2e\drive.spec.ts:316:1 › Cross-tab outbox, auth failure, mismatch and coordinator full return (1.8s)
+axe stock form []
+503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work after simulated SVG failure.
+Final UI reconciliation {
+  table: 'WarmRelayTestUI02c5286d-cf5c-45ca-88c1-075b25166583',
+  missions: 2,
+  lots: 3,
+  needs: 4,
+  discrepancies: []
+}
+  ok 4 tests\e2e\drive.spec.ts:387:1 › Service failure preserves input, same-key recovery, locations, adjustments, need form and broken schematic (1.9s)
+
+  4 passed (12.9s)
+Exit 0

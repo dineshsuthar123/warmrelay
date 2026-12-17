@@ -1,0 +1,27 @@
+9c056e4ebaf95b0ac5ba55fa5fb314b1b7dd9b0d
+2026-12-17T15:53:33.619Z | Windows Node v24.23.0 | local only
+
+$ .local\aws\Scripts\sam.exe validate --lint -t infra/template.yaml --region ap-south-1
+<workspace>\infra\template.yaml is a valid SAM Template
+Exit 0
+
+$ .local\aws\Scripts\sam.exe build --template-file infra/template.yaml --build-dir .local/sam-build
+Build Succeeded
+
+Built Artifacts  : .local\sam-build
+Built Template   : .local\sam-build\template.yaml
+
+Commands you can use next
+=========================
+[*] Validate SAM template: sam validate
+[*] Invoke Function: sam local invoke -t .local\sam-build\template.yaml
+[*] Test Function in the Cloud: sam sync --stack-name {{stack-name}} --watch
+[*] Deploy: sam deploy --guided --template-file .local\sam-build\template.yaml
+
+Building codeuri: <workspace>\infra\dist\application runtime: nodejs24.x architecture: arm64 functions: Application
+package.json file not found. Continuing the build without dependencies.
+ Running NodejsNpmBuilder:CopySource
+Building codeuri: <workspace>\infra\dist\maintenance runtime: nodejs24.x architecture: arm64 functions: Maintenance
+package.json file not found. Continuing the build without dependencies.
+ Running NodejsNpmBuilder:CopySource
+Exit 0
