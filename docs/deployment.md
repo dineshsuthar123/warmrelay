@@ -2,6 +2,18 @@
 
 The target is one Mumbai (`ap-south-1`) stack with synthetic data and an admin-created user pool. The included code does **not** grant access to an AWS account. No live endpoint, credentials or account-specific test result is supplied. Use the commands from the repository root.
 
+## Continuation checklist
+
+The local candidate is on `upgrade/drive-workbench`. No managed environment has been verified. Use this order for a separate authorized deployment.
+
+- [ ] **Activation and authority** • Confirm billing activation privately. Install or enable AWS CLI v2 and sign in with a short-lived sandbox profile. Verify the account and approved Mumbai Region. Agree on the resource list, maximum planned spend, who can approve the change set and when to retire the stack. Keep secrets out of chat, logs and the repository.
+- [ ] **Preflight** • Check out the locally qualified source listed in [EVIDENCE.md](../EVIDENCE.md), record `git rev-parse HEAD` and confirm clean status. Recheck quotas, domain availability and prices using the sections below. Review the CloudFormation changes for CloudFront, S3, Cognito, API Gateway, two Lambdas, DynamoDB, Scheduler, IAM and CloudWatch.
+- [ ] **Isolated stack** • Follow [Build and deploy](#build-and-deploy) and [Provision identities and publish](#provision-identities-and-publish) using the same dedicated stack name throughout, such as `warmrelay-demo-qa`. Do this only with explicit authorization for spend and exposure of the synthetic preview. Keep the printed origin in the deployment record. Never reseed a live drive for a recording.
+- [ ] **Identity and delivery** • Run [live checks](#live-checks-still-required). Verify real Cognito login and logout, rejected issuer/audience/scope and expired tokens, original-actor recovery, site loss after reroute and revoked membership. Check deep links after login. Inspect CloudFront private no-store responses, direct S3 denial, public redaction and service worker cache contents in separate browser profiles.
+- [ ] **Managed consistency** • Repeat the claim race and committed-response loss under managed DynamoDB. Compare slots, operation IDs, event counts and reconciled counters. Reproduce a changed proposal and offline reporting with a real login renewal. Create two statements on a separate QA handoff. Confirm that a full return leaves them open, review only one with matching evidence, and compare the physical and demand ledgers before and after. Check independent confirmation and unauthorized disposition denial.
+- [ ] **Operations** • Observe an uncollected reservation expire via Scheduler and a collected one persist past its original deadline. Inspect structured request IDs, API errors and expiry lag alarms, plus `ExpiryCandidateFailures`, `ExpiredReservations` and `UnresolvedIncidents` in CloudWatch. Run the stack reconciliation command when idle. A discrepancy blocks the demonstration until investigated.
+- [ ] **Evidence and closure** • Record the commit, UTC time, Region, safe stack alias, public origin if authorized, commands, expected and observed outcomes, costs and any limitations. Attach redacted screenshots and logs. Preserve the last known good template and web assets for rollback. If checks fail, halt promotion, preserve evidence and restore compatible application assets without overwriting data. Follow [teardown](#reset-or-teardown) for disposable resources. Review repository publication and event submission separately with the owner.
+
 ## Before spending money
 
 1. Use an authorized sandbox, a short-lived AWS CLI v2 profile, Node 24 and a recent AWS SAM CLI. Use a clean shell without DynamoDB Local, AWS endpoint overrides or credentials from a different account. Configure the same profile for the AWS CLI and SDK, for example with `$env:AWS_PROFILE = "your-sandbox-profile"` in PowerShell. Verify the account privately with `aws sts get-caller-identity`. Do not record the output.
@@ -11,7 +23,7 @@ The target is one Mumbai (`ap-south-1`) stack with synthetic data and an admin-c
 
 ### Cost worksheet
 
-Planning example for four days, checked against the AWS Price List bulk files on 17 December 2026. Rates below use paid tiers even where a free allowance might apply. Thirty thousand API requests cover approximately 40 total foreground tab-hours at a five-second poll plus commands. Verify actual item sizes, traffic, log volume and emitted metric counts during the run.
+Planning example for four days using the baseline worksheet’s 17 December 2026 price inputs. The upgrade adds two worker metrics and extra consistent reads for operations and evidence. Review observed read volume and current prices before relying on this estimate. Rates below use paid tiers even where a free allowance might apply. Thirty thousand API requests cover approximately 40 total foreground tab-hours at a five-second poll plus commands. Verify actual item sizes, traffic, log volume and emitted metric counts during the run.
 
 | Meter and source | Example workload | Approx. USD |
 |---|---|---:|
@@ -20,9 +32,9 @@ Planning example for four days, checked against the AWS Price List bulk files on
 | [DynamoDB](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDynamoDB/current/ap-south-1/index.json) | 1M read units, 20k write units including transactional overhead, 0.1 GB-month | 0.19 |
 | [CloudFront India](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudFront/current/index.json) and [S3](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-1/index.json) | 50k HTTPS calls, 2 GB egress, 20k function calls, 2k PUT, 20k GET, 0.1 GB-month | 0.30 |
 | [Cognito Lite](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCognito/current/ap-south-1/index.json) | 5 active users at $0.0055 | 0.03 |
-| [CloudWatch](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json) | 7 custom metrics at $0.30 and 2 alarms at $0.10, allowing a full month, 0.25 GB logs ingested and 0.25 GB-month stored | 2.48 |
+| [CloudWatch](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json) | 9 custom metrics at $0.30 and 2 alarms at $0.10, allowing a full month, 0.25 GB logs ingested and 0.25 GB-month stored | 3.08 |
 
-Roughly **$3.1** under these assumptions, excluding taxes, support, unrelated account charges, retries beyond the allowance and unusual traffic. Each extra stack incurs separate usage. There is no paid map, NAT gateway or provisioned concurrency. The HTTP API stage allows 20 requests per second with burst 30. A public link can generate more traffic than this worksheet assumes.
+Roughly **$3.7** under these assumptions, excluding taxes, support, unrelated account charges, retries beyond the allowance and unusual traffic. Each extra stack incurs separate usage. There is no paid map, NAT gateway or provisioned concurrency. The HTTP API stage allows 20 requests per second with burst 30. A public link can generate more traffic than this worksheet assumes.
 
 ## Build and deploy
 

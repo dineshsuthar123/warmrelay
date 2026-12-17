@@ -1,5 +1,28 @@
 # WarmRelay progress
 
+## Local workbench upgrade • 17 December 2026 IST
+
+Work began at the clean reviewed commit `1660204` on a separate local branch. [Baseline validation](evidence/upgrade/before/validation.txt) passed build, typecheck and 4 browser flows. Duplicate return replay intermittently produced a 409, leaving 41/42 integration tests passing. [Storage failure reproduction](evidence/upgrade/before/faults.json) captures synchronous open failure, unrelated cache failure after a healthy board read and invalid pending JSON.
+
+1. Use a tested, scoped presentation model to prioritize receiving needs, separate commitments from alternatives and compact the phone view. Inspect the first rendered workbench.
+2. Make changed requests, reroute eligibility, drafts, device storage and sync status explicit. Preserve intent across ambiguous results.
+3. Add evidence-bound coordinator disposition, guarded deep links, and focused reviews of stale writes and authorization.
+4. Run the full regression and browser suites. Compare captures, update the rehearsal and document local qualification separately from AWS.
+
+### Completed locally
+
+- **A** • Captured the old 1440 and 390 views and reproduced storage failures. Built coverage by need, scoped counts, a decision queue and an optional schematic. Inspected the first slice and fixed sidebar, phone label and landscape layout issues. [Compare views](docs/comparison.md).
+- **B** • Added the amendment impact preview, explicit acknowledgement of stale drafts, full-quantity eligibility, separate proposed and accepted plans, and [durable report recovery](docs/storage.md).
+- **C** • Added authorized deep links and [coordinator review](docs/incidents.md) with a verified physical event. Fixed duplicate replay across dependency reads and an activity race. Retained bounded projections and improved expiry failure handling.
+- **D** • Local source `d039758` passed 78 integration cases, eight Chromium journeys, the static build, SAM validation and packaging, and simulated OAuth checks. [Evidence](EVIDENCE.md) includes separate baseline and final runs. The independent agent pass preceded the final copy and timestamp adjustments. Reviewing the recording revealed a false unavailable frame while offline instructions were being read. The final build retains loading until the read settles, with a browser regression check. Tab zoom at 200% was exercised separately in full Chromium. The [160-second script](docs/demo.md) accompanies a shorter actual local browser rehearsal.
+
+### Pending externally
+
+- **E** • No account activation, managed deployment or cloud verification was assumed. Use the [continuation checklist](docs/deployment.md#continuation-checklist) once a sandbox, temporary access and spending authorization are available. Keep the branch local and the repository private unless the owner separately authorizes pushing, publishing or submitting.
+- Human usability testing, real mobile keyboard and screen-reader validation remain outside the Chromium evidence. Full settlement only. The read cap is still 500 per operational category.
+
+## Original local candidate
+
 17 December 2026, IST. Fresh workspace, both briefs reviewed. One synthetic Delhi campaign, inspected standard blankets only. P0 selected. No existing repository or additional instructions found.
 
 - Shared strict payloads and OpenAPI under packages/contracts. Local DynamoDB 3.3.1 verified against AWS SHA-256, Java 21. Node 24.23.0.

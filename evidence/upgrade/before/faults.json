@@ -1,0 +1,42 @@
+[
+  {
+    "fault": "sync",
+    "responses": [],
+    "errors": [
+      "SecurityError Blocked by the browser"
+    ],
+    "rendered": ""
+  },
+  {
+    "fault": "delete",
+    "responses": [
+      [
+        "http://127.0.0.1:5173/auth.json",
+        200
+      ],
+      [
+        "http://127.0.0.1:5173/api/v1/board",
+        200
+      ]
+    ],
+    "errors": [],
+    "rendered": "WarmRelay\nThe drive is unavailable\n\nCheck your connection. No changes have been confirmed.\n\nTry again"
+  },
+  {
+    "fault": "pending",
+    "responses": [
+      [
+        "http://127.0.0.1:5173/auth.json",
+        200
+      ],
+      [
+        "http://127.0.0.1:5173/api/v1/board",
+        200
+      ]
+    ],
+    "errors": [
+      "SyntaxError Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    ],
+    "rendered": ""
+  }
+]

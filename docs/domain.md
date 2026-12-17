@@ -19,6 +19,7 @@ A mission commits one quantity `q` against one lot and one accepted need. The pe
 | Confirm full receipt | IN_TRANSIT or DELIVERY_REPORTED | In transit → delivered | In transit → fulfilled | DELIVERED |
 | Confirm physical return | IN_TRANSIT or DELIVERY_REPORTED | In transit → available | In transit → open balance | RETURNED |
 | Flag incident or add late evidence | Relevant mission | None | None | Unchanged |
+| Resolve one original statement | OPEN incident with matching full receipt or return | None | None | Mission unchanged, incident RESOLVED |
 
 All movement arrows represent the full mission quantity. An inspected lot starts entirely available. A coordinator can write off available units with a reason. A fresh inspected lot records additional stock. A mismatch in transit creates an incident, leaving the count unresolved. There is no partial acceptance, partial return, in-transit write-off or general dispute settlement in this release.
 
@@ -32,6 +33,16 @@ All movement arrows represent the full mission quantity. An inspected lot starts
 6. **INV-8.** Expiry and cancellation require RESERVED in the write condition. A timer cannot reclaim goods after collection.
 
 The unmet amount is `max(0, openBalance)`. Excess is `max(0, -openBalance)`. The part of excess still committed is `min(reserved + inTransit, excess)`. Historical excess is `max(0, fulfilled - target)`. For example, reducing a request from 12 to zero after collection creates 12 units of active excess. If the site confirms receipt anyway, active excess becomes zero and historical excess becomes 12.
+
+## Reading the workbench
+
+The [presentation model](../apps/web/presentation.ts) uses the same lot, location, confirmation, compatibility and quantity predicates as the domain where applicable. On the coordinator board, **available** is the sum of lot availability. **Ready for collection** additionally requires the lot and collection point to be eligible now. **Requested** sums current targets across all recorded needs. Paused, expired, closed or outdated requests stay in the coverage list. Filtering replaces the drive brief with search results.
+
+**With volunteer** counts only IN_TRANSIT missions. **Awaiting receipt** counts only DELIVERY_REPORTED missions. Together they explain in-transit stock for the same scope. Whole-drive confirmed receipt and reserved counts use their own lot buckets. Site and volunteer views count visible missions independently. A shared lot cannot be used to infer a single site’s transit. At target 10, fulfilled 12 and commitment 5, the signed balance is −7. Two are previously received excess and five are active excess. The excess alone cannot identify which bundle to move.
+
+The brief considers open discrepancies first, then changed destinations with collected blankets or pending proposals, delivery statements awaiting confirmation, then changed or expiring reservations (five minutes remaining or less). Ties use mission ID. Other eligible demand follows the urgency, window and confirmation order below. A mission has one decision card, and incident totals count its quantity once even with several statements. An already settled mission contributes no active custody. This is deterministic review order, with no prediction of risk or travel time.
+
+The amendment preview compares an editor snapshot against the draft. Historical requirements only carry the acknowledged quantity and closing time. Current instructions are readable, with no reconstructed historical text. Polls preserve the selected item and in-memory draft. A changed version requires another review. An unsent draft ends when the editor is discarded, the actor changes or the page reloads. Durable submitted operations have [separate recovery rules](storage.md). URL hashes point into the current authorized projection. They never select an account.
 
 ## Matching and changes
 
@@ -56,10 +67,10 @@ The service uses a single DynamoDB table. The server chooses `PK = ORG#<organiza
 | LOCATION#id, LOT#id, NEED#id | Immutable points and stock identity, changing balances |
 | MISSION#id | Custody, accepted destination, previous need IDs and one pending proposal |
 | EVENT#time#id | Append-only through the application, newest first |
-| INCIDENT#id | Unresolved facts including reported quantity or original destination |
+| INCIDENT#id | Original statement, reported count, destination, server time, optional device time and evidence-linked disposition |
 | IDEMPOTENCY#actor#command#key | Canonical hash, bounded result, role, applicable site and retention date |
 
-The [command handler](../services/api/index.ts) first reads the operation, active membership, campaign and initial references in a transactional read. Reservation includes the lot and need in that read. A mission action resolves the assignee, lot and current need from the mission. Additional transactional reads load the remaining references.
+The [command handler](../services/api/index.ts) first reads the operation, active membership, campaign and initial references in a transactional read. Reservation includes the lot and need in that read. A mission action resolves the assignee, lot and current need from the mission. As dependencies are discovered, each expanded transactional read includes all the earlier keys and verifies the same snapshot. A concurrent commit restarts evaluation with the original key. This keeps an earlier mission version from being paired with a newer volunteer slot.
 
 The [transaction builder](../services/api/store.ts) emits one conditional put or check per distinct key. It verifies every previously observed version and relevant state, quantity, role, site assignment and slot. New items require absence. This guards the full read set even when references required multiple reads. The actor and assignee share a single transaction action when they are the same member. A conflict triggers a fresh read and fresh business checks with randomized backoff, up to ten retries. A changed material decision fails visibly. An unresolved storage error becomes retryable HTTP 503. See [DynamoDB transaction semantics](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html).
 
@@ -77,9 +88,11 @@ The deployed adapter consumes the API Gateway JWT authorizer context and checks 
 
 Volunteers reserve for themselves and see only their own missions. Receiving staff can create or amend needs and confirm receipt only at assigned receiving sites. The coordinator can confirm on behalf of a site with an audit reason. Full returns require the coordinator, the originating collection point and a reason. Neither confirmation is permitted for the assigned volunteer, even if that account later changes roles. The public demo projection removes membership subjects, personal names, free-text instructions, private notes and reasons.
 
-A board uses strongly consistent prefix queries in pages of up to 100 records. It checks the requesting member and campaign again and compares displayed counters and the volunteer slot with the missions before responding. It retries inconsistent projections up to three times. Independent prefix queries can still observe different instants, especially in the activity feed. Only the authoritative transaction can allocate inventory.
+A board uses strongly consistent prefix queries in pages of up to 100 records. It checks the requesting member and campaign again and compares displayed counters and the volunteer slot with the missions before responding. It retries inconsistent projections up to three times. Newer events referring to a different mission version trigger another read. Separate prefix queries still do not provide a globally atomic snapshot. Only the authoritative transaction can allocate inventory.
 
 This bounded prototype reads up to 500 records per operational kind, 500 recent events and 500 suggestion pairs. A board shows up to 60 authorized events. Individual list reads accept `limit` from 1 to 100, a numeric offset `cursor` and an optional short `q` filter. They return `items` and an optional `nextCursor`. Heavy use would require indexed access patterns and archival. A full operational projection fails visibly instead of returning partial totals. Maintenance and read-only reconciliation follow all pages. There is no nationwide scale or cross-region guarantee.
+
+At 501 locations, lots, needs, missions or incidents, the application reports `WORKSPACE_LIMIT` and withholds partial totals. An event outside the recent history window can still support disposition. The [incident procedure](incidents.md) describes the independent evidence lookup, legacy behavior, permissions and conditions for OPEN → RESOLVED. The worker logs failed expiry candidates, continues independent releases, emits a failure count and signals aggregate failure.
 
 ## Verification and recovery
 

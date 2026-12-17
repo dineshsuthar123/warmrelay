@@ -2,6 +2,14 @@
 
 A second coding agent wrote the tests from the product contract and challenged the implementation against stored data. No human user study was part of this review.
 
+## Workbench upgrade
+
+The review began with a clean checkout matching `1660204`. The [baseline repeat](../evidence/upgrade/before/validation.txt) exposed one duplicate return receiving a 409 among concurrent same-key successes. The original 42 cases were retained. A separate agent added [forced interleavings](../tests/integration/split-read.test.ts) for the gap between transactional reads and for an event arriving after a board projection read. The expansion now re-reads the combined dependencies before applying business checks. A newer event cannot accompany an older assignment version on the board.
+
+The [incident suite](../tests/integration/incidents.test.ts) checks conflicting statements, authoritative evidence, independent reviewers, tampering, scope, concurrent decisions, revocation and replay. The [operations suite](../tests/integration/operations.test.ts) exercises 500/501 operational rows, a confirmation outside the recent history, and independent expiry progress after a failure. A separate storage review covered device failure, account isolation, payload versions and same-key recovery in [storage tests](../tests/integration/storage.test.ts).
+
+The independent [Chromium review](ux-review.md) caught wrapping, stale messages and a misleading status on a reduced target. The release run includes an extra check for an unsent volunteer note surviving a remote terminal receipt. See [current results](../EVIDENCE.md). The remainder of this page describes the original review.
+
 ## How to reproduce
 
 Start DynamoDB Local using `npm run db` and run `npm test -- --reporter=verbose` in another terminal. The database tests pin the endpoint to loopback and create a fresh `WarmRelayTest<uuid>` table per case. They delete only that generated table. The tests call the application handler and maintenance worker directly. The Lambda authorization cases supply synthetic API Gateway contexts.

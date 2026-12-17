@@ -1,0 +1,24 @@
+d039758353b9d891c445cdb3b7eff7d442c9bba3
+2026-12-17T17:58:48.535Z | Windows Node v24.23.0 | local only
+
+$ npm.cmd run lab
+> warmrelay@0.1.0 lab
+> tsx scripts/lab.ts
+
+Chromium 160.0.8195.19 390x844 local preview, five fresh contexts, no CPU or network throttling
+contrast #183029 #f6f3ec 12.69
+contrast #53645c #fffefa 6.22
+contrast #ffffff #a63e25 6.29
+contrast #246044 #e4f0e7 6.33
+contrast #774209 #fff0d3 7.27
+contrast #80887e #fffefa 3.62
+contrast #788078 #ffffff 4.07
+contrast #1d4ed8 #f6f3ec 6.05
+contrast #254f70 #e5eef5 7.35
+contrast #504476 #ebeafb 7.28
+First receiving need visible ms 251 unexpected shift sum through next second 0
+First receiving need visible ms 216 unexpected shift sum through next second 0
+First receiving need visible ms 223 unexpected shift sum through next second 0
+First receiving need visible ms 238 unexpected shift sum through next second 0
+First receiving need visible ms 227 unexpected shift sum through next second 0
+Exit 0

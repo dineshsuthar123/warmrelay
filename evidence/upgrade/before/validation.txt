@@ -1,0 +1,194 @@
+$ git rev-parse HEAD
+16602040327d022f6b09e782549047c0f7541b5c
+Exit 0
+
+$ npm.cmd run typecheck
+> warmrelay@0.1.0 typecheck
+> tsc
+Exit 0
+
+$ npm.cmd run build
+> warmrelay@0.1.0 build
+> vite build --config apps/web/vite.config.ts
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2377 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.53 kB │ gzip:   0.33 kB
+dist/sw.js                                                   0.86 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2   14.90 kB
+dist/assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2        24.53 kB
+dist/assets/index-BceJZ6Aj.css                              20.20 kB │ gzip:   6.44 kB
+dist/assets/index-qx85YSZd.js                              463.35 kB │ gzip: 138.35 kB
+
+✓ built in 1.49s
+Exit 0
+
+$ npm.cmd test -- --reporter=verbose
+> warmrelay@0.1.0 test
+> vitest run tests/integration --reporter=verbose
+
+
+ RUN  v5.1.2 <workspace>
+
+ ✓ tests/integration/authorization.test.ts > role headers, absent identity, ID token, wrong issuer/client, missing scope and expired access tokens fail closed 8ms
+ ✓ tests/integration/authorization.test.ts > Lambda refuses developer endpoint overrides even with an otherwise authorized identity 1ms
+ ✓ tests/integration/access.test.ts > reject absent key, non-integral, nonpositive or oversized counts and client authority fields 1213ms
+ ✓ tests/integration/changes.test.ts > a negative balance blocks review, collection and replacement even with current revision 2088ms
+ ✓ tests/integration/access.test.ts > administer a new location, inspected lot and scoped request. Public projection must be sanitized 1556ms
+ ✓ tests/integration/changes.test.ts > material changes require explicit review. A consumed open balance of zero is enough at pickup 859ms
+stdout | tests/integration/transactions.test.ts > 20 different volunteers contend for stock
+first wave HTTP statuses [200,200,200,200,409,409,409,409,200,200,409,409,409,409,200,200,409,200,200,409]
+
+ ✓ tests/integration/changes.test.ts > stale target edits fail. Closure preserves custody and factual receipt may exceed revised target 311ms
+ ✓ tests/integration/transactions.test.ts > 20 different volunteers contend for stock 3313ms
+ ✓ tests/integration/access.test.ts > a receiving panel only exposes assignments and requests at its own site 709ms
+stdout | tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 0
+model run 0 verified events 23
+
+ ✓ tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 0 4033ms
+ ✓ tests/integration/changes.test.ts > full story transfers precisely the demand side, then reports and confirms once 1613ms
+stdout | tests/integration/transactions.test.ts > 20 different volunteers contend for demand
+first wave HTTP statuses [409,200,200,409,200,409,409,409,200,409,409,409,409,409,409,409,409,200,409,409]
+
+ ✓ tests/integration/access.test.ts > volunteer cannot write coordinator or receiving commands, take another assignment or redirect others 1512ms
+ ✓ tests/integration/transactions.test.ts > 20 different volunteers contend for demand 1718ms
+ ✓ tests/integration/access.test.ts > same subject acquiring receiving or coordinator authority cannot self-confirm 293ms
+ ✓ tests/integration/transactions.test.ts > a stale worker finishing after a new assignment cannot clear that slot 341ms
+stdout | tests/integration/transactions.test.ts > a single volunteer cannot win two independent lots
+first wave HTTP statuses [200,409]
+
+ ✓ tests/integration/changes.test.ts > unheld proposal cannot overwrite a newly full site, or an amended destination 581ms
+ ✓ tests/integration/transactions.test.ts > a single volunteer cannot win two independent lots 215ms
+stdout | tests/integration/transactions.test.ts > 20 concurrent identical reservations yield one event and one replayable outcome
+first wave HTTP statuses [200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200]
+
+ ✓ tests/integration/transactions.test.ts > 20 concurrent identical reservations yield one event and one replayable outcome 544ms
+ ✓ tests/integration/changes.test.ts > replaced, guessed and expired proposals cannot redirect a mission 729ms
+ ✓ tests/integration/access.test.ts > replay authorization and lookup are scoped by actor, active membership, role, site and organization 1015ms
+stdout | tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 1
+model run 1 verified events 23
+
+ ✓ tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 1 2444ms
+ ✓ tests/integration/transactions.test.ts > delayed sweep, exact boundary, duplicate workers and old reservation replay preserve the new slot 464ms
+ ✓ tests/integration/access.test.ts > a mission command key cannot be reused for another resource with the same body 330ms
+ ✓ tests/integration/changes.test.ts > report wins against unaccepted reroute, including harmless proposal version drift 752ms
+ ✓ tests/integration/transactions.test.ts > stale snapshots straddling expiry, pickup commits first 456ms
+ ✓ tests/integration/transactions.test.ts > stale snapshots straddling expiry, expiry commits first 302ms
+ ✓ tests/integration/changes.test.ts > former-site offline report arriving after reroute becomes an incident with original destination 518ms
+stdout | tests/integration/transactions.test.ts > duplicate receipts and terminal alternatives never change quantities twice
+first wave HTTP statuses [200,200,200]
+
+ ✓ tests/integration/transactions.test.ts > duplicate receipts and terminal alternatives never change quantities twice 383ms
+ ✓ tests/integration/changes.test.ts > offline report after DELIVERED never reopens custody or releases a newer slot 316ms
+ ✓ tests/integration/access.test.ts > real records under another partition cannot be fetched or used in mutation paths 1163ms
+stdout | tests/integration/transactions.test.ts > duplicate returns and terminal alternatives never change quantities twice
+first wave HTTP statuses [200,200,409]
+
+ × tests/integration/transactions.test.ts > duplicate returns and terminal alternatives never change quantities twice 329ms
+   → {"code":"MISSION_STATE_CONFLICT","detail":"The assignment needs coordinator review.","requestId":"b1043a91-b6b0-436a-ad9d-6058995f70d1","retryable":false}: expected 409 to be 200 // Object.is equality
+ ✓ tests/integration/changes.test.ts > offline report after RETURNED never reopens custody or releases a newer slot 398ms
+ ✓ tests/integration/access.test.ts > reconciliation flags drift without repairs and demo reset refuses active custody 476ms
+stdout | tests/integration/transactions.test.ts > receipt vs full return leaves exactly one terminal event
+first wave HTTP statuses [409,200]
+
+ ✓ tests/integration/transactions.test.ts > receipt vs full return leaves exactly one terminal event 357ms
+ ✓ tests/integration/access.test.ts > list pagination and filters cannot escape authorization or requested bounds 281ms
+stdout | tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 2
+model run 2 verified events 23
+
+ ✓ tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 2 2125ms
+ ✓ tests/integration/transactions.test.ts > actor membership revoked between read and commit cannot authorize a reservation 202ms
+ ✓ tests/integration/changes.test.ts > a quantity discrepancy holds custody until full physical return, never silent partial receipt 486ms
+ ✓ tests/integration/transactions.test.ts > site authority revoked between read and receipt cannot release a slot 274ms
+ ✓ tests/integration/changes.test.ts > write-offs affect only available stock, require a reason and stale edits fail 309ms
+ ✓ tests/integration/transactions.test.ts > a transient interrupted commit cannot consume the key or create a partial mission 175ms
+ ✓ tests/integration/changes.test.ts > eligibility and reservation both enforce compatibility, window, quantity limits, and pickup deadline cap 264ms
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 41 passed (42)
+   Start at  22:59:13
+   Duration  9.91s (tests 95%, import 4%, transform 1%)
+
+
+stderr | tests/integration/access.test.ts > reconciliation flags drift without repairs and demo reset refuses active custody
+{"requestId":"612b38d0-85b8-44b8-8bc7-0a12259307c6","error":"ProjectionChanged"}
+
+stderr | tests/integration/transactions.test.ts > a transient interrupted commit cannot consume the key or create a partial mission
+{"requestId":"b6444ab6-2891-44be-bd2c-8bb276d61ee5","error":"InjectedPreCommitFailure"}
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/transactions.test.ts > duplicate returns and terminal alternatives never change quantities twice
+AssertionError: {"code":"MISSION_STATE_CONFLICT","detail":"The assignment needs coordinator review.","requestId":"b1043a91-b6b0-436a-ad9d-6058995f70d1","retryable":false}: expected 409 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 409
+
+ ❯ ok tests/integration/fixture.ts:202:44
+    200| type Response = Awaited<ReturnType<Api["handle"]>>;
+    201| export function ok(r: Response) {
+    202|   expect(r.status, JSON.stringify(r.body)).toBe(200);
+       |                                            ^
+    203|   return r.body as Result;
+    204| }
+ ❯ tests/integration/transactions.test.ts:262:36
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+Exit 1
+
+$ npm.cmd run e2e
+> warmrelay@0.1.0 e2e
+> playwright test
+
+
+Running 4 tests using 1 worker
+
+axe board []
+200% document zoom opens match. Also checked 720x450 reflow.
+axe review []
+50 sequential warm GET board p50/p95/p99 ms 10.6 15.2 16.7
+  ok 1 tests\e2e\drive.spec.ts:77:1 › Preview, authenticated board, responsive layouts, keyboard and API latency (3.4s)
+axe claim []
+Two browsers [ 409, 200 ]
+axe reserved []
+Pickup HTTP response dropped after 200, retry same key true
+Original report replayed once after account switch
+axe receipt []
+L1 delivered 12 B fulfilled 12 audit [
+  'receipts',
+  'delivery-reports',
+  'reroute-acceptances',
+  'reroute-proposals',
+  'amend',
+  'pickup',
+  'reserve'
+]
+axe history []
+  ok 2 tests\e2e\drive.spec.ts:151:1 › Concurrent claim, lost pickup response, changed demand, reroute, offline reload, account isolation, receipt replay (6.6s)
+Two offline tabs retained one report through 401. Mismatch left 8 in transit. Full return restored 8 available.
+  ok 3 tests\e2e\drive.spec.ts:316:1 › Cross-tab outbox, auth failure, mismatch and coordinator full return (2.7s)
+axe stock form []
+503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work after simulated SVG failure.
+Final UI reconciliation {
+  table: 'WarmRelayTestUI24bc064a-d5bc-4e05-9f1c-656042991825',
+  missions: 2,
+  lots: 3,
+  needs: 4,
+  discrepancies: []
+}
+  ok 4 tests\e2e\drive.spec.ts:387:1 › Service failure preserves input, same-key recovery, locations, adjustments, need form and broken schematic (2.8s)
+
+  4 passed (19.0s)
+
+[WebServer] (node:12744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:29484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Exit 0

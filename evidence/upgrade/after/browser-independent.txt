@@ -1,0 +1,65 @@
+Local Chromium on Windows, 17 December 2026
+Source commit f2351bbc331ee65989962957129a04d522fbb62f
+Command npm.cmd run e2e
+
+> warmrelay@0.1.0 e2e
+> playwright test
+
+[WebServer] (node:2820) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:34148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+First need top at 390x844 346.65625 CSS px
+axe mobile workbench []
+axe board []
+200% document zoom opens match. Also checked 720x450 reflow.
+axe review []
+50 sequential warm GET board p50/p95/p99 ms 19.2 24.8 25.5
+  ok 1 tests\e2e\drive.spec.ts:40:1 › Preview, authenticated board, responsive layouts, keyboard and API latency (5.9s)
+axe claim []
+Two browsers [ 409, 200 ]
+axe reserved []
+Pickup HTTP response dropped after 200, retry same key true
+Report delivery target height at 360px 48
+Original report replayed once after account switch
+axe reported delivery []
+axe receipt []
+L1 delivered 12 B fulfilled 12 audit [
+  'receipts',
+  'delivery-reports',
+  'reroute-acceptances',
+  'reroute-proposals',
+  'amend',
+  'pickup',
+  'reserve'
+]
+Volunteer draft survived receipt from another actor. Stale submission blocked until explicitly discarded.
+axe history []
+  ok 2 tests\e2e\drive.spec.ts:198:1 › Concurrent claim, lost pickup response, changed demand, reroute, offline reload, account isolation, receipt replay (10.6s)
+axe incident review []
+Quota prevented unsaved dispatch. Two statements retained, one resolved against a full return. All physical counters unchanged by disposition.
+Two offline tabs retained one report through 401. Mismatch left 8 in transit. Full return restored 8 available.
+  ok 3 tests\e2e\drive.spec.ts:514:1 › Cross-tab outbox, auth failure, mismatch and coordinator full return (7.1s)
+axe stock form []
+503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work after simulated SVG failure.
+  ok 4 tests\e2e\drive.spec.ts:736:1 › Service failure preserves input, same-key recovery, locations, adjustments, need form and broken schematic (3.4s)
+Denied IDB open and session access. Failed only at pending write. Invalid JSON and mismatched report path retained for review. No command sent.
+  ok 5 tests\e2e\drive.spec.ts:846:1 › Storage failure gates unsafe claims and corrupt actions survive for review while live reads continue (2.7s)
+Changed version review preserved both drafts, shared L2 verified across B and C. Real acceptance 409 NEED_REQUIRES_REVIEW
+  ok 6 tests\e2e\drive.spec.ts:994:1 › Drafts survive polls and explicit review. Shared lot, excess and a real acceptance conflict (11.9s)
+Legacy intent preserved for three attempts. Injected 503 and 409. Real late report recorded as an incident with no custody reversal.
+  ok 7 tests\e2e\drive.spec.ts:1191:1 › Legacy report preserved through transient failure, rejection, reload and deliberate same-key recovery (2.9s)
+axe workspace limit (injected 503) []
+Final UI reconciliation {
+  table: 'WarmRelayTestUIb4e6942d-019e-4ce9-a84c-6dfc51e28842',
+  missions: 4,
+  lots: 3,
+  needs: 4,
+  discrepancies: []
+}
+  ok 8 tests\e2e\drive.spec.ts:1262:1 › Slow live fetch, recoverable outage and workspace-limit screen with no partial totals (1.4s)
+
+  8 passed (50.0s)

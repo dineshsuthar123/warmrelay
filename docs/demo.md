@@ -1,27 +1,21 @@
-# Demonstration plan
+# WarmRelay demo • 2 minutes 40 seconds
 
-The [captioned local browser rehearsal](../evidence/local-walkthrough.mp4) is a 71-second development artifact. It uses DynamoDB Local and scripted browser actions. The event version still needs a real AWS environment and an under-three-minute YouTube recording.
+[Watch the captioned local rehearsal](../evidence/upgrade/after/local-walkthrough.mp4). The 94.88-second MP4 is a silent, scripted Chromium recording of the local product using DynamoDB Local and fictional data. Playwright changes signed-in profiles between scenes and drives the interface. A second browser context races the visible volunteer. The rehearsal intentionally drops the pickup response after a real commit, disconnects the reporting browser, and adds a count discrepancy before receipt. FFmpeg appends a caption strip. The recount is part of the fictional scenario. The API records the actors’ statements and cannot verify physical events itself.
 
-## Before recording
+## Set up
 
-- Deploy, provision and verify a fresh isolated stack using the [runbook](deployment.md). Use only fictional data. Keep a second stack for tests that consume demo stock. Confirm reservations and receiving windows are current.
-- Prepare authenticated profiles for the coordinator, both volunteers and both receiving accounts. Keep passwords, tokens, account and resource identifiers, browser history and cloud account menus out of frame. Verify the preview in a signed-out profile.
-- Open both volunteer reviews before either claims. Keep the winning profile ready at phone width. Install the shell online first. Test the network disconnect and same-actor sign-in on a rehearsal run.
-- Prepare sanitized, dated test output showing actual counts, the tested commit and environment. Prepare a tightly cropped view of deployed CloudFormation resources or CloudWatch activity linked to the demonstrated handoff. Avoid presenting a diagram as cloud evidence.
+Use a fresh disposable drive with current receiving windows. Leave any active drive intact. Keep separate browser profiles for both volunteers, the coordinator and both sites. Load the volunteer shell online first. Open the same North to A match in both volunteer profiles. Show **Local demonstration • fictional data** while demonstrating locally. Recheck the event requirements before recording for submission. The [AWS checks](deployment.md#continuation-checklist) must precede any deployed demonstration.
 
-## 170-second cut
+## Script
 
-| Time | Screen and action | Spoken line |
+| Time | Show | Say |
 | --- | --- | --- |
-| 0:00–0:15 | Coordinator board and inspected stock | “A winter drive needs to know how many blankets it can promise and who can confirm that they arrived. This Delhi drive is fictional.” |
-| 0:15–0:45 | Two profiles claim North to A. Show the winner and West alternative | “Both volunteers saw 12. Stock and demand move together. One claim succeeds and the other volunteer can still take eight from West.” |
-| 0:45–1:00 | Confirm collection online and show 12 in transit | “We wait for acknowledgement before handing anything over. A lost response can be checked with the same operation.” |
-| 1:00–1:30 | Site A changes its target to zero. Coordinator proposes B. Winner accepts | “Site A has closed its receiving room. Nothing came back to the collection point. The volunteer sees both destinations and accepts B after a fresh capacity check.” |
-| 1:30–1:55 | Disconnect after collection, save a report, reload, reconnect and authenticate if needed | “This report is saved on the phone. After reconnection the server receives it. We still need the site's confirmation.” |
-| 1:55–2:15 | Site B confirms all 12. Show board and activity | “The receiving team has counted the full bundle. We have eight available, twelve confirmed and a record of who reported and who confirmed.” |
-| 2:15–2:35 | Show actual deployed AWS resources and test results with environment labels | “Here is the deployed API and the transaction store behind this handoff. This check shows how many claims committed and what a retry changed.” State the observed values only. |
-| 2:35–2:50 | Return to the board | “One drive, one campaign and blankets counted individually. Next we want a coordinator to test this workflow when a bundle arrives short.” |
+| 0:00–0:20 | Overview. Expand Site A. | “Three sites have asked for 32 blankets. North and West have 20 ready. These six possible matches share the same blankets. No one has claimed a pickup yet.” |
+| 0:20–0:40 | Claim North’s 12 in both profiles. Show the loser’s current alternatives. | “Two volunteers chose the same bundle. The first claim reserves all twelve and commits them to Site A. The other volunteer can still pick up eight at West.” |
+| 0:40–1:00 | Confirm collection online. At A amend 12 to 0. Pause on the impact preview, then save. | “We wait for the server to confirm collection. Now the receiving room closes. The preview shows who has all twelve. Changing the request keeps that custody record intact.” |
+| 1:00–1:30 | Review destination. Compare C and B. Propose B. Switch to the winner and accept. | “Site C can take only eight. Site B can take twelve. The coordinator proposes B. Site A stays accepted and B’s capacity stays available. When the volunteer accepts, the server checks the proposal and capacity again. Now the commitment moves to B.” |
+| 1:30–1:55 | Disconnect after collection. Report at B. Reload. Reconnect and sign in again if prompted. | “The volunteer has handed over the bundle. This first message means the phone saved the report. It keeps the original destination through a reload. Now the server has acknowledged it. The receiving team still needs to confirm the count.” |
+| 1:55–2:20 | At B report an initial count of 11. Recount to 12. Acknowledge all 12 and confirm. Show Activity. | “The first count is short. That statement stays on record. The team finds a folded blanket inside another and verifies all twelve. An independent receipt closes the handoff. Eight remain available.” |
+| 2:20–2:40 | Exceptions. Compare the original count and receipt. Explain the difference. Show dated verification. | “The coordinator links this review to the receipt. It closes one discrepancy without moving any stock. Without proof, it stays open. These checks ran against DynamoDB Local. Verification on AWS is still pending.” |
 
-## Final review
-
-Check duration, sound, mobile text, captions, redactions, fixture labels, the visible AWS segment and permission to share. Confirm the repository and YouTube URLs work without signing in. Keep a buffer for upload processing. See the [owner checklist](submission.md) before entering the event.
+For a verified cloud recording replace the final local status with observed results and show actual sanitized deployment evidence. Keep tokens, passwords, private notes, account menus and unrelated browser tabs off screen. Check duration, readable captions, playback and sharing authorization before any upload. [Owner checklist](submission.md)
