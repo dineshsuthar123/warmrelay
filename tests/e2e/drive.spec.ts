@@ -3,12 +3,16 @@ import { writeFileSync, readFileSync } from "node:fs";
 import { DeleteTableCommand } from "@aws-sdk/client-dynamodb";
 import {
   account,
+  atlasDepots,
+  atlasSites,
   base,
   button,
   captures,
   enter,
+  find,
   getBoard,
   issues,
+  launch,
   panel,
   refresh,
   revise,
@@ -20,6 +24,22 @@ import {
   tabTo,
   checkReflow,
 } from "./support";
+
+function denyGraphics() {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    kind: string,
+    options?: unknown,
+  ) {
+    if (kind.startsWith("webgl")) {
+      document.documentElement.dataset.webglDenied = "yes";
+      return null;
+    }
+    return Reflect.apply(get, this, [kind, options]);
+  } as typeof get;
+}
+
 test.afterAll(async () => {
   const t = readFileSync(".local/e2e-table", "utf8");
   if (!/^WarmRelayTestUI[a-f0-9-]{36}$/.test(t))
@@ -49,13 +69,14 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
     headers: { Origin: base, "Idempotency-Key": "public-attempt" },
   });
   expect(forbidden.status()).toBe(401);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.getByText(/read.only/i).first()).toBeVisible();
   await expect(page.getByText(/fictional|sample drive/i).first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await snap(page, "preview-390");
   await page.setViewportSize({ width: 1440, height: 900 });
-  const row = page.locator(".coverage-row").filter({ hasText: "Site A" });
+  const row = atlasSites(page).filter({ hasText: "Site A" });
   await enter(row);
   await expect(page).toHaveURL(/#\/need\/A$/);
   const preview = page.locator(".match").first();
@@ -72,19 +93,27 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
   expect(b.needs).toHaveLength(3);
   expect(b.missions).toHaveLength(0);
   expect(b.suggestions).toHaveLength(6);
-  const work = p.locator(".coverage-row");
+  const work = atlasSites(p);
+  const firstSite = work.filter({ hasText: "Site A" });
+  const depots = atlasDepots(p);
   await expect(work).toHaveCount(3);
+  await expect(depots).toHaveCount(2);
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText(
+    /Delhi winter drive/i,
+  );
+  await expect(p.locator("aside")).toHaveCount(0);
   await expect(p.locator("main")).toContainText(/32\s+blankets requested/i);
   await expect(p.locator("main")).toContainText(/20\s+ready/i);
   await expect(p.locator("main")).toContainText(/6 possible matches/i);
-  await expect(
-    p.getByRole("heading", { name: /Live handoffs\s*0/ }),
-  ).toBeVisible();
+  await expect(p.locator("main")).toContainText(
+    /Live handoffs\s*0|0\s*live handoffs/i,
+  );
   const viewports = [];
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
     [1024, 768],
+    [768, 1024],
     [390, 844],
     [360, 800],
     [720, 450],
@@ -95,7 +124,7 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
     const splitWords = await p.evaluate(() => {
       const results: string[] = [];
       for (const cell of document.querySelectorAll(
-        ".logo,.ledger span,.identity small,.point .ml-auto small",
+        ".atlas-anchor,.atlas-anchor *,button.wordmark,button.wordmark *",
       )) {
         for (const text of cell.childNodes) {
           if (text.nodeType !== Node.TEXT_NODE) continue;
@@ -110,35 +139,38 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
       return results;
     });
     expect.soft(splitWords, "Avoid splitting labels at " + width).toEqual([]);
-    const firstNeedTop = await work
-      .first()
-      .evaluate((el) => el.getBoundingClientRect().top);
-    const lastNeedBottom = await work
-      .last()
-      .evaluate((el) => el.getBoundingClientRect().bottom);
+    const rects = await work.evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return { top, bottom };
+      }),
+    );
+    const firstNeedTop = Math.min(...rects.map((x) => x.top));
+    const lastNeedBottom = Math.max(...rects.map((x) => x.bottom));
     viewports.push({ width, height, splitWords, firstNeedTop, lastNeedBottom });
-    if (width >= 1024) {
-      await expect(work.last()).toBeInViewport({ ratio: 1 });
-      if (width >= 1280)
-        await expect(p.locator(".handoffs h2")).toBeInViewport({ ratio: 1 });
+    // All three destinations and both depots must be onscreen, enabled
+    // and hit-testable. An overlapping label could otherwise hide an action.
+    await expect(find(p)).toBeInViewport({ ratio: 1 });
+    if (height >= 768) {
+      for (const object of [...(await work.all()), ...(await depots.all())]) {
+        await expect(object).toBeInViewport({ ratio: 1 });
+        await expect(object).toBeEnabled();
+        await object.click({ trial: true });
+      }
     }
     if (width === 390) {
       const y = firstNeedTop;
       console.log("First need top at 390x844", y, "CSS px");
       expect(y).toBeLessThanOrEqual(400);
-      await scan(p, "mobile workbench");
+      await scan(p, "mobile Atlas");
     }
   }
   writeFileSync(
     captures + "/viewports.json",
     JSON.stringify(viewports, null, 2),
   );
-  await button(p, "Menu").click();
-  await p
-    .getByRole("navigation")
-    .getByRole("button", { name: /^Schematic/ })
-    .click();
-  await expect(p.locator(".schematic")).toBeVisible();
+  await launch(p, "Schematic");
+  await expect(p.getByRole("heading", { name: /Schematic/i })).toBeVisible();
   await p.goBack();
   await expect(work).toHaveCount(3);
   await p.setViewportSize({ width: 1440, height: 900 });
@@ -157,7 +189,7 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
   await p.evaluate(() => {
     document.documentElement.style.zoom = "2";
   });
-  await enter(work.first());
+  await enter(firstSite);
   await enter(p.locator(".match").first());
   await expect(panel(p)).toBeVisible();
   await p.keyboard.press("Escape");
@@ -166,16 +198,22 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
     document.documentElement.style.zoom = "";
   });
   console.log("200% document zoom opens match. Also checked 720x450 reflow.");
-  await p.getByRole("searchbox").fill("no matches");
-  await button(p, "Clear filters").click();
+  await enter(find(p));
+  const search = panel(p).getByRole("searchbox");
+  await search.fill("no matches");
+  await expect(panel(p)).toContainText(/no (matches|results)|nothing found/i);
+  await search.clear();
+  await expect(button(panel(p), "Live handoffs")).toBeEnabled();
+  await p.keyboard.press("Escape");
+  await expect(find(p)).toBeFocused();
   await expect(work).toHaveCount(3);
-  await enter(work.first());
+  await enter(firstSite);
   await expect(p).toHaveURL(/#\/need\/A$/);
   await p.reload();
   await expect(panel(p)).toContainText("Site A");
   await p.goBack();
   await expect(work).toHaveCount(3);
-  await enter(work.first());
+  await enter(firstSite);
   const first = p.locator(".match").first();
   await enter(first);
   await expect(panel(p)).toBeVisible();
@@ -183,7 +221,7 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
   await p.keyboard.press("Escape");
   await expect(first).toBeFocused();
   await p.keyboard.press("Escape");
-  await expect(work.first()).toBeFocused();
+  await expect(firstSite).toBeFocused();
   const latencies = [];
   for (let i = 0; i < 50; i++) {
     const t = performance.now();
@@ -207,8 +245,8 @@ test("Compact overview keeps full same-day and overnight windows beside a deskto
   browser,
 }) => {
   const p = await account(browser, "coord", 1024, 768);
-  // Reserve the normal scrollbar gutter even on a headless browser that
-  // hides scrollbars. This can wrap the brief onto a second headline line.
+  // Reserve the normal scrollbar gutter even when headless scrollbars
+  // are hidden. All object controls must remain independently reachable.
   await p.addStyleTag({ content: "html { scrollbar-gutter: stable }" });
   const rows = p.locator(".coverage-row");
   const windows = rows.locator(".metadata > span:first-child");
@@ -236,12 +274,12 @@ test("Compact overview keeps full same-day and overnight windows beside a deskto
       ? "19 Dec · 13:30 – 20 Dec · 04:30"
       : "13:30 – 19 Dec · 18:30";
     await expect(windows).toHaveText(Array(3).fill(label));
-    await expect(p.locator(".brief h1")).toContainText(
-      "20 ready for collection",
-    );
+    await expect(p.locator("main")).toContainText(/20\s+ready/i);
     const fixture = overnight ? "overnight" : "same-day";
     await snap(p, "compact-1024-" + fixture);
-    const geometry = await rows.evaluateAll((nodes) =>
+    const objects = atlasSites(p);
+    await expect(objects).toHaveCount(3);
+    const geometry = await objects.evaluateAll((nodes) =>
       nodes.map((node) => {
         const { top, height, bottom } = node.getBoundingClientRect();
         return { top, height, bottom };
@@ -249,8 +287,20 @@ test("Compact overview keeps full same-day and overnight windows beside a deskto
     );
     console.log("1024x768", fixture, JSON.stringify(geometry));
     expect(await p.evaluate(() => scrollY)).toBe(0);
-    for (const row of await rows.all())
-      await expect(row).toBeInViewport({ ratio: 1 });
+    for (const destination of await objects.all()) {
+      await expect(destination).toBeInViewport({ ratio: 1 });
+      await destination.click({ trial: true });
+    }
+    // Full dates remain available in the detailed reading order below
+    // the scene, including every overnight endpoint.
+    for (const window of await windows.all()) {
+      await window.scrollIntoViewIfNeeded();
+      await expect(window).toBeInViewport({ ratio: 1 });
+      expect(
+        await window.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+    }
+    await p.evaluate(() => scrollTo(0, 0));
     await p.unroute("**/api/v1/board");
   }
   await p.close();
@@ -266,14 +316,28 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
     account(browser, "volB", 390, 844),
     account(browser, "siteB"),
   ]);
-  for (const p of [v1, v2])
-    await enter(
-      p
-        .locator(".match")
-        .filter({ hasText: "North" })
-        .filter({ hasText: "Site A" })
-        .first(),
-    );
+  for (const p of [v1, v2]) {
+    const overview = await getBoard(p);
+    const selected = p.locator(".match:visible").first();
+    await expect(selected).toContainText("North");
+    await expect(selected).toContainText("Site A");
+    const originalSelection = (await selected.textContent())!;
+    if (p === v1) await enter(button(p, "Next match"));
+    else await button(p, "Next match").tap();
+    await expect(selected).not.toHaveText(originalSelection);
+    await enter(button(p, "Previous match"));
+    await expect(selected).toHaveText(originalSelection);
+    expect((await getBoard(p)).missions).toEqual(overview.missions);
+    if (p === v1) {
+      await enter(selected);
+    } else {
+      const bundle = p.locator('button.atlas-anchor[data-slot="Bundle"]');
+      await expect(bundle).toContainText("12 blankets");
+      await bundle.tap();
+    }
+    await expect(panel(p)).toContainText("North");
+    await expect(panel(p)).toContainText("Site A");
+  }
   await tabTo(v1, button(v1, "Claim pickup"));
   await scan(v1, "claim");
   await snap(v1, "claim-390");
@@ -297,6 +361,24 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await snap(loser, "contention-390");
   await expect(button(v, "Confirm collection")).toBeVisible();
   await scan(v, "reserved");
+  // A new tab and a direct mission URL must go straight to custody even
+  // when cinematic motion is permitted and this tab has never entered.
+  const direct = await v.context().newPage();
+  await direct.emulateMedia({ reducedMotion: "no-preference" });
+  await direct.goto(base);
+  await expect(button(direct, "Confirm collection")).toBeEnabled();
+  await expect(direct.getByRole("button", { name: /Skip intro/i })).toHaveCount(
+    0,
+  );
+  const active = (await getBoard(v)).session.activeMissionId;
+  expect(active).toBeTruthy();
+  await direct.goto(base + "/#/mission/" + active);
+  await direct.reload();
+  await expect(panel(direct)).toContainText("Site A");
+  await expect(direct.getByRole("button", { name: /Skip intro/i })).toHaveCount(
+    0,
+  );
+  await direct.close();
   const keys: string[] = [];
   const pickups: object[] = [];
   await v.route("**/pickup", async (route) => {
@@ -311,10 +393,20 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await expect(
     v.getByRole("status").filter({ hasText: /Outcome unknown/ }),
   ).toBeVisible();
+  await expect(button(v, "Check and retry safely")).toBeInViewport({
+    ratio: 1,
+  });
   await snap(v, "unknown-390");
   expect((await getBoard(c)).lots[0].inTransitQty).toBe(12);
+  await v.emulateMedia({ reducedMotion: "no-preference" });
+  await v.addInitScript(denyGraphics);
   await v.reload();
+  await expect(v.locator(".atlas-stage")).toHaveAttribute(
+    "data-graphics",
+    "flat",
+  );
   await expect(button(v, "Check and retry safely")).toBeVisible();
+  await expect(v.getByRole("button", { name: /Skip intro/i })).toHaveCount(0);
   expect(keys.length).toBe(1);
   await enter(button(v, "Check and retry safely"));
   await expect(button(v, "Report delivery")).toBeEnabled();
@@ -333,7 +425,7 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
     currentNeedId: "A",
     quantity: 12,
   });
-  await enter(button(a, "Needs"));
+  await launch(a, "Needs");
   await refresh(a);
   await enter(button(a, "Amend need"));
   await a.getByLabel("Target quantity").fill("0");
@@ -348,10 +440,7 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await enter(button(a, "Confirm changes"));
   await expect(a.getByRole("dialog")).toHaveCount(0);
   await refresh(c);
-  const review = c
-    .locator(".decision")
-    .filter({ hasText: /Review destination/i })
-    .first();
+  const review = c.getByRole("button", { name: /Review destination/i }).first();
   await c.setViewportSize({ width: 390, height: 844 });
   await expect(review).toBeInViewport();
   await snap(c, "decision-390");
@@ -364,6 +453,17 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await c.reload();
   await expect(panel(c)).toContainText(holder);
   await expect(panel(c)).toContainText("Site A");
+  const currentCustody = await getBoard(c);
+  const trace = panel(c).getByRole("slider", { name: "Inspect custody" });
+  await trace.press("Home");
+  await expect(trace).toHaveValue("0");
+  await expect(panel(c)).toContainText("Inspecting history · Reserved");
+  await expect(panel(c)).toContainText("Site A");
+  await expect(panel(c)).toContainText(holder);
+  await trace.press("End");
+  await expect(trace).not.toHaveValue("0");
+  await expect(panel(c)).toContainText("Current · Collected");
+  expect((await getBoard(c)).missions).toEqual(currentCustody.missions);
   await loser.goto(link);
   await expect(loser.locator("body")).toContainText(
     /unavailable|access|not available|no longer/i,
@@ -431,6 +531,27 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
     /Accepted destination\s*Site A/i,
   );
   await expect(v.locator("main")).toContainText("Site B");
+  const proposedBranch = button(v, "Proposed · Site B");
+  const acceptedBranch = button(v, "Accepted · Site A");
+  await expect(acceptedBranch).toHaveAttribute("aria-pressed", "true");
+  await enter(proposedBranch);
+  await expect(proposedBranch).toHaveAttribute("aria-pressed", "true");
+  await expect(acceptedBranch).toHaveAttribute("aria-pressed", "false");
+  await expect(v.locator(".fork")).toContainText(
+    "12 requested · 0 committed · 0 received",
+  );
+  await expect(v.locator("main")).toContainText(
+    /Accepted destination\s*Site A/i,
+  );
+  await enter(acceptedBranch);
+  await expect(acceptedBranch).toHaveAttribute("aria-pressed", "true");
+  await expect(v.locator(".fork")).toContainText(
+    "0 requested · 12 committed · 0 received",
+  );
+  const inspected = await getBoard(c);
+  expect(inspected.missions).toEqual(proposal.missions);
+  expect(inspected.needs).toEqual(proposal.needs);
+  expect(inspected.lots).toEqual(proposal.lots);
   await button(v, "Accept destination").evaluate((el) =>
     el.scrollIntoView({ block: "end" }),
   );
@@ -446,6 +567,10 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   expect(
     (await a.request.get("/api/v1/missions/" + move.missions[0].id)).status(),
   ).toBe(404);
+  await refresh(a);
+  await expect(a.locator(".atlas-anchor[data-slot=Bundle]")).toHaveCount(0);
+  await expect(a.locator("main")).not.toContainText(holder);
+  await expect(a.locator("main")).not.toContainText("Site B");
   expect(move.needs.map((x) => x.inTransitQty)).toEqual([0, 12, 0]);
   expect(move.lots[0].inTransitQty).toBe(12);
   await v.setViewportSize({ width: 360, height: 800 });
@@ -461,6 +586,10 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await enter(button(v, "Report delivery"));
   await expect(v.getByText("Saved on this device")).toBeVisible();
   await expect(v.getByText(/Pending sync/)).toBeVisible();
+  await expect(v.locator(".atlas-stage")).toHaveAttribute(
+    "data-final-stitch",
+    "0",
+  );
   const captured = (await storedReports(v))[0];
   // Record every rendered heading, including transient failures between
   // the failed network request and the asynchronous IndexedDB result.
@@ -478,7 +607,14 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   });
   await v.reload();
   await expect(v.getByText("Saved on this device")).toBeVisible();
-  await expect(v.getByText("Site B", { exact: true }).first()).toBeVisible();
+  await expect(v.locator(".atlas-stage")).toHaveAttribute(
+    "data-graphics",
+    "flat",
+  );
+  await expect(v.getByRole("button", { name: /Skip intro/i })).toHaveCount(0);
+  await expect(
+    v.locator(".thread").getByText("Site B", { exact: true }).first(),
+  ).toBeVisible();
   await expect(v.locator(".thread .status")).toHaveText("Sync pending");
   await expect(v.locator(".thread")).not.toContainText("Held by");
   await expect(v.locator(".thread")).toContainText(
@@ -552,7 +688,7 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   const arrival = site.locator(".mission-card").first();
   await expect(arrival).toContainText(holder);
   await expect(arrival).toContainText("12");
-  await enter(arrival);
+  await enter(button(site, "Review arrival"));
   await enter(button(site, "Confirm receipt"));
   const check = panel(site).getByRole("checkbox");
   await tabTo(site, check);
@@ -560,11 +696,37 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await expect(check).toBeChecked();
   await snap(site, "receipt-1440");
   await scan(site, "receipt");
+  const stage = site.locator(".atlas-stage");
+  await expect(stage).toHaveAttribute("data-final-stitch", "0");
   const response = site.waitForResponse((r) => r.url().endsWith("/receipts"));
+  // Keep the command in flight to prove that submitting does not close
+  // the stitch. The released request must still reach the local API.
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await site.route(
+    "**/receipts",
+    async (route) => {
+      await waiting;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const submitted = site.waitForRequest((r) => r.url().endsWith("/receipts"));
   await tabTo(site, button(site, "Confirm receipt"));
-  await site.keyboard.press("Enter");
+  try {
+    await site.keyboard.press("Enter");
+    await submitted;
+    await expect(stage).toHaveAttribute("data-final-stitch", "0");
+    expect((await getBoard(c)).needs[1].fulfilledQty).toBe(0);
+  } finally {
+    release();
+  }
   const received = await response;
   expect(received.status()).toBe(200);
+  await expect(stage).toHaveAttribute("data-final-stitch", "1");
+  await snap(site, "final-stitch-1440");
   const replay = await site.request.post(received.url(), {
     headers: {
       Origin: base,
@@ -573,6 +735,13 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
     data: received.request().postDataJSON(),
   });
   expect(await replay.json()).toEqual(await received.json());
+  await refresh(site);
+  await expect(stage).toHaveAttribute("data-final-stitch", "1");
+  await site.reload();
+  await expect(stage).toHaveAttribute("data-final-stitch", "0");
+  console.log(
+    "One receipt stitch. Same-key replay and refresh did not repeat it. Reload started at zero.",
+  );
   const final = await getBoard(c);
   expect(final.needs[1].fulfilledQty).toBe(12);
   expect(final.lots[0].deliveredQty).toBe(12);
@@ -598,7 +767,10 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await snap(switched, "draft-390");
   await enter(button(switched, "Discard and go back"));
   await expect(
-    switched.getByRole("heading", { name: "Available pickups" }),
+    switched.getByText("Available pickups", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    switched.getByRole("heading", { name: "Choose a bundle" }),
   ).toBeVisible();
   expect((await getBoard(c)).incidents).toEqual([]);
   console.log(
@@ -606,7 +778,7 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   );
   await snap(switched, "confirmed-390");
   await refresh(c);
-  await enter(button(c, "Activity"));
+  await launch(c, "Activity");
   await expect(panel(c)).toContainText("confirmed receipt of 12 blankets");
   await expect(panel(c)).not.toContainText(
     "The volunteer must accept before the destination changes",
@@ -623,7 +795,12 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
 }) => {
   const p = await account(browser, "volA", 390, 844),
     c = await account(browser, "coord");
-  await p.locator(".match").filter({ hasText: "Site C" }).first().click();
+  await enter(button(p, "All matches"));
+  await panel(p)
+    .locator(".match:visible")
+    .filter({ hasText: "Site C" })
+    .first()
+    .click();
   await button(p, "Claim pickup").click();
   await button(p, "Confirm collection").click();
   await expect(button(p, "Report delivery")).toBeEnabled();
@@ -731,9 +908,7 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
   expect(attempts).toEqual([row.key, row.key]);
   await expect.poll(() => storedReports(p)).toEqual([]);
   await refresh(c);
-  await enter(
-    c.getByRole("navigation").getByRole("button", { name: /^Live handoffs/ }),
-  );
+  await launch(c, "Live handoffs");
   const mission = c.locator(".mission-card").filter({ hasText: "Site C" });
   await expect(mission).toContainText("Awaiting receipt");
   await enter(mission);
@@ -776,20 +951,20 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
     reason: second,
   });
   await refresh(c);
-  await enter(button(c, "Overview"));
+  await enter(c.getByRole("button", { name: /drive overview/i }));
   await expect(
-    c.locator(".decision").filter({ hasText: /2 open incidents/i }),
+    c.locator("button.decision").filter({ hasText: /2 open incidents/i }),
   ).toHaveCount(1);
-  await enter(
-    c.getByRole("navigation").getByRole("button", { name: /^Exceptions/ }),
-  );
+  await expect(
+    c.locator(".signal").getByRole("button", { name: /2 open incidents/i }),
+  ).toBeVisible();
+  await expect(c.locator("button.atlas-anchor[data-slot=Knot]")).toBeVisible();
+  await launch(c, "Exceptions");
   const statements = c.locator(".incident-row");
   await expect(statements).toHaveCount(2);
   await expect(statements.filter({ hasText: first.reason })).toBeVisible();
   await expect(statements.filter({ hasText: second })).toBeVisible();
-  await enter(
-    c.getByRole("navigation").getByRole("button", { name: /^Live handoffs/ }),
-  );
+  await launch(c, "Live handoffs");
   await expect(mission).toContainText("Custody awaiting reconciliation");
   await enter(mission);
   await button(c, "Confirm full return").click();
@@ -807,9 +982,7 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
       status: "OPEN",
       evidence: { command: "returns", quantity: 8 },
     });
-  await enter(
-    c.getByRole("navigation").getByRole("button", { name: /^Exceptions/ }),
-  );
+  await launch(c, "Exceptions");
   await enter(statements.filter({ hasText: first.reason }));
   await expect(c).toHaveURL(base + "/#/incident/" + first.id);
   await c.reload();
@@ -865,11 +1038,11 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
   await p.close();
   await c.close();
 });
-test("Service failure preserves input, same-key recovery, locations, adjustments, need form and broken schematic", async ({
+test("Service failure preserves input, same-key recovery, locations, adjustments, need form and graphics fallback", async ({
   browser,
 }) => {
   const p = await account(browser, "coord", 360, 800);
-  await button(p, "Record").tap();
+  await find(p).tap();
   await button(p, "Record stock").click();
   await button(p, "Add collection point").click();
   await p
@@ -912,8 +1085,7 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
   await expect(p.getByRole("dialog")).toHaveCount(0);
   expect(ids).toHaveLength(2);
   expect(ids[0]).toBe(ids[1]);
-  await button(p, "Menu").click();
-  await button(p, "Inventory").click();
+  await launch(p, "Inventory");
   await expect(p.locator(".record")).toHaveCount(3);
   await snap(p, "inventory-360");
   await button(p, "Correct available stock").first().click();
@@ -938,10 +1110,8 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
   expect(stock.lots.reduce((a: number, x: any) => a + x.writtenOffQty, 0)).toBe(
     1,
   );
-  await button(p, "Menu").click();
-  await button(p, "Needs").click();
-  await button(p, "Record").click();
-  await button(p, "Record need").click();
+  await launch(p, "Needs");
+  await launch(p, "Record need");
   await button(p, "Add receiving site").click();
   await p.getByLabel("Name").fill("Sample east");
   await button(p, "Save location").click();
@@ -952,26 +1122,26 @@ test("Service failure preserves input, same-key recovery, locations, adjustments
   await expect(p.locator("main")).toContainText("Sample east");
   await snap(p, "needs-360");
   await p.setViewportSize({ width: 1280, height: 800 });
-  // Break the optional SVG projection only. API data and list rendering remain intact.
-  await p.addInitScript(() => {
-    const create = document.createElementNS.bind(document);
-    document.createElementNS = ((ns: string, n: string, ...args: any[]) => {
-      if (n === "pattern") throw Error("Simulated SVG layer failure");
-      return create(ns, n, ...args);
-    }) as typeof document.createElementNS;
-  });
+  // Deny the optional WebGL2 renderer. API data and object controls must
+  // remain usable in the flat artwork. Do not hide the failure with motion preferences.
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.addInitScript(denyGraphics);
   await p.reload();
-  await p
-    .getByRole("navigation")
-    .getByRole("button", { name: /^Schematic/ })
-    .click();
-  await expect(p.getByText(/Schematic unavailable/)).toBeVisible();
-  await button(p, "Overview").click();
+  await launch(p, "Schematic");
+  await expect(p.getByRole("heading", { name: /Schematic/i })).toBeVisible();
+  await expect(p.locator("main")).toContainText("Sample east");
+  await p.getByRole("button", { name: /drive overview/i }).click();
+  await expect(p.locator("html")).toHaveAttribute("data-webgl-denied", "yes");
+  await expect(p.locator(".atlas-stage")).toHaveAttribute(
+    "data-graphics",
+    "flat",
+  );
+  await snap(p, "fallback-1280");
   await enter(p.locator(".coverage-row").filter({ hasText: "Site C" }));
   await enter(p.locator(".match").first());
   await expect(p.getByText("Deliver to", { exact: true })).toBeVisible();
   console.log(
-    "503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work after simulated SVG failure.",
+    "503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work with WebGL2 blocked.",
   );
   await p.close();
 });
@@ -1133,7 +1303,7 @@ test("Drafts survive polls and explicit review. Shared lot, excess and a real ac
     account(browser, "volA"),
     account(browser, "volB"),
   ]);
-  await enter(button(b, "Needs"));
+  await launch(b, "Needs");
   await enter(button(b, "Amend need"));
   const instructions = "Meet inside the east entrance after ringing twice";
   const reason = "Four additional families asked for assistance";
@@ -1220,14 +1390,47 @@ test("Drafts survive polls and explicit review. Shared lot, excess and a real ac
       (m: { volunteerName: string }) => m.volunteerName === "Volunteer",
     ),
   ).toBe(true);
+  // This drive now contains real (fictional) private names, incident text,
+  // revised instructions and a long location name. Inspect the actual public
+  // mission entry, including hidden DOM nodes and scene data attributes.
+  await page.goto(base + "/#/mission/" + first.id);
+  await expect(panel(page)).toContainText("Volunteer");
+  await expect(page.locator(".atlas-stage")).toHaveAttribute(
+    "data-graphics",
+    /^(flat|ready)$/,
+    { timeout: 20000 },
+  );
+  const markup = await page.content();
   for (const sensitive of [
     instructions,
     reason,
     "Bundle count disagrees",
     "very long fictional name",
     scoped.missions[0].volunteerName,
-  ])
+  ]) {
     expect(JSON.stringify(sanitized)).not.toContain(sensitive);
+    expect(markup).not.toContain(sensitive);
+  }
+  const cached = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const paths = [];
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) {
+        const url = new URL(request.url);
+        paths.push(
+          url.origin === location.origin
+            ? url.pathname + url.search
+            : "cross-origin",
+        );
+      }
+    }
+    return paths;
+  });
+  expect(cached).toContain("/");
+  expect(
+    cached.filter((path) => !/^\/(?:assets\/[^?]+|mark\.svg)?$/.test(path)),
+  ).toEqual([]);
   await c.goto(base + "/#/mission/" + first.id);
   await enter(button(c, "Propose destination"));
   await panel(c)
@@ -1435,7 +1638,7 @@ test("A real cross-tab logout hides coordinator activity and prevents offline fa
   browser,
 }) => {
   const p = await account(browser, "coord");
-  await enter(button(p, "Activity"));
+  await launch(p, "Activity");
   await expect(panel(p).locator(".activity li").first()).toBeVisible();
   const other = await p.context().newPage();
   await sign(other, "");
@@ -1445,7 +1648,9 @@ test("A real cross-tab logout hides coordinator activity and prevents offline fa
     p.getByRole("heading", { name: "Sign in to continue" }),
   ).toBeVisible();
   await expect(panel(p)).toHaveCount(0);
-  await expect(p.locator(".activity,.coverage-row")).toHaveCount(0);
+  await expect(p.locator(".activity,.coverage-row,.atlas-stage")).toHaveCount(
+    0,
+  );
   expect(
     await p.evaluate(() => [
       sessionStorage.getItem("active"),
@@ -1474,19 +1679,30 @@ test("Incomplete mission links cannot select a stock suggestion and narrow recei
     await p.setViewportSize({ width, height: 844 });
     await p.evaluate(() => document.fonts.ready);
     await checkReflow(p, "receiving " + width);
-    for (const selector of [".top .logo", ".top .primary:visible"]) {
-      expect(
-        await p.locator(selector).evaluate((el) => {
-          const r = document.createRange();
-          r.selectNodeContents(
-            [...el.childNodes].find(
-              (x) => x.nodeType === Node.TEXT_NODE && x.textContent?.trim(),
-            )!,
-          );
-          return r.getClientRects().length;
-        }),
-      ).toBe(1);
+    const home = p.getByRole("button", { name: /drive overview/i });
+    for (const control of [home, find(p)]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      await control.click({ trial: true });
     }
+    const logo = home
+      .getByText("WarmRelay", { exact: true })
+      .or(home.filter({ hasText: "WarmRelay" }))
+      .last();
+    await expect(logo).toBeVisible();
+    expect(
+      await logo.evaluate((el) => {
+        const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = nodes.nextNode(); n; n = nodes.nextNode()) {
+          const idx = n.textContent?.indexOf("WarmRelay") ?? -1;
+          if (idx === -1) continue;
+          const range = document.createRange();
+          range.setStart(n, idx);
+          range.setEnd(n, idx + 9);
+          return range.getClientRects().length;
+        }
+        return 0;
+      }),
+    ).toBe(1);
     if (width === 390) await snap(p, "receiving-390");
   }
   await p.context().close();
@@ -1532,13 +1748,15 @@ test("Slow live fetch, recoverable outage and workspace-limit screen with no par
     route.fulfill({ status: 503, json: { code: "WORKSPACE_LIMIT" } }),
   );
   await enter(button(p, "Refresh drive"));
-  // Wait for all five old headings to be replaced before matching the sole
+  // Wait for all prior headings to be replaced before matching the sole
   // failure heading. A scalar assertion throws while the board is still live.
   await expect(p.getByRole("heading")).toHaveText([
     "Drive exceeds workspace capacity",
   ]);
   await expect(p.locator("main")).toContainText("Totals are unavailable");
-  await expect(p.locator(".coverage-row")).toHaveCount(0);
+  await expect(
+    p.locator(".coverage-row,.atlas-anchor,.atlas-stage"),
+  ).toHaveCount(0);
   await snap(p, "workspace-limit-1440");
   await scan(p, "workspace limit (injected 503)");
   expect(issues).toEqual([]);

@@ -13,7 +13,7 @@ export const base = "http://127.0.0.1:5174";
 export const captures =
   process.env.WARMRELAY_CAPTURE === "local"
     ? ".local/preview-captures"
-    : "evidence/upgrade/after";
+    : "evidence/atlas/after";
 export const issues: string[] = [];
 export const button = (p: Page | Locator, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -40,6 +40,18 @@ export const enter = async (locator: Locator) => {
   await expect(locator).toBeFocused();
   await locator.press("Enter");
 };
+// Exercise the same visible launcher as a keyboard-only user. Never
+// navigate around role filters by assigning a route programmatically.
+export const find = (p: Page) =>
+  p.getByRole("button", { name: /^Find or act/i });
+export async function launch(p: Page, action: string) {
+  await enter(find(p));
+  await enter(button(panel(p), action));
+}
+export const atlasSites = (p: Page) =>
+  p.locator('button.atlas-anchor[data-slot^="Site"]');
+export const atlasDepots = (p: Page) =>
+  p.locator('button.atlas-anchor[data-slot^="Depot"]');
 
 export async function snap(p: Page, name: string) {
   mkdirSync(captures, { recursive: true });

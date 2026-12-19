@@ -619,6 +619,7 @@ export function useSync({
     say,
     busy,
     sending,
+    recovering: !!(invalid || unavailable || loginRequired || stale),
     reportDisabled,
   };
 }

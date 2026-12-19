@@ -14,7 +14,6 @@ import {
   Truck,
   Warehouse,
   ShieldCheck,
-  SunSnow,
 } from "lucide-react";
 import type { Board, Need } from "../../packages/contracts";
 import {
@@ -24,7 +23,6 @@ import {
   sortedNeeds,
   totals,
   decisions,
-  proposalStatus,
   contains,
   matches,
   active,
@@ -42,9 +40,7 @@ import {
   StableList,
   stamp,
   time,
-  ContextBoundary,
 } from "./ui";
-import { Schematic } from "./schematic";
 
 const alternatives = (n: number) =>
   n + " possible " + (n === 1 ? "match" : "matches");
@@ -135,119 +131,26 @@ export function Coverage({ b, n, go }: { b: Board; n: Need; go: Nav }) {
     </button>
   );
 }
-function Brief({ b, first, all }: { b: Board; first?: Decision; all: Task[] }) {
+function Ledger({ b }: { b: Board }) {
   const s = totals(b);
-  const t = all.find((x) => x.id === first?.id);
-  const unresolved = (b.incidents ?? []).filter((x) => x.status === "OPEN");
-  let title = (
-    <>
-      {s.requested} blankets requested. <em>{s.ready} ready for collection.</em>
-    </>
-  );
-  let line = s.requested
-    ? b.suggestions.length
-      ? "Each match uses shared stock. A volunteer’s claim reserves the blankets."
-      : "No pickups can be claimed right now. Check stock and receiving windows."
-    : "Record a receiving need and inspected stock to get started.";
-  if (s.requested && s.unassigned === 0)
-    line =
-      "All recorded requests are covered by commitments or confirmed receipts.";
-  if (first && t?.m) {
-    const { m, to } = t;
-    if (first.rank === 0) {
-      const count = new Set([
-        ...unresolved.map((x) => x.missionId),
-        ...b.missions.filter((x) => x.attentionReason).map((x) => x.id),
-      ]).size;
-      title = (
-        <>
-          {unresolved.length
-            ? unresolved.length +
-              " open incident" +
-              (unresolved.length === 1 ? "" : "s")
-            : "Evidence to review"}{" "}
-          <em>
-            across {count} handoff{count === 1 ? "" : "s"}.
-          </em>
-        </>
-      );
-      line =
-        "Check the original statements and physical evidence before deciding.";
-    } else if (first.rank === 1) {
-      const proposal = proposalStatus(b, t);
-      title = (
-        <>
-          {blankets(first.qty)}{" "}
-          <em>need{first.qty === 1 ? "s" : ""} a destination review.</em>
-        </>
-      );
-      line =
-        m.volunteerName +
-        " collected the bundle. " +
-        (proposal
-          ? (proposal.problem ? proposal.problem + ". " : "") +
-            to.name +
-            " remains accepted."
-          : m.reviewedTargetQty !== undefined &&
-              m.reviewedTargetQty !== t.n.targetQty
-            ? to.name +
-              " changed its request from " +
-              m.reviewedTargetQty +
-              " to " +
-              t.n.targetQty +
-              "."
-            : to.name + " changed its request or receiving availability.");
-    } else if (first.rank === 2) {
-      title = (
-        <>
-          {blankets(first.qty)} <em>awaiting receipt.</em>
-        </>
-      );
-      line =
-        m.volunteerName +
-        " reported delivery. " +
-        to.name +
-        " still needs to confirm the count.";
-    } else {
-      title = (
-        <>
-          {blankets(first.qty)} reserved. <em>Check collection.</em>
-        </>
-      );
-      line = first.title + " · " + first.description;
-    }
-  }
   return (
-    <section
-      className={"brief" + (first && first.rank < 2 ? " attention" : "")}
-    >
-      <div className="brief-copy">
-        <div className="eyebrow">
-          <SunSnow />
-          Drive brief<span> / </span>
-          {date(b.now)}
+    <div className="ledger" aria-label="Whole drive blanket counts">
+      {(
+        [
+          ["Available", s.available, PackageOpen],
+          ["Reserved", s.reserved, Clock3],
+          ["With volunteer", s.moving, Truck],
+          ["Awaiting receipt", s.reported, ClipboardCheck],
+          ["Confirmed received", s.received, CheckCheck],
+        ] as const
+      ).map(([label, q, Icon]) => (
+        <div key={label}>
+          <Icon />
+          <b>{q}</b>
+          <span>{label}</span>
         </div>
-        <h1>{title}</h1>
-        <p>{line}</p>
-      </div>
-      <div className="ledger" aria-label="Whole drive blanket counts">
-        {(
-          [
-            ["Available", s.available, PackageOpen],
-            ["Reserved", s.reserved, Clock3],
-            ["With volunteer", s.moving, Truck],
-            ["Awaiting receipt", s.reported, ClipboardCheck],
-            ["Confirmed received", s.received, CheckCheck],
-          ] as const
-        ).map(([label, q, Icon]) => (
-          <div key={label}>
-            <Icon />
-            <b>{q}</b>
-            <span>{label}</span>
-          </div>
-        ))}
-      </div>
-    </section>
+      ))}
+    </div>
   );
 }
 function DecisionCard({ d, go }: { d: Decision; go: Nav }) {
@@ -264,7 +167,7 @@ function DecisionCard({ d, go }: { d: Decision; go: Nav }) {
     </button>
   );
 }
-export function Dashboard({ b, all, go, term, clear }: ViewProps) {
+export function Register({ b, all, go, term, clear }: ViewProps) {
   const pending = decisions(b, all);
   const relevant = sortedNeeds(b).filter(
     (n) =>
@@ -288,8 +191,8 @@ export function Dashboard({ b, all, go, term, clear }: ViewProps) {
   const live = actual.filter((t) => matches(term, t));
   return (
     <>
-      {!term && <Brief b={b} first={pending[0]} all={all} />}
-      <div className="dashboard">
+      <Ledger b={b} />
+      <div className="register-pages">
         <section className="surface coverage">
           <header className="box-heading">
             <div>
@@ -484,8 +387,8 @@ export function NeedDetail({
           {n.urgency === "HIGH" ? "High priority" : "Standard"}
         </span>
       </div>
-      <p>
-        {blankets(n.targetQty)} requested · {n.fulfilledQty} received ·{" "}
+      <p className="quantity">
+        <b>{blankets(n.targetQty)}</b> requested · {n.fulfilledQty} received ·{" "}
         {c.commitment} committed · {c.unassigned} unassigned
       </p>
       {c.totalExcess > 0 && (
@@ -531,11 +434,8 @@ export function Locations({ b, go }: Pick<ViewProps, "b" | "go">) {
     <section className="surface">
       <header className="box-heading">
         <h1>Schematic</h1>
-        <small>Lines show active assignments only.</small>
+        <small>All collection and receiving places · Fictional drive</small>
       </header>
-      <ContextBoundary>
-        <Schematic b={b} choose={(id) => go("location/" + id)} />
-      </ContextBoundary>
       <div className="location-list">
         {b.locations.map((p) => (
           <button
@@ -557,7 +457,8 @@ export function LocationDetail({
   go,
   all,
   id,
-}: Pick<ViewProps, "b" | "go" | "all"> & { id: string }) {
+  record,
+}: Pick<ViewProps, "b" | "go" | "all"> & { id: string; record: () => void }) {
   const p = site(b, id);
   if (!p) return <Empty>Location unavailable to this account.</Empty>;
   const relevant = all.filter((t) => t.to.id === id || t.from.id === id);
@@ -568,13 +469,22 @@ export function LocationDetail({
         {stamp(p.start)} – {stamp(p.end)} IST
       </p>
       <p>{p.instructions}</p>
+      {p.kind === "COLLECTION" && b.session.role === "coordinator" && (
+        <button className="primary" onClick={record}>
+          Record stock
+        </button>
+      )}
       {b.lots
         .filter((l) => l.collectionPointId === id)
         .map((l) => (
-          <p key={l.id}>
+          <button
+            className="point row"
+            key={l.id}
+            onClick={() => go("lot/" + l.id)}
+          >
             Lot {short(l.id)} · {l.availableQty} available · {l.reservedQty}{" "}
-            reserved · {l.inTransitQty} in transit
-          </p>
+            reserved · {l.inTransitQty} in transit <ChevronRight />
+          </button>
         ))}
       <h3>Related needs</h3>
       {b.needs

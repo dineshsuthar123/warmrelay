@@ -1,3 +1,7 @@
+import {
+  projectBoard,
+  receiptEdge,
+} from "../../apps/web/experience/projectBoard";
 import { expect, test } from "vitest";
 import {
   alternate,
@@ -214,4 +218,95 @@ test("terminal conflicts count once, never as active custody", () => {
   );
   expect(decisions(b, tasks(b))).toHaveLength(1);
   expect(totals(b).moving).toBe(0);
+});
+
+test("projection pins a grouped destination without leaking personal data or transferring a commitment", () => {
+  const b = drive();
+  b.locations.push({ ...b.locations[3], name: "Fourth place", id: "D" });
+  b.needs.push({ ...b.needs[2], id: "D", receivingSiteId: "D" });
+  const m: Mission = {
+    ...row("M", now),
+    quantity: 8,
+    lotId: "L1",
+    currentNeedId: "C",
+    state: "IN_TRANSIT",
+    volunteerName: "Private holder",
+    acknowledgedRequirementsRevision: 1,
+    reservationExpiresAt: now,
+    skuId: b.lots[0].skuId,
+    proposal: {
+      id: "p",
+      needId: "D",
+      originalNeedId: "C",
+      requirementsRevision: 1,
+      expiresAt: times.end,
+      proposedAt: now,
+      reason: "Private reason",
+    },
+  };
+  b.missions.push(m);
+  const before = structuredClone(b);
+  const { scene, anchors, grouped } = projectBoard(b, {
+    task: tasks(b)[0],
+    branch: "proposed",
+    queued: true,
+    uncertain: false,
+    pending: false,
+    finalStitch: 0,
+  });
+  expect(grouped).toBe(true);
+  expect(scene.accepted).not.toEqual(scene.proposed);
+  expect(scene.highlight).toBe(scene.proposed);
+  expect(anchors.find((a) => a.slot === scene.proposed)?.title).toBe(
+    "Fourth place",
+  );
+  expect(anchors.find((a) => a.slot === "Bundle")?.caption).toBe(
+    "Saved on device",
+  );
+  expect(JSON.stringify(scene)).not.toMatch(/Private|Fourth place|Mira/);
+  expect(b).toEqual(before);
+});
+test("the final stitch requires the same identity, a confirmed transition and a new matching receipt event", () => {
+  const b = drive();
+  b.missions.push({
+    ...row("M", now),
+    quantity: 12,
+    lotId: "L1",
+    currentNeedId: "A",
+    state: "IN_TRANSIT",
+    volunteerName: "Volunteer",
+    acknowledgedRequirementsRevision: 1,
+    reservationExpiresAt: now,
+    skuId: b.lots[0].skuId,
+  });
+  const next = structuredClone(b);
+  Object.assign(next.missions[0], {
+    state: "DELIVERED",
+    receiptConfirmedAt: now,
+  });
+  expect(receiptEdge(b, next)).toBeUndefined();
+  const event = {
+    id: "E",
+    missionId: "M",
+    actor: "C",
+    at: now,
+    command: "receipts",
+    message: "confirmed",
+  };
+  next.activity.push(event);
+  expect(receiptEdge(b, next)).toEqual(event);
+  expect(receiptEdge(next, next)).toBeUndefined();
+  expect(receiptEdge({ ...b, activity: [event] }, next)).toBeUndefined();
+  expect(
+    receiptEdge({ ...b, session: { ...b.session, subject: "other" } }, next),
+  ).toBeUndefined();
+  for (const change of [
+    { missionId: "other" },
+    { command: "returns" },
+    { at: times.end },
+  ]) {
+    expect(
+      receiptEdge(b, { ...next, activity: [{ ...event, ...change }] }),
+    ).toBeUndefined();
+  }
 });

@@ -36,6 +36,8 @@ const types: Record<string, string> = {
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".glb": "model/gltf-binary",
+  ".webp": "image/webp",
 };
 createServer(async (req, res) => {
   const { headers, method = "GET" } = req;
@@ -43,7 +45,7 @@ createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   );
   function json(status: number, body: unknown) {
     res.writeHead(status, { "Content-Type": "application/json" });

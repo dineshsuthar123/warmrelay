@@ -1,11 +1,4 @@
-import {
-  Component,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   X,
   Clock3,
@@ -73,6 +66,14 @@ export function Panel({
   }, []);
   return (
     <dialog
+      data-focus={[
+        "Location",
+        "Receiving need",
+        "Delivery thread",
+        "Review match",
+        "Inspected stock",
+        "Incident review",
+      ].includes(title)}
       aria-labelledby={titleId}
       ref={ref}
       onCancel={close}
@@ -112,25 +113,6 @@ export function Activity({ b, id }: { b: Board; id?: string }) {
     </ol>
   );
 }
-export class ContextBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <p role="status">
-        Schematic unavailable. Choose a location from the list below.
-      </p>
-    ) : (
-      this.props.children
-    );
-  }
-}
-
 const statusIcons = {
   RESERVED: Clock3,
   IN_TRANSIT: Truck,

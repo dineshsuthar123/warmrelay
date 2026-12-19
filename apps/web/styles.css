@@ -1,9 +1,23 @@
 @import "tailwindcss" source("./");
 @font-face {
-  font-family: Manrope;
-  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");
-  font-weight: 200 800;
+  font-family: Instrument;
+  src: url("@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2");
+  font-weight: 400 700;
   font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("@fontsource-variable/fraunces/files/fraunces-latin-standard-normal.woff2");
+}
+@font-face {
+  font-family: Fraunces;
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  src: url("@fontsource-variable/fraunces/files/fraunces-latin-standard-italic.woff2");
 }
 @font-face {
   font-family: Plex;
@@ -26,7 +40,7 @@
   --muted: #55645b;
   --paper: #fffdf9;
   font:
-    15px/1.48 Manrope,
+    15px/1.48 Instrument,
     sans-serif;
   color: #17251f;
   background: #f7f4ee;
@@ -141,8 +155,7 @@ select {
 .primary,
 .secondary,
 .text,
-.icon,
-.zoom button {
+.icon {
   justify-content: center;
   min-height: 44px;
   border-radius: 10px;
@@ -165,8 +178,7 @@ select {
 }
 .secondary:hover,
 .text:hover,
-.icon:hover,
-nav button:hover {
+.icon:hover {
   background: #f3ece2;
 }
 .text,
@@ -178,109 +190,6 @@ nav button:hover {
   width: 44px;
   color: var(--muted);
   flex: none;
-}
-.schematic {
-  height: clamp(320px, calc(100dvh - 508px), 535px);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-block: var(--rule);
-  background: #f0eadf;
-}
-.scene,
-.lines,
-.streets {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transition: transform 0.18s;
-}
-.lines,
-.streets {
-  pointer-events: none;
-}
-.pin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: grid;
-  justify-items: center;
-  color: var(--green);
-  font-weight: 800;
-}
-.pin.hub {
-  color: var(--brand);
-}
-.pin span {
-  background: currentColor;
-  border: 3px solid white;
-  box-shadow: 0 2px 6px #27251236;
-  width: 41px;
-  height: 41px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-}
-.pin svg {
-  width: 20px;
-  height: 20px;
-  color: white;
-}
-.pin b {
-  position: absolute;
-  top: calc(100% + 4px);
-  white-space: nowrap;
-  background: var(--paper);
-  padding: 3px 9px;
-  border-radius: 7px;
-  box-shadow: 0 1px 4px #49340f30;
-  color: #25332d;
-  font-size: 13px;
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pin.chosen span,
-.pin:hover span {
-  box-shadow:
-    0 0 0 6px #a33d2422,
-    0 2px 4px #39290855;
-}
-.pin.chosen:not(.hub) span {
-  box-shadow:
-    0 0 0 6px #28664b33,
-    0 2px 4px #39290855;
-}
-.zoom {
-  position: absolute;
-  right: 14px;
-  top: 14px;
-  display: grid;
-  box-shadow: 0 2px 7px #2a2c2826;
-  background: var(--paper);
-  border-radius: 9px;
-  border: 1px solid #898c81;
-}
-.zoom button {
-  padding: 0;
-  min-height: 36px;
-  width: 36px;
-  display: grid;
-  place-items: center;
-}
-.zoom button + button {
-  border-top: var(--rule);
-  border-radius: 0;
-}
-.maplabel {
-  font-size: 11px;
-  position: absolute;
-  bottom: 10px;
-  left: 12px;
-  background: #fffdf9ec;
-  padding: 4px 8px;
-  border-radius: 6px;
-  color: #46564d;
 }
 .timeline,
 .activity {
@@ -363,18 +272,17 @@ summary {
   min-height: 50px;
 }
 dialog {
-  margin: 0 0 0 auto;
-  width: min(424px, 100%);
-  height: 100dvh;
-  max-height: none;
-  max-width: none;
+  margin: auto;
+  max-height: calc(100dvh - 32px);
+  max-width: calc(100% - 28px);
   background: var(--paper);
-  color: inherit;
-  box-shadow: -8px 0 40px #19291d14;
-  animation: appear 0.15s ease-out;
+  color: var(--ink);
+  border-radius: var(--corner);
+  box-shadow: 0 16px 60px #070d1780;
+  animation: appear 0.18s ease-out;
 }
 dialog::backdrop {
-  background: #182b2347;
+  background: #070d1799;
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -402,7 +310,7 @@ dialog .notices {
 }
 @keyframes appear {
   from {
-    transform: translateX(12%);
+    transform: translateY(8px);
     opacity: 0;
   }
 }

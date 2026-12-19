@@ -25,6 +25,7 @@ const csp = file
 const browser = await chromium.launch();
 const context = await browser.newContext({
   serviceWorkers: "block",
+  reducedMotion: "reduce",
   viewport: { width: 1440, height: 900 },
 });
 const page = await context.newPage();

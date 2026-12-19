@@ -290,9 +290,9 @@ Resources:
             Override: true
             ContentSecurityPolicy: !Sub >-
               default-src 'none'; base-uri 'none'; frame-ancestors 'none';
-              script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;
+              script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
               font-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'self';
-              connect-src 'self' https://cognito-idp.${AWS::Region}.${AWS::URLSuffix} https://${LoginDomain}.auth.${AWS::Region}.amazoncognito.com
+              connect-src 'self' blob: https://cognito-idp.${AWS::Region}.${AWS::URLSuffix} https://${LoginDomain}.auth.${AWS::Region}.amazoncognito.com
   Distribution:
     Type: AWS::CloudFront::Distribution
     Properties:

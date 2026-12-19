@@ -33,6 +33,10 @@ import {
 } from "./presentation";
 
 type Props = {
+  inspect: (sample: {
+    inspect?: number;
+    branch?: "accepted" | "proposed";
+  }) => void;
   trackDraft?: (id?: string) => void;
   b: Board;
   t: Task;
@@ -66,10 +70,111 @@ function Receiving({ b, n }: { b: Board; n: Need }) {
     </>
   );
 }
+// Browsing a snapshot only changes the highlighted portion of the thread.
+function Custody({
+  t,
+  inspect,
+  b,
+}: {
+  t: Task;
+  inspect: Props["inspect"];
+  b: Board;
+}) {
+  const m = t.m!;
+  const points: [string, string][] = [["Reserved", m.createdAt]];
+  if (m.pickupConfirmedAt) points.push(["Collected", m.pickupConfirmedAt]);
+  for (const e of b.activity)
+    if (e.missionId === m.id && e.command === "reroute-acceptances")
+      points.push([e.message, e.at]);
+  if (m.deliveryReportedAt) points.push(["Reported", m.deliveryReportedAt]);
+  if (m.receiptConfirmedAt) points.push(["Received", m.receiptConfirmedAt]);
+  if (m.returnConfirmedAt) points.push(["Returned", m.returnConfirmedAt]);
+  if (m.state === "EXPIRED" || m.state === "CANCELLED")
+    points.push([stages[m.state], m.updatedAt]);
+  points.sort((a, b) => a[1].localeCompare(b[1]));
+  const [key, select] = useState("");
+  const index = points.findIndex((p) => p.join() === key),
+    last = points.length - 1;
+  const at = index < 0 ? last : index;
+  const move = (i: number) => {
+    select(i === last ? "" : points[i].join());
+    inspect({ inspect: i === last ? undefined : i / last });
+  };
+  if (!last) return null;
+  return (
+    <div className="stitch-trace">
+      <small aria-live="polite">
+        {at === last ? "Current" : "Inspecting history"} · {points[at][0]} ·{" "}
+        {stamp(points[at][1])} IST
+      </small>
+      <input
+        aria-label="Inspect custody"
+        type="range"
+        min={0}
+        max={last}
+        value={at}
+        aria-valuetext={points[at].join(" ")}
+        onChange={(e) => move(+e.target.value)}
+      />
+      <div>
+        {points.map(([title, atTime], i) => (
+          <button
+            key={i}
+            type="button"
+            aria-pressed={at === i}
+            onClick={() => move(i)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+function Fork({
+  t,
+  b,
+  n,
+  inspect,
+}: {
+  t: Task;
+  b: Board;
+  n: Need;
+  inspect: Props["inspect"];
+}) {
+  const [branch, choose] = useState<"accepted" | "proposed">("accepted");
+  const point = branch === "accepted" ? t.n : n;
+  return (
+    <div className="fork">
+      {(["accepted", "proposed"] as const).map((key) => (
+        <button
+          key={key}
+          aria-pressed={branch === key}
+          type="button"
+          onClick={() => {
+            choose(key);
+            inspect({ branch: key });
+          }}
+        >
+          {key === "accepted"
+            ? "Accepted · " + t.to.name
+            : "Proposed · " + site(b, n.receivingSiteId)?.name}
+        </button>
+      ))}
+      <p>
+        {point.targetQty} requested · {point.inTransitQty + point.reservedQty}{" "}
+        committed · {point.fulfilledQty} received
+        <br />
+        {stamp(point.start)} – {stamp(point.end)} IST
+      </p>
+    </div>
+  );
+}
 export function Thread({
   b,
   t,
   queued,
+  inspect,
   trackDraft,
   execute,
   disabled,
@@ -88,6 +193,7 @@ export function Thread({
   const step = draft?.step,
     target = b.needs.find((x) => x.id === draft?.target?.id);
   const begin = (step?: Step) => {
+    inspect({});
     trackDraft?.(step ? t.id : undefined);
     set(step ? { step, base: t } : undefined);
     note("");
@@ -171,6 +277,133 @@ export function Thread({
       ok = await execute("cancel", route + "cancel", { version });
     if (ok) begin();
   }
+  // Keep the next physical step in reach. Read revisions and proposals first.
+  const nearby =
+    vol &&
+    moving &&
+    !m?.proposal &&
+    !stale(t) &&
+    !blocked &&
+    !m?.attentionReason;
+  const actions = m && !step && active(m) && role !== "public" && (
+    <div className={"next stack" + (vol && reported ? " acknowledged" : "")}>
+      <h3>{vol ? "Your next step" : "Next step"}</h3>
+      {reserved && (
+        <p>
+          {vol
+            ? "Wait for online confirmation before taking any blankets."
+            : m.volunteerName + " must confirm collection online."}
+        </p>
+      )}
+      {vol &&
+        reserved &&
+        !expired &&
+        !cannotAccept &&
+        (stale(t) ? (
+          <button
+            className="primary"
+            disabled={disabled}
+            onClick={() =>
+              execute("review-need", route + "review-need", {
+                version,
+                requirementsRevision,
+              })
+            }
+          >
+            Accept revised request
+          </button>
+        ) : (
+          <button
+            className="primary"
+            disabled={disabled}
+            onClick={() =>
+              execute("pickup", route + "pickup", {
+                version,
+                requirementsRevision,
+              })
+            }
+          >
+            Confirm collection <ArrowRight />
+          </button>
+        ))}
+      {reported && (
+        <p>
+          {vol
+            ? to.name +
+              " must confirm the physical count of " +
+              blankets(q) +
+              ". Your mission stays open until then."
+            : "Check all " +
+              blankets(q) +
+              " in person. Report any mismatch before confirming."}
+        </p>
+      )}
+      {vol &&
+        moving &&
+        (queued ? (
+          <p>
+            Keep this device until the server acknowledges your report.{" "}
+            {to.name} still needs to confirm receipt.
+          </p>
+        ) : (
+          <>
+            <p>
+              Only report a full handoff at {to.name}.{" "}
+              {valid
+                ? "Accept the proposed change above if you are going elsewhere."
+                : ""}
+            </p>
+            <button
+              className={valid ? "secondary" : "primary"}
+              disabled={reportDisabled}
+              onClick={() =>
+                execute("delivery-reports", route + "delivery-reports", {
+                  version,
+                  needId: n.id,
+                  reportedAt: new Date().toISOString(),
+                })
+              }
+            >
+              Report delivery
+            </button>
+          </>
+        ))}
+      {coord && moving && (
+        <button className="primary" onClick={() => begin("propose")}>
+          {m.proposal ? "Replace proposal" : "Propose destination"}
+        </button>
+      )}
+      {(receiver || coord) && self && (moving || reported) && (
+        <p className="warning">
+          Another authorized person must confirm your handoff.
+        </p>
+      )}
+      {(receiver || coord) && !self && (moving || reported) && (
+        <button
+          className={receiver || reported ? "primary" : "secondary"}
+          onClick={() => begin("receipt")}
+        >
+          {coord ? "Confirm on site’s behalf" : "Confirm receipt"}
+        </button>
+      )}
+      <div className="row wrap">
+        {reserved && (vol || coord) && !expired && (
+          <button className="text" onClick={() => begin("cancel")}>
+            Cancel reservation
+          </button>
+        )}
+        {coord && !self && (reported || moving) && (
+          <button className="text" onClick={() => begin("return")}>
+            Confirm full return
+          </button>
+        )}
+        <button className="text" onClick={() => begin("incident")}>
+          <Flag />
+          {receiver ? "Report a mismatch" : "Report a problem"}
+        </button>
+      </div>
+    </div>
+  );
   return (
     <div className={"thread stack" + (recovery ? " recovery" : "")}>
       <div className="handoff-context stack">
@@ -249,6 +482,16 @@ export function Thread({
                     : "Check the count before confirming receipt."}
             </p>
           </div>
+        )}
+        {nearby && actions}
+        {m?.proposal && moving && proposed && !step && (
+          <Fork
+            key={m.proposal.id}
+            t={t}
+            b={b}
+            n={proposed}
+            inspect={inspect}
+          />
         )}
         <ol className="timeline">
           <li>
@@ -417,127 +660,8 @@ export function Thread({
             available.
           </div>
         ))}
-      {m && !step && active(m) && role !== "public" && (
-        <div
-          className={"next stack" + (vol && reported ? " acknowledged" : "")}
-        >
-          <h3>{vol ? "Your next step" : "Next step"}</h3>
-          {reserved && (
-            <p>
-              {vol
-                ? "Wait for online confirmation before taking any blankets."
-                : m.volunteerName + " must confirm collection online."}
-            </p>
-          )}
-          {vol &&
-            reserved &&
-            !expired &&
-            !cannotAccept &&
-            (stale(t) ? (
-              <button
-                className="primary"
-                disabled={disabled}
-                onClick={() =>
-                  execute("review-need", route + "review-need", {
-                    version,
-                    requirementsRevision,
-                  })
-                }
-              >
-                Accept revised request
-              </button>
-            ) : (
-              <button
-                className="primary"
-                disabled={disabled}
-                onClick={() =>
-                  execute("pickup", route + "pickup", {
-                    version,
-                    requirementsRevision,
-                  })
-                }
-              >
-                Confirm collection <ArrowRight />
-              </button>
-            ))}
-          {reported && (
-            <p>
-              {vol
-                ? to.name +
-                  " must confirm the physical count of " +
-                  blankets(q) +
-                  ". Your mission stays open until then."
-                : "Check all " +
-                  blankets(q) +
-                  " in person. Report any mismatch before confirming."}
-            </p>
-          )}
-          {vol &&
-            moving &&
-            (queued ? (
-              <p>
-                Keep this device until the server acknowledges your report.{" "}
-                {to.name} still needs to confirm receipt.
-              </p>
-            ) : (
-              <>
-                <p>
-                  Only report a full handoff at {to.name}.{" "}
-                  {valid
-                    ? "Accept the proposed change above if you are going elsewhere."
-                    : ""}
-                </p>
-                <button
-                  className={valid ? "secondary" : "primary"}
-                  disabled={reportDisabled}
-                  onClick={() =>
-                    execute("delivery-reports", route + "delivery-reports", {
-                      version,
-                      needId: n.id,
-                      reportedAt: new Date().toISOString(),
-                    })
-                  }
-                >
-                  Report delivery
-                </button>
-              </>
-            ))}
-          {coord && moving && (
-            <button className="primary" onClick={() => begin("propose")}>
-              {m.proposal ? "Replace proposal" : "Propose destination"}
-            </button>
-          )}
-          {(receiver || coord) && self && (moving || reported) && (
-            <p className="warning">
-              Another authorized person must confirm your handoff.
-            </p>
-          )}
-          {(receiver || coord) && !self && (moving || reported) && (
-            <button
-              className={receiver || reported ? "primary" : "secondary"}
-              onClick={() => begin("receipt")}
-            >
-              {coord ? "Confirm on site’s behalf" : "Confirm receipt"}
-            </button>
-          )}
-          <div className="row wrap">
-            {reserved && (vol || coord) && !expired && (
-              <button className="text" onClick={() => begin("cancel")}>
-                Cancel reservation
-              </button>
-            )}
-            {coord && !self && (reported || moving) && (
-              <button className="text" onClick={() => begin("return")}>
-                Confirm full return
-              </button>
-            )}
-            <button className="text" onClick={() => begin("incident")}>
-              <Flag />
-              {receiver ? "Report a mismatch" : "Report a problem"}
-            </button>
-          </div>
-        </div>
-      )}
+      {!nearby && actions}
+      {m && !step && <Custody b={b} t={t} inspect={inspect} />}
       {m && step && draft && (
         <form className="stack action" onSubmit={submit}>
           <h3 ref={actionTitle} tabIndex={-1}>

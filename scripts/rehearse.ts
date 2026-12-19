@@ -1,7 +1,7 @@
 // Optional local evidence reel. Always uses a fresh, loopback-only test drive.
 import { chromium, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { DeleteTableCommand } from "@aws-sdk/client-dynamodb";
 import "../tests/e2e/server";
 const { db } = await import("../services/api/store");
@@ -12,7 +12,29 @@ const ctx = await browser.newContext({
   viewport: size,
   recordVideo: { dir: ".local/capture", size },
 });
-const other = await browser.newPage({ viewport: size });
+const output =
+  process.env.WARMRELAY_CAPTURE === "local"
+    ? ".local/preview-captures"
+    : "evidence/atlas/after";
+mkdirSync(output, { recursive: true });
+const phoneSize = { width: 390, height: 844 };
+const phone = await browser.newContext({
+  viewport: phoneSize,
+  isMobile: true,
+  hasTouch: true,
+  recordVideo: { dir: ".local/capture", size: phoneSize },
+});
+let phoneSource = "",
+  cut = 0,
+  back = 0,
+  endIntro = 0;
+const artReady = async (page = p) =>
+  expect(page.locator(".atlas-stage")).toHaveAttribute(
+    "data-graphics",
+    "ready",
+    { timeout: 20000 },
+  );
+
 const p = await ctx.newPage(),
   start = Date.now();
 const captions: { t: number; text: string }[] = [];
@@ -28,7 +50,8 @@ async function sign(alias: string, page = p) {
   });
   expect(response.ok()).toBeTruthy();
   await page.goto(url);
-  await page.locator("h1").waitFor();
+  await page.locator("h1").first().waitFor();
+  await artReady(page);
 }
 async function click(name: string) {
   await p.getByRole("button", { name, exact: true }).first().click();
@@ -36,201 +59,163 @@ async function click(name: string) {
 }
 async function record() {
   caption(
-    "Delhi sample drive    /    Three sites request 32 blankets. Six matches share 20 blankets.",
+    "A blanket opens into a city. The first handoff illustrates how the drive works.",
   );
-  await sign("coord");
-  await sign("volB", other);
-  await other
-    .locator(".match")
-    .filter({ hasText: "North" })
-    .filter({ hasText: "Site A" })
-    .first()
-    .click();
-  await pause(3800);
+  await p.goto(url);
+  await expect(p.getByRole("button", { name: "Skip intro" })).toBeVisible();
+  await artReady();
+  await expect(p.locator(".atlas-stage")).toHaveAttribute("data-shot", "6", {
+    timeout: 60000,
+  });
+  await expect(p.getByRole("button", { name: "Find or act" })).toBeVisible({
+    timeout: 20000,
+  });
+  await pause(1200);
+  endIntro = (Date.now() - start) / 1000;
   caption(
-    "Volunteer    /    Two people review the same 12 blankets for Site A.",
+    "Preview    /    Three requests share 20 blankets. Select a receiving hall to see its window.",
+  );
+  await p.locator('[data-slot="Site0"]').click();
+  await pause(2100);
+  await p.keyboard.press("Escape");
+  caption(
+    "Volunteer    /    Inspect the bundle for Site A. The blankets are still available.",
   );
   await sign("volA");
-  await pause(1400);
-  await p
-    .locator(".match")
-    .filter({ hasText: "North" })
-    .filter({ hasText: "Site A" })
-    .first()
-    .click();
-  await pause(3000);
-  const outcomes = await Promise.all(
-    [p, other].map(async (page) => {
-      const r = page.waitForResponse((r) => r.url().endsWith("/missions"));
-      await page.getByRole("button", { name: "Claim pickup" }).click();
-      return (await r).status();
-    }),
-  );
-  expect([...outcomes].sort()).toEqual([200, 409]);
-  const winner = outcomes[0] === 200 ? "volA" : "volB";
-  caption(
-    "One claim succeeds. The server rejects the other and protects both counts.",
-  );
-  await pause(4200);
-  if (winner === "volA") {
-    await sign("volB");
-    await expect(p.locator(".match").first()).toContainText("West");
-    caption("The other volunteer can still collect from West.");
-    await pause(3500);
-  }
-  await sign(winner);
-  await pause(1300);
-  caption(
-    "Pickup    /    This demonstration drops the response after the server commits.",
-  );
-  await p.route(
-    "**/pickup",
-    async (route) => {
-      expect((await route.fetch()).ok()).toBeTruthy();
-      await route.abort();
-    },
-    { times: 1 },
-  );
+  await pause(950);
+  await p.screenshot({ path: output + "/bundle-3d.png" });
+  await p.locator('[data-slot="Bundle"]').click();
+  await pause(1500);
+  caption("Asha claims 12 blankets and confirms collection online.");
+  await click("Claim pickup");
+  await pause(1000);
   await click("Confirm collection");
-  await pause(3700);
-  caption(
-    "Retrying the same operation recovers the result. All 12 are in transit.",
-  );
-  await click("Check and retry safely");
   await expect(
     p.getByRole("button", { name: "Report delivery" }),
   ).toBeVisible();
-  await pause(3400);
+  await p.evaluate(() => scrollTo(0, 0));
+  await pause(1300);
   caption(
-    "Site A    /    The receiving room closes after collection. The target falls to zero.",
+    "Site A    /    The receiving room closes. All 12 blankets stay with Asha.",
   );
   await sign("siteA");
-  await click("Needs");
+  await click("Manage needs");
   await click("Amend need");
   await p.getByLabel("Target quantity").fill("0");
   await p.getByLabel("Reason").fill("Receiving room closed");
-  await pause(1000);
   await click("Review changes");
-  await pause(2000);
+  await pause(950);
   await click("Confirm changes");
-  await pause(1800);
   caption(
-    "Coordinator    /    The 12 stay in transit. A different site can take all 12.",
+    "Coordinator    /    The solid thread still leads to Site A. Proposing Site B holds no capacity.",
   );
   await sign("coord");
-  await pause(2200);
-  await p
-    .locator(".decision")
-    .filter({ hasText: "Review destination" })
-    .first()
-    .click();
-  await pause(1600);
+  await pause(980);
+  await click("Review destination");
   await click("Propose destination");
   await p.getByRole("radio", { name: /Site B/ }).check();
   await p.getByLabel("Reason").fill("Site A has closed its receiving room.");
-  await pause(1600);
   await click("Review proposal");
-  await p
-    .getByRole("button", { name: "Send proposal" })
-    .scrollIntoViewIfNeeded();
-  caption(
-    "Review    /    Site C can take only eight. Proposing Site B holds no capacity.",
-  );
-  await pause(3700);
+  await pause(1200);
   await click("Send proposal");
-  await pause(1300);
   caption(
-    "Volunteer    /    Only accepting the proposal moves the commitment to Site B.",
+    "Volunteer    /    Compare the two threads. Only acceptance moves the commitment.",
   );
-  await sign(winner);
-  await p
-    .getByRole("button", { name: "Accept destination" })
-    .scrollIntoViewIfNeeded();
-  await pause(3800);
+  await sign("volA");
+  await pause(1200);
+  await click("Proposed · Site B");
+  await pause(1200);
+  await expect(p.locator(".art canvas")).toBeInViewport({ ratio: 1 });
+  await p.screenshot({ path: output + "/fork-3d.png" });
   await click("Accept destination");
-  await pause(2000);
+  await p.evaluate(() => scrollTo(0, 0));
+  await pause(1600);
+  cut = (Date.now() - start) / 1000;
+  const v = await phone.newPage();
   caption(
-    "Offline    /    The device stores the delivery report and its original destination.",
+    "390 × 844    /    With no connection the delivery report stays on this device.",
   );
-  await ctx.setOffline(true);
-  await click("Report delivery");
-  await pause(2400);
-  await p.reload();
-  await expect(p.getByText("Saved on this device")).toBeVisible();
-  await pause(3000);
+  await sign("volA", v);
+  await v.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await pause(780);
+  await phone.setOffline(true);
+  await v.getByRole("button", { name: "Report delivery" }).tap();
+  await expect(v.getByText("Saved on this device")).toBeVisible();
+  await v.evaluate(() => scrollTo(0, 0));
+  await pause(1900);
+  await v.reload();
+  await expect(v.getByText("Saved on this device")).toBeVisible();
+  await pause(1750);
   caption(
-    "Reconnected    /    The server has the report. Receipt still needs confirmation.",
+    "Back online    /    The server records the report. Site B still has to confirm the count.",
   );
-  await ctx.setOffline(false);
-  await expect(p.getByText(/Report received/).first()).toBeVisible();
-  await pause(3400);
-  caption(
-    "Site B    /    Receiving staff inspect the delivery report and count the blankets.",
-  );
+  await phone.setOffline(false);
+  await expect(v.getByText(/Report received/).first()).toBeVisible({
+    timeout: 16000,
+  });
+  await pause(1900);
+  back = (Date.now() - start) / 1000;
+  await phone.close();
+  phoneSource = await v.video()!.path();
+  caption("Site B    /    Receiving staff count the blankets at the door.");
   await sign("siteB");
-  await pause(2000);
-  await p.locator(".mission-card").first().click();
-  await pause(2000);
-  caption(
-    "An extra count    /    Staff record a discrepancy. All 12 stay pending while they check.",
-  );
-  await click("Report a mismatch");
-  await p.getByLabel("Actual quantity, if known").fill("11");
-  await p
-    .getByLabel("Reason")
-    .fill("Counted eleven at the desk. Checking the sealed bundle.");
-  await pause(1800);
-  await click("Record incident");
-  await expect(p.getByRole("dialog")).toHaveCount(0);
-  await pause(1700);
-  await p.locator(".mission-card").first().click();
-  await click("Confirm receipt");
-  caption(
-    "Recount    /    Staff find the last blanket in the bundle and confirm all 12 in person.",
-  );
-  await p.getByRole("checkbox").check();
-  await pause(2400);
-  await click("Confirm receipt");
   await pause(1300);
+  await click("Review arrival");
+  await click("Confirm receipt");
+  await p.getByRole("checkbox").check();
+  await pause(1150);
   caption(
-    "Coordinator    /    8 available, 12 confirmed received and every handoff recorded.",
+    "Receipt acknowledged    /    The last stitch closes. Site B has received 12 blankets.",
   );
-  await sign("coord");
-  await pause(3600);
-  caption(
-    "Review    /    The coordinator checks the original statement against the receipt.",
+  await click("Confirm receipt");
+  await expect(p.locator(".atlas-stage")).toHaveAttribute(
+    "data-final-stitch",
+    "1",
   );
-  await p.locator(".decision").first().click();
-  await pause(2500);
-  await p
-    .getByLabel("Review explanation")
-    .fill(
-      "The team found one blanket folded inside another and recounted all twelve.",
-    );
-  await p
-    .getByRole("button", { name: "Resolve with evidence" })
-    .scrollIntoViewIfNeeded();
-  await pause(2500);
-  await click("Resolve with evidence");
-  await expect(p.getByRole("dialog")).toHaveCount(0);
-  const response = await p.request.get(url + "/api/v1/board");
-  const b = await response.json();
-  expect(b.incidents[0].status).toBe("RESOLVED");
-  expect(b.lots[0].deliveredQty).toBe(12);
-  expect(b.lots[1].availableQty).toBe(8);
-  await pause(2400);
-  caption(
-    "The review leaves counts unchanged. This is a local rehearsal. AWS checks are pending.",
-  );
-  await click("Activity");
-  await pause(4500);
+  await p.evaluate(() => scrollTo(0, 0));
+  await pause(2600);
+  await p.screenshot({ path: output + "/received-3d.png" });
+  await pause(500);
+  const b = await (await p.request.get(url + "/api/v1/board")).json();
+  expect(b.missions[0].state).toBe("DELIVERED");
+  expect(b.needs[0].fulfilledQty).toBe(12);
+  const { reconcile } = await import("./data");
+  const result = await reconcile();
+  console.log("Walkthrough reconciliation", result);
+  expect(result.discrepancies).toEqual([]);
 }
 try {
-  p.setDefaultTimeout(10000);
+  p.setDefaultTimeout(18000);
   await record();
   await ctx.close();
   const path = await p.video()!.path();
-  const filters = ["pad=1280:902:0:0:color=0x17251F"];
+  const encode = [
+    "-c:v",
+    "libx264",
+    "-crf",
+    "18",
+    "-preset",
+    "fast",
+    "-pix_fmt",
+    "yuv420p",
+    "-movflags",
+    "+faststart",
+  ];
+  const ffmpeg = (args: string[]) =>
+    execFileSync(
+      process.env.FFMPEG || "ffmpeg",
+      ["-hide_banner", "-loglevel", "error", "-y", ...args],
+      { stdio: "inherit" },
+    );
+  ffmpeg([
+    "-i",
+    path,
+    "-t",
+    String(endIntro),
+    ...encode,
+    output + "/intro.mp4",
+  ]);
+  const filters = ["pad=1280:902:0:0:color=0x111923"];
   function line(
     text: string,
     y: number,
@@ -265,7 +250,7 @@ try {
     line(
       text,
       854,
-      25,
+      22,
       "white",
       "between(t," +
         (i === 0 ? 0 : t) +
@@ -274,30 +259,30 @@ try {
         ")",
     ),
   );
-  execFileSync(
-    process.env.FFMPEG || "ffmpeg",
-    [
-      "-hide_banner",
-      "-loglevel",
-      "error",
-      "-y",
-      "-i",
-      path,
-      "-vf",
-      filters.join(","),
-      "-c:v",
-      "libx264",
-      "-crf",
-      "18",
-      "-preset",
-      "fast",
-      "-pix_fmt",
-      "yuv420p",
-      "-movflags",
-      "+faststart",
-      "evidence/upgrade/after/local-walkthrough.mp4",
-    ],
-    { stdio: "inherit" },
+  const composite =
+    "[1:v]scale=-2:800,pad=1280:800:(ow-iw)/2:0:color=0x111923,setpts=PTS-STARTPTS+" +
+    cut +
+    "/TB[phone];[0:v][phone]overlay=enable='between(t," +
+    cut +
+    "," +
+    back +
+    ")'," +
+    filters.join(",");
+  ffmpeg([
+    "-i",
+    path,
+    "-i",
+    phoneSource,
+    "-filter_complex",
+    composite,
+    ...encode,
+    output + "/walkthrough.mp4",
+  ]);
+  console.log(
+    "Intro ends, mobile starts, desktop resumes (seconds)",
+    endIntro,
+    cut,
+    back,
   );
   console.log("Local browser walkthrough saved");
 } finally {

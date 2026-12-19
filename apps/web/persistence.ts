@@ -267,6 +267,18 @@ async function access<T>(
     clearTimeout(timer);
   }
 }
+// A first-visit illustration can wait. Never read a different actor's payload
+// into the presentation to decide this, or treat a failed probe as empty.
+export async function clearForIntroduction() {
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      if (sessionStorage.key(i)?.startsWith("pending/")) return false;
+    }
+    return (await access("reports", (store) => store.count())) === 0;
+  } catch {
+    return false;
+  }
+}
 export type Change =
   | "read"
   | "capture"

@@ -222,6 +222,8 @@ const types: Record<string, string> = {
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".svg": "image/svg+xml",
+  ".glb": "model/gltf-binary",
+  ".webp": "image/webp",
   ".txt": "text/plain; charset=utf-8",
   ".webmanifest": "application/manifest+json",
 };
@@ -257,7 +259,7 @@ async function inspectFiles() {
     if (entry.isDirectory()) continue;
     const path = entry.parentPath.replaceAll("\\", "/").replace(/^dist\/?/, "");
     const name = path ? path + "/" + entry.name : entry.name;
-    const immutable = /^assets\/[\w.-]+-[\w-]{8,}\.(?:css|js|woff2?|svg)$/.test(
+    const immutable = /^assets\/[\w.-]+-[\w-]{8,}\.(?:css|js|woff2?|svg|glb|webp)$/.test(
       name,
     );
     if (

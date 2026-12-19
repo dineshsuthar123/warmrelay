@@ -5,6 +5,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 const extension = resolve(".local", "zoom-check");
+const captures = resolve(
+  process.env.WARMRELAY_CAPTURE === "local"
+    ? ".local/preview-captures"
+    : "evidence/atlas/after",
+);
+mkdirSync(captures, { recursive: true });
 mkdirSync(extension, { recursive: true });
 writeFileSync(
   resolve(extension, "manifest.json"),
@@ -38,7 +44,9 @@ try {
   const p = ctx.pages()[0];
   await p.goto("http://127.0.0.1:5173/__local");
   await p.locator("[value=coord]").click();
-  const row = p.locator(".coverage-row").first();
+  const row = p
+    .locator('button.atlas-anchor[data-slot^="Site"]')
+    .filter({ hasText: "Site A" });
   await row.waitFor({ timeout: 10000 });
   const measure = async () =>
     p.evaluate(() => ({
@@ -62,6 +70,12 @@ try {
   assert(Math.abs(initial.width / 2 - board.width) <= 1);
   assert.deepEqual(board.overflows, [0]);
   await p.evaluate(() => document.fonts.ready);
+  await p
+    .locator(
+      ".atlas-stage[data-graphics=ready],.atlas-stage[data-graphics=flat]",
+    )
+    .waitFor();
+  await p.getByRole("button", { name: /Find or act/i }).click({ trial: true });
   // Capture the physical surface without Playwright's CSS viewport clip.
   const cdp = await ctx.newCDPSession(p);
   const frame = await cdp.send("Page.captureScreenshot", {
@@ -69,7 +83,7 @@ try {
     captureBeyondViewport: false,
   });
   writeFileSync(
-    "evidence/upgrade/after/zoom-200.png",
+    resolve(captures, "zoom-200.png"),
     Buffer.from(frame.data, "base64"),
   );
   await row.focus();

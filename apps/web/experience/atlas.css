@@ -1,0 +1,931 @@
+:root {
+  --linen: #f8eedc;
+  --glow: #f4bd72;
+  --display: Fraunces, Georgia, serif;
+  --night: radial-gradient(
+    ellipse at 67% 45%,
+    #32404a 0,
+    #162330 38%,
+    #0c151e 69%,
+    #080f15 100%
+  );
+  --edge-space: clamp(26px, 4.7vw, 110px);
+}
+.atlas-stage {
+  background: var(--night);
+  color: var(--linen);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: max(660px, 90svh);
+  padding: 0 var(--edge-space);
+}
+.atlas-stage.compact {
+  min-height: auto;
+  padding-bottom: 12px;
+}
+.atlas-stage.film {
+  min-height: max(600px, 100svh);
+}
+.world,
+.atlas-labels,
+.art {
+  position: absolute;
+  inset: 0;
+}
+.world {
+  z-index: -1;
+  overflow: hidden;
+  isolation: isolate;
+}
+.art {
+  background: no-repeat center / 100% 100%;
+}
+
+.atlas-stage:not([data-graphics="ready"]) .art {
+  background-image: url("./art/city.webp");
+}
+@media (max-width: 849px) {
+  .atlas-stage:not([data-graphics="ready"]) .art {
+    background-image: url("./art/city-portrait.webp");
+  }
+}
+.atlas-stage.film:is([data-shot="0"], [data-shot="1"]):not(
+    [data-graphics="ready"]
+  )
+  .art {
+  background-image: url("./art/macro.webp");
+}
+.embroidery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 5px #ff8d49aa);
+  pointer-events: none;
+}
+@media (min-width: 850px) {
+  .embroidery.portrait {
+    display: none;
+  }
+}
+@media (max-width: 849px) {
+  .embroidery.wide {
+    display: none;
+  }
+}
+.art canvas {
+  touch-action: pan-y;
+}
+.world::before,
+.world::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+}
+.world::before {
+  background: radial-gradient(
+    ellipse 48% 24% at 67% 68%,
+    #04080bde,
+    transparent
+  );
+  z-index: -1;
+}
+.world::after {
+  background:
+    linear-gradient(90deg, #09131db5, transparent 45%),
+    linear-gradient(0deg, #09121b87, transparent 17%);
+  z-index: 1;
+}
+.world[data-blocked="true"] {
+  pointer-events: none;
+}
+.compact .world {
+  visibility: hidden;
+}
+.mast,
+.signal,
+.utilities,
+.study-tools,
+.film-foot,
+.atlas-stage
+  button:not(.atlas-anchor, .match, .mission-card, .notice *, .mission-page *) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.intro-head button {
+  text-shadow: 0 2px 5px #070d18;
+}
+.intro-head .utilities {
+  background: radial-gradient(ellipse at center, #0d1720b5 0%, #0c172000 75%);
+}
+.mast,
+.study-tools,
+.film-foot {
+  justify-content: space-between;
+}
+.mast {
+  padding: clamp(18px, 2vw, 38px) 0 0;
+  gap: 24px;
+}
+.wordmark,
+.overline {
+  text-transform: uppercase;
+  letter-spacing: 0.23em;
+  font-size: clamp(15px, 1.35vw, 21px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.overline {
+  text-decoration: none;
+  color: var(--glow);
+  font-size: 12px;
+  white-space: normal;
+  letter-spacing: 0.16em;
+  margin-bottom: 22px;
+}
+.identity-atlas {
+  margin-left: auto;
+  color: #efe3d2;
+  text-transform: capitalize;
+  font-size: 14px;
+}
+.atlas-stage button {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+}
+.atlas-stage :is(.utilities, .signal) button,
+.film-foot button,
+.sequence button {
+  font-weight: 600;
+  font-size: 15px;
+}
+.atlas-stage
+  :is(.utilities, .signal, .sequence, .film-foot)
+  button:not(.linen, .attention):hover {
+  color: var(--glow);
+}
+.atlas-stage button:focus-visible {
+  outline-color: var(--glow);
+}
+.mission-page button:focus-visible,
+.notices button:focus-visible {
+  outline-color: var(--focus);
+}
+.utilities > button:has(span) {
+  padding-inline: 8px;
+}
+.utilities .linen {
+  margin-left: 14px;
+}
+.linen,
+.attention {
+  background: var(--linen);
+  color: #111923;
+  padding: 0 20px;
+  min-height: 46px;
+  border-radius: 7px;
+  line-height: 1.1;
+  box-shadow: 0 3px 12px #070d182e;
+}
+.linen:hover,
+.attention:hover {
+  background: #ffcf96;
+}
+.signal {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #d4dce0;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.signal > span:before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 6px;
+  height: 6px;
+  background: var(--glow);
+  border-radius: 50%;
+  margin-right: 9px;
+}
+.signal .attention {
+  margin-left: auto;
+  padding: 0 14px;
+}
+.signal svg {
+  width: 16px;
+  height: 16px;
+}
+.broadcast {
+  color: var(--ink);
+  position: relative;
+  z-index: 3;
+  max-width: 720px;
+}
+.broadcast:has(.notice) {
+  padding-block: 8px;
+}
+.film-text,
+.work-copy {
+  margin: auto 0;
+  position: relative;
+  width: min(31vw, 520px);
+  pointer-events: none;
+}
+.film-text {
+  width: min(43vw, 800px);
+  padding: 40px 0;
+}
+.film-text button,
+.work-copy > *:not(h1, p, .overline) {
+  pointer-events: auto;
+}
+.work-copy:has(.mission-page) {
+  width: min(41vw, 530px);
+  margin-block: 18px;
+}
+.work-copy > h1,
+.film-text h1,
+.register h1,
+.register .box-heading h2,
+.quantity b,
+.thread .handoff-context h2 {
+  font: 450 clamp(50px, 5.8vw, 120px)/0.97 var(--display);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.film-text h1 {
+  font-size: clamp(64px, min(9.15vw, 15svh), 180px);
+  line-height: 0.88;
+  letter-spacing: -0.025em;
+}
+.film:not([data-shot="0"]) h1 {
+  font-size: clamp(50px, 6.5vw, 98px);
+  line-height: 0.98;
+}
+.film[data-shot="5"] h1,
+.film[data-shot="6"] h1 {
+  max-width: 5.6em;
+}
+.film[data-shot="5"] h1 {
+  max-width: 4.6em;
+}
+@media (min-width: 850px) {
+  /* The custody trace and proposal may run to several screens. Keep their
+     object in the viewport as the operator reads the evidence. */
+  .atlas-stage:not(.compact):has(.mission-page) :is(.world, .atlas-labels) {
+    position: fixed;
+    inset: 0;
+  }
+  .film:not([data-shot="0"]) .film-text {
+    width: 35vw;
+  }
+  .atlas-stage:has(+ .register:empty) {
+    min-height: 100svh;
+  }
+}
+.film-text p,
+.work-copy > p {
+  color: var(--linen);
+  margin: 25px 0 32px;
+  font-size: clamp(18px, 1.55vw, 26px);
+  line-height: 1.4;
+  font-weight: 460;
+  max-width: 23em;
+  text-wrap: pretty;
+}
+.film-text p {
+  font-size: clamp(16px, 1.3vw, 22px);
+  max-width: 19em;
+}
+.atlas-stage :is(.film-text, .work-copy) > .linen {
+  min-height: 54px;
+  font-size: 18px;
+  padding: 12px 25px;
+  gap: 24px;
+}
+.linen svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+.study-tools,
+.film-foot {
+  padding: 20px 0 28px;
+  font-size: 13px;
+  color: #e7ded1;
+}
+.study-tools .utilities {
+  font-size: 14px;
+}
+.film-foot > span {
+  font:
+    500 14px Plex,
+    monospace;
+}
+.film-progress {
+  position: absolute;
+  inset: auto 0 0;
+  background: #ed9758;
+  height: 3px;
+  transform: scaleX(var(--film, 0));
+  transform-origin: left;
+}
+.atlas-labels {
+  pointer-events: none;
+}
+.atlas-anchor {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  transform: translate(-50%, calc(-100% - 28px));
+  pointer-events: auto;
+  width: max-content;
+  text-align: center;
+  line-height: 1.2;
+  max-width: min(180px, 15vw);
+  color: var(--linen);
+  padding: 5px 9px;
+  text-shadow:
+    0 2px 6px #030b12,
+    0 0 4px #030b12;
+  background: radial-gradient(
+    ellipse closest-side,
+    #0b121be3 10%,
+    #0b121bab 68%,
+    transparent 140%
+  );
+  border-radius: 5px;
+}
+.atlas-stage[data-graphics="ready"] .atlas-anchor {
+  left: var(--x, var(--px));
+  top: var(--y, var(--py));
+}
+.atlas-anchor b {
+  font: italic 470 clamp(18px, 1.62vw, 30px)/1 var(--display);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atlas-anchor small {
+  white-space: nowrap;
+  color: var(--linen);
+  font-weight: 600;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.atlas-anchor:hover,
+.atlas-anchor:focus-visible {
+  color: var(--glow);
+  background: #101925;
+}
+.atlas-anchor:before,
+.atlas-anchor:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  background: var(--linen);
+  pointer-events: none;
+}
+.atlas-anchor:before {
+  width: 1px;
+  height: 28px;
+  box-shadow: 0 0 4px #0008;
+}
+.atlas-anchor:after {
+  width: 6px;
+  height: 6px;
+  margin-left: -2.5px;
+  transform: translateY(26px);
+  border-radius: 50%;
+  box-shadow: 0 0 6px #b85624;
+}
+.atlas-anchor:is(
+  [data-slot^="Depot"],
+  [data-slot="Bundle"],
+  [data-slot="Knot"]
+) {
+  transform: translate(-50%, 55px);
+}
+.atlas-anchor:is(
+    [data-slot^="Depot"],
+    [data-slot="Bundle"],
+    [data-slot="Knot"]
+  ):before {
+  top: -55px;
+  height: 55px;
+}
+.atlas-anchor:is(
+    [data-slot^="Depot"],
+    [data-slot="Bundle"],
+    [data-slot="Knot"]
+  ):after {
+  top: -55px;
+  transform: none;
+}
+.atlas-anchor[data-slot="Site0"] {
+  --px: 48%;
+  --py: 32%;
+}
+.atlas-anchor[data-slot="Site1"] {
+  --px: 69%;
+  --py: 34%;
+}
+.atlas-anchor[data-slot="Site2"] {
+  --px: 86%;
+  --py: 45%;
+}
+.atlas-anchor[data-slot="Depot0"] {
+  --px: 47%;
+  --py: 51%;
+}
+.atlas-anchor[data-slot="Depot1"] {
+  --px: 77%;
+  --py: 59%;
+}
+.atlas-anchor[data-slot="Bundle"] {
+  --px: 63%;
+  --py: 48%;
+  color: var(--glow);
+  background: #101925ec;
+}
+.atlas-anchor[data-slot="Knot"] {
+  --px: 73%;
+  --py: 52%;
+  color: var(--glow);
+}
+.world[data-focused="true"]
+  ~ .atlas-labels:has([data-slot="Bundle"])
+  .atlas-anchor:not([data-slot="Bundle"]) {
+  display: none;
+}
+.world[data-focused="true"] ~ .atlas-labels .atlas-anchor[data-slot="Bundle"] {
+  transform: translate(-50%, 80px);
+}
+.sequence {
+  gap: 12px;
+  margin-top: 6px;
+}
+.sequence button:last-child {
+  margin-left: auto;
+}
+.sequence button:is(:first-child, :nth-child(3)) {
+  border: 1px solid #a9a49b;
+  border-radius: 50%;
+}
+.work-copy .match,
+.mission-page {
+  color: var(--ink);
+}
+.work-copy .match {
+  align-items: stretch;
+  justify-content: space-between;
+}
+.work-copy .match .row {
+  justify-content: flex-start;
+}
+.work-copy .match .row.spread {
+  justify-content: space-between;
+}
+.work-copy .match strong,
+.thread .handoff-context h2,
+.quantity b {
+  font: 480 34px/1.16 var(--display);
+  letter-spacing: -0.04em;
+}
+.register {
+  width: min(100% - 48px, 960px);
+  margin: auto;
+  padding: 28px 0 70px;
+}
+.register:empty {
+  padding: 0;
+}
+.register h1,
+.register .box-heading h2 {
+  font-size: clamp(28px, 3vw, 46px);
+}
+.register > .row {
+  margin-bottom: 24px;
+}
+.register-pages .surface {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  margin-top: 36px;
+}
+.register-pages .coverage-row,
+.register-pages .point,
+.register-pages .decision {
+  padding: 20px 0;
+  border-top: var(--rule);
+}
+.register-pages .box-heading {
+  padding: 15px 0;
+  flex-wrap: wrap;
+}
+.register-pages .coverage-row b {
+  font-size: 20px;
+}
+.register .search {
+  width: min(330px, 100%);
+}
+.ledger {
+  border-bottom: var(--rule);
+  padding: 0 0 24px;
+}
+.ledger > div {
+  padding: 0 7%;
+}
+.ledger b {
+  font: 490 34px/1 var(--display);
+}
+dialog {
+  width: min(540px, 96%);
+}
+dialog[data-focus="true"]:not(:has(.recovery)) {
+  margin: auto auto auto var(--edge-space);
+  width: min(42vw, 570px);
+  max-height: 90dvh;
+}
+dialog[data-focus="true"]:not(:has(.recovery))::backdrop {
+  background: linear-gradient(90deg, #070d16bd, #0a121a08);
+}
+body:has(dialog[data-focus="true"]) .world {
+  position: fixed;
+  z-index: 5;
+  background: var(--night);
+}
+body:has(dialog[data-focus="true"]) main {
+  isolation: isolate;
+}
+.launcher .search {
+  position: sticky;
+  top: 68px;
+  background: var(--paper);
+  padding-block: 8px;
+}
+.launcher button {
+  width: 100%;
+  text-align: left;
+  padding: 12px 4px;
+  border-bottom: var(--rule);
+}
+.launcher button:hover {
+  color: var(--brand);
+}
+.stitch-trace,
+.fork {
+  padding: 12px 0;
+  border-block: var(--rule);
+}
+.stitch-trace input {
+  padding: 0;
+  height: 35px;
+  min-height: 35px;
+  border: 0;
+  background: none;
+  accent-color: #ae4424;
+  cursor: grab;
+}
+.stitch-trace > div,
+.fork {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.stitch-trace button,
+.fork button {
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+.stitch-trace button[aria-pressed="true"],
+.fork button[aria-pressed="true"] {
+  background: #f3dfc7;
+  color: #692719;
+}
+.fork button {
+  flex: 1;
+  border-top: 3px solid #a63e25;
+}
+.fork button + button {
+  border-top: 3px dashed #366d7b;
+}
+.fork p {
+  width: 100%;
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .atlas-stage {
+    --edge-space: 3vw;
+  }
+  .atlas-anchor b {
+    font-size: 18px;
+  }
+  .work-copy {
+    width: 33vw;
+  }
+}
+@media (max-width: 849px) {
+  .atlas-stage {
+    --edge-space: 5vw;
+    --object-height: clamp(305px, 94vw, 480px);
+    min-height: 0;
+  }
+  .mast {
+    order: -4;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding-top: 10px;
+  }
+  .mast .utilities {
+    gap: 1px;
+  }
+  .identity-atlas {
+    margin: 0;
+    order: 3;
+    width: 100%;
+    font-size: 13px;
+    padding: 5px 0;
+  }
+  .signal {
+    order: -3;
+    font-size: 12px;
+  }
+  .signal button.attention {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .broadcast {
+    order: -2;
+  }
+  .world,
+  .atlas-labels {
+    position: relative;
+    height: var(--object-height);
+    margin: 0 calc(0px - var(--edge-space));
+    flex: none;
+  }
+  .atlas-labels {
+    margin-top: calc(0px - var(--object-height));
+  }
+  .world::after {
+    background: none;
+  }
+  .compact .world {
+    position: absolute;
+    margin: 0;
+  }
+  .world::before {
+    background: radial-gradient(
+      ellipse 48% 23% at 50% 65%,
+      #04080bad,
+      transparent
+    );
+  }
+  .atlas-anchor {
+    max-width: 31vw;
+    padding: 4px 5px;
+    transform: translate(-50%, calc(-100% - 15px));
+  }
+  .atlas-anchor b {
+    font-size: 17px;
+  }
+  .atlas-anchor small {
+    font-size: 12px;
+  }
+  .atlas-anchor[data-slot="Site0"] {
+    --px: 25%;
+    --py: 35%;
+  }
+  .atlas-anchor[data-slot="Site1"] {
+    --px: 55%;
+    --py: 36%;
+  }
+  .atlas-anchor[data-slot="Site2"] {
+    --px: 81%;
+    --py: 48%;
+  }
+  .atlas-anchor[data-slot="Depot0"] {
+    --px: 26%;
+    --py: 52%;
+  }
+  .atlas-anchor[data-slot="Depot1"] {
+    --px: 70%;
+    --py: 59%;
+  }
+  .atlas-anchor[data-slot="Bundle"] {
+    --px: 50%;
+    --py: 50%;
+  }
+  .atlas-anchor[data-slot="Knot"] {
+    --px: 52%;
+    --py: 25%;
+  }
+  .atlas-anchor:is([data-slot="Knot"], [data-slot="Bundle"]) {
+    transform: translate(-50%, 12px);
+  }
+  .atlas-anchor:before {
+    height: 15px;
+  }
+  .atlas-anchor:after {
+    transform: translateY(13px);
+  }
+  .atlas-anchor:is([data-slot="Knot"], [data-slot="Bundle"]):before,
+  .atlas-anchor:is([data-slot="Knot"], [data-slot="Bundle"]):after {
+    display: none;
+  }
+  .atlas-stage:has(.mission-page) {
+    --object-height: clamp(174px, 30svh, 280px);
+  }
+  .atlas-stage:has(.mission-page)
+    .world[data-focused="true"]
+    ~ .atlas-labels
+    [data-slot="Bundle"] {
+    transform: translate(-50%, 32px);
+  }
+  .atlas-stage:has(.mission-page)
+    .world[data-focused="true"]
+    ~ .atlas-labels
+    [data-slot="Bundle"]:before {
+    top: -28px;
+    height: 28px;
+  }
+  .atlas-stage:has(.mission-page)
+    .world[data-focused="true"]
+    ~ .atlas-labels
+    [data-slot="Bundle"]:after {
+    top: -28px;
+  }
+  .work-copy,
+  .work-copy:has(.mission-page) {
+    width: 100%;
+    max-width: 570px;
+    margin: 0 auto;
+  }
+  .work-copy > h1 {
+    font-size: clamp(40px, 10vw, 62px);
+  }
+  .work-copy > p {
+    font-size: 17px;
+    margin: 15px 0 20px;
+  }
+  .overline {
+    margin-bottom: 12px;
+    font-size: 11px;
+  }
+  .study-tools,
+  .film-foot {
+    font-size: 12px;
+    padding: 14px 0;
+  }
+  .utilities > button span {
+    display: none;
+  }
+  .utilities > button:has(span) {
+    padding: 0;
+  }
+  .utilities .linen {
+    margin-left: 5px;
+    padding: 0 12px;
+  }
+  .mast .wordmark {
+    font-size: 14px;
+    letter-spacing: 0.17em;
+  }
+  .atlas-stage.film {
+    min-height: 100svh;
+  }
+  .film .world {
+    position: absolute;
+    inset: auto 0 0;
+    margin: 0;
+    height: min(64svh, 100vw);
+    min-height: 330px;
+  }
+  .film-text {
+    margin: clamp(18px, 5vh, 80px) 0 auto;
+    width: min(93%, 520px);
+    padding: 0 0 80px;
+  }
+  .film-text h1,
+  .film:not([data-shot="0"]) h1 {
+    font-size: clamp(52px, min(17vw, 9svh), 88px);
+  }
+  .film-text p {
+    font-size: 16px;
+    margin: 16px 0;
+    text-shadow: 0 2px 5px #0b1420;
+  }
+  .atlas-stage :is(.film-text, .work-copy) > .linen {
+    min-height: 48px;
+    font-size: 16px;
+    padding: 9px 18px;
+  }
+  .film-foot {
+    position: relative;
+    text-shadow: 0 1px 5px black;
+  }
+  .film-head button {
+    font-size: 14px;
+  }
+  .register {
+    width: 90%;
+  }
+  .ledger > div {
+    padding: 0 5px;
+    display: block;
+  }
+  .ledger b,
+  .ledger span {
+    display: block;
+  }
+  .ledger span {
+    font-size: 12px;
+  }
+  .ledger svg {
+    display: none;
+  }
+  dialog[data-focus="true"]:not(:has(.recovery)) {
+    margin: auto auto 0;
+    max-height: 80dvh;
+    width: min(570px, 100%);
+    max-width: 100%;
+    border-radius: 14px 14px 0 0;
+  }
+  body:has(dialog[data-focus="true"]) .world {
+    margin: 0;
+    inset: 0 0 auto;
+    height: 42dvh;
+  }
+  body:has(dialog[data-focus="true"]) .atlas-stage {
+    background: var(--night);
+  }
+  body:has(dialog[data-focus="true"]) .atlas-stage > *:not(.world) {
+    visibility: hidden;
+  }
+}
+@media (max-width: 490px) {
+  .mast .utilities button {
+    font-size: 14px;
+  }
+  .mast .utilities .linen {
+    padding: 0 9px;
+  }
+  .mast .utilities .linen svg {
+    display: none;
+  }
+  .ledger {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .ledger > div {
+    flex: 1 1 82px;
+  }
+  .ledger > div + div {
+    border: none;
+  }
+  .study-tools .utilities {
+    gap: 2px;
+  }
+  .study-tools .utilities button {
+    font-size: 13px;
+  }
+  .atlas-stage .mast .wordmark {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+  }
+}
+@media (max-height: 530px) {
+  .film .world {
+    width: 78%;
+    height: 100%;
+    inset: auto 0 0 auto;
+  }
+  .film-text {
+    padding: 15px 0;
+    width: 60%;
+    margin: 0;
+  }
+  .film-text h1,
+  .film:not([data-shot="0"]) h1 {
+    font-size: 43px;
+  }
+  .film-text p {
+    margin: 8px 0;
+    font-size: 14px;
+  }
+  dialog[data-focus="true"]:not(:has(.recovery)) {
+    max-height: 96dvh;
+  }
+}

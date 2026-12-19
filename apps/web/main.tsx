@@ -1,35 +1,33 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useState, type ReactNode } from "react";
+import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import {
   QueryClient,
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
 import {
-  Boxes,
-  ClipboardList,
-  LayoutGrid,
-  History,
-  LogIn,
-  LogOut,
-  MapPin,
-  Menu,
-  Plus,
-  RefreshCw,
-  Search,
-  Truck,
-  X,
-  Map,
-  Eye,
-  ShieldAlert,
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   ChevronRight,
-  SunSnow,
+  Search,
+  X,
 } from "lucide-react";
 import { type Board, type Need, type Lot } from "../../packages/contracts";
 import { actor, board, Failure, login, logout, snapshot } from "./data";
 import { useSync } from "./useSync";
-import { active, matches, tasks, contains, type Task } from "./presentation";
+import {
+  active,
+  matches,
+  tasks,
+  contains,
+  decisions,
+  totals,
+  sortedNeeds,
+  stages,
+  short,
+  type Task,
+} from "./presentation";
 import {
   Activity,
   Empty,
@@ -37,12 +35,13 @@ import {
   MissionCard,
   Panel,
   StableList,
-  time,
+  stamp,
+  blankets,
 } from "./ui";
 import { Thread } from "./thread";
 import { Editor, Workspace, type Edit } from "./workspace";
 import {
-  Dashboard,
+  Register,
   NeedDetail,
   Locations,
   LocationDetail,
@@ -51,6 +50,11 @@ import {
 import { Exceptions, IncidentReview } from "./exceptions";
 import "./styles.css";
 import "./workbench.css";
+import "./experience/atlas.css";
+import { ExperienceShell, Settings } from "./experience/ExperienceShell";
+import { projectBoard, type Focus } from "./experience/projectBoard";
+import { useExperience } from "./experience/useExperience";
+import { Launcher } from "./experience/Launcher";
 
 const client = new QueryClient();
 function blocksBoard(error: unknown): error is Failure {
@@ -198,7 +202,7 @@ function App() {
     />
   );
 }
-type Modal = "nav" | "logout" | "record" | "match" | Edit;
+type Modal = "launcher" | "logout" | "settings" | "matches" | "match" | Edit;
 function address() {
   return location.hash.replace(/^#\/?/, "") || "board";
 }
@@ -225,9 +229,16 @@ function Drive({
     [editing, edit] = useState<Need | Lot>(),
     [picked, pick] = useState<Task>();
   const [term, search] = useState(""),
-    [searchOpen, showSearch] = useState(false);
+    [selection, select] = useState(""),
+    [inspection, inspect] = useState<Pick<Focus, "branch" | "inspect">>({}),
+    [highlight, light] = useState<Focus["highlight"]>();
+  useEffect(() => {
+    inspect({});
+    light(undefined);
+  }, [path, modal]);
   const [kind, id] = path.split("/");
   const detail = [
+    "lot",
     "need",
     "mission",
     "location",
@@ -239,7 +250,7 @@ function Drive({
     search("");
   }
   function go(to: string) {
-    const layer = /^(mission|need|incident|location)\/|^activity$/.test(to);
+    const layer = /^(mission|need|lot|incident|location)\/|^activity$/.test(to);
     if (address() !== to)
       history.pushState(
         { screen: layer ? screen : to, nested: layer },
@@ -284,7 +295,9 @@ function Drive({
     online,
     auth,
     revision,
-    onSaved() {
+    onSaved(op, result, next) {
+      if (op.command === "receipts" && result.command === "receipts" && next)
+        experience.observe(next, result.id);
       if (modal) {
         open(undefined);
         return;
@@ -297,6 +310,17 @@ function Drive({
     },
   });
   const { execute, disabled, notice, queued, uncertain } = sync;
+  // Reveal a newly saved or unresolved action once, without stealing keyboard
+  // focus or pulling a reader back to the top on each background refresh.
+  const recoverKey = sync.busy ? "" : (uncertain?.key ?? queued?.key);
+  useEffect(() => {
+    if (!recoverKey) return;
+    document
+      .querySelector(
+        "dialog[open]:last-of-type .notices .notice, .broadcast .notices .notice",
+      )
+      ?.scrollIntoView({ block: "nearest" });
+  }, [recoverKey]);
   const [draftId, trackDraft] = useState<string>();
   useEffect(() => {
     if (screen !== "board") trackDraft(undefined);
@@ -318,71 +342,24 @@ function Drive({
     pick(t);
     open("match");
   };
-  const navEntries = [
-    [
-      "board",
-      vol ? "My pickups" : receiving ? "Receiving" : "Overview",
-      LayoutGrid,
-      true,
-    ],
-    ["handoffs", "Live handoffs", Truck, true],
-    ["inventory", "Inventory", Boxes, coord || preview],
-    ["needs", "Needs", ClipboardList, !vol],
-    ["exceptions", "Exceptions", ShieldAlert, coord],
-    ["activity", "Activity", History, true],
-    ["map", "Schematic", Map, coord || preview],
-  ] as const;
-  const nav = (
-    <>
-      <nav aria-label="Main">
-        {navEntries
-          .filter((x) => x[3])
-          .map(([key, title, Icon]) => (
-            <button
-              key={key}
-              aria-current={key === screen ? "page" : undefined}
-              onClick={() => go(key)}
-            >
-              <Icon />
-              {title}
-              {key === "handoffs" && <span>{live.length}</span>}
-              {key === "exceptions" && !!openCount && <span>{openCount}</span>}
-            </button>
-          ))}
-      </nav>
-      <div className="identity">
-        <span className="avatar">{preview ? <Eye /> : name.slice(0, 1)}</span>
-        <div>
-          <strong>{preview ? "Preview" : name}</strong>
-          <small>{preview ? "Read only" : role}</small>
-        </div>
-        <button
-          className="icon"
-          aria-label={preview ? "Sign in to the drive" : "Sign out"}
-          onClick={() => (preview ? login() : open("logout"))}
-        >
-          {preview ? <LogIn /> : <LogOut />}
-        </button>
-      </div>
-    </>
-  );
-  const recordActions = (
-    <>
-      {coord && (
-        <button className="secondary" onClick={() => editor("stock")}>
-          <Plus />
-          Record stock
-        </button>
-      )}
-      {(coord || receiving) && (
-        <button className="primary" onClick={() => editor("need")}>
-          <Plus />
-          Record need
-        </button>
-      )}
-    </>
-  );
-  const showFilter = screen !== "map" && !(screen === "board" && mine);
+  const recovering = !!(queued || uncertain || sync.busy || sync.recovering);
+  const blocked = !!(detail || modal);
+  const experience = useExperience(b, online, path, blocked, recovering);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (blocked) return;
+      if (experience.intro) {
+        if (e.key === "Escape") experience.enter();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        open("launcher");
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [blocked, experience.intro]);
   const filter = (
     <div className="search">
       <Search />
@@ -403,6 +380,7 @@ function Drive({
   const thread = (t: Task, inline = false) => (
     <Thread
       key={t.id}
+      inspect={inspect}
       trackDraft={inline ? trackDraft : undefined}
       b={b}
       t={t}
@@ -415,7 +393,180 @@ function Drive({
   );
   const props = { b, all, term, clear, go };
   const actual = all.filter((t) => t.m && matches(term, t));
-  const eligible = all.filter((t) => !t.m && matches(term, t));
+  const eligible = all.filter((t) => !t.m);
+  const index = Math.max(
+    0,
+    eligible.findIndex((t) => t.id === selection),
+  );
+  const suggestion = eligible[index];
+  const next = decisions(b, all)[0];
+  const last = all.find((t) => t.m?.id === experience.finish.id);
+  const arrival =
+    live.find((t) => t.m?.state === "DELIVERY_REPORTED") ?? live[0];
+  const summary = totals(b);
+  const first = sortedNeeds(b).find((n) =>
+    eligible.some((t) => t.n.id === n.id),
+  );
+  const selectedLot =
+    kind === "lot" ? b.lots.find((l) => l.id === id) : undefined;
+  const place =
+    kind === "need"
+      ? b.needs.find((n) => n.id === id)?.receivingSiteId
+      : kind === "location"
+        ? id
+        : selectedLot?.collectionPointId;
+  const incident =
+    kind === "incident" ? b.incidents?.find((i) => i.id === id) : undefined;
+  const chosen =
+    modal === "match"
+      ? picked
+      : kind === "mission" || incident
+        ? all.find((t) => t.id === (incident?.missionId ?? id))
+        : selectedLot
+          ? eligible.find((t) => t.l.id === selectedLot.id)
+          : place
+            ? all.find(
+                (t) =>
+                  (t.from.id === place || t.to.id === place) &&
+                  (!t.m || active(t.m)),
+              )
+            : vol
+              ? mine || suggestion || ownLast
+              : receiving
+                ? (arrival ?? last)
+                : (all.find((t) => t.id === next?.id) ?? live[0] ?? last);
+  const projection = projectBoard(b, {
+    ...inspection,
+    highlight,
+    task: chosen,
+    place: place ?? (receiving && !chosen ? b.session.siteIds[0] : undefined),
+    knot: incident?.id,
+    zoom: !!(vol || receiving || kind === "mission" || modal === "match"),
+    finalStitch: experience.finish.count,
+    pending: !!sync.busy,
+    queued:
+      !!queued &&
+      queued.path === "missions/" + chosen?.id + "/delivery-reports",
+    uncertain: !!uncertain,
+  });
+  projection.scene.receiptTarget =
+    !!chosen?.m && chosen.id === experience.finish.id;
+  const follow = (to: string) => {
+    if (to === "match") {
+      if (chosen) choose(chosen);
+    } else go(to);
+  };
+  const move = (n: number) =>
+    select(eligible[(index + n + eligible.length) % eligible.length].id);
+  function focusCopy() {
+    if (vol && !mine)
+      return (
+        <>
+          <div className="overline">Available pickups</div>
+          <h1>{suggestion ? "Choose a bundle" : "No open pickups"}</h1>
+          {suggestion ? (
+            <>
+              <p>Matches share stock. Only a claim reserves blankets.</p>
+              <Match t={suggestion} choose={choose} />
+              <div className="row sequence">
+                <button aria-label="Previous match" onClick={() => move(-1)}>
+                  <ArrowLeft />
+                </button>
+                <span>
+                  {index + 1} / {eligible.length}
+                </span>
+                <button aria-label="Next match" onClick={() => move(1)}>
+                  <ArrowRight />
+                </button>
+                <button onClick={() => open("matches")}>All matches</button>
+              </div>
+            </>
+          ) : (
+            <p>Check back when the drive has matching stock.</p>
+          )}
+        </>
+      );
+    if (mine)
+      return (
+        <section className="mission-page">
+          <h1>My mission</h1>
+          {thread(mine, true)}
+        </section>
+      );
+    if (receiving) {
+      const t = arrival ?? last;
+      return (
+        <>
+          <div className="overline">
+            Receiving desk ·{" "}
+            {b.session.siteIds.map((id) => showName(b, id)).join(" · ")}
+          </div>
+          <h1>{t ? blankets(t.q) : "Ready to receive"}</h1>
+          {t && t.m ? (
+            <>
+              <p>
+                {stages[t.m.state]} · {t.to.name}
+                <br />
+                {t.m.receiptConfirmedAt
+                  ? stamp(t.m.receiptConfirmedAt) + " IST · #" + short(t.id)
+                  : "Volunteer · " + t.m.volunteerName}
+              </p>
+              <button className="linen" onClick={() => go("mission/" + t.id)}>
+                {t === last ? "View receipt" : "Review arrival"}
+                <ArrowRight />
+              </button>
+            </>
+          ) : (
+            <>
+              <p>No incoming handoffs. Check requests and receiving windows.</p>
+              <button className="linen" onClick={() => go("needs")}>
+                Review needs <ArrowRight />
+              </button>
+            </>
+          )}
+        </>
+      );
+    }
+    return (
+      <>
+        <div className="overline">
+          {preview ? "Read only · Fictional drive" : "Winter campaign · Delhi"}
+        </div>
+        <h1>Delhi winter drive</h1>
+        {next ? (
+          <>
+            <p>
+              {next.title}
+              <br />
+              {next.description}
+            </p>
+            <button className="linen" onClick={() => go(next.route)}>
+              {next.action}
+              <ArrowRight />
+            </button>
+          </>
+        ) : (
+          <>
+            <p>
+              {summary.requested} blankets requested.
+              <br />
+              {summary.ready} ready for collection.
+            </p>
+            <button
+              className="linen"
+              onClick={() => go(first ? "need/" + first.id : "needs")}
+            >
+              {first
+                ? "Review " + showName(b, first.receivingSiteId)
+                : "Review needs"}
+              <ArrowRight />
+            </button>
+          </>
+        )}
+      </>
+    );
+  }
+
   const handoffs = (list: Task[]) =>
     list.length ? (
       <StableList
@@ -466,45 +617,20 @@ function Drive({
     if (screen !== "board")
       return (
         <Empty>
-          This view is unavailable to this account. Choose an item in the menu.
+          This view is unavailable to this account. Use Find or act to return to
+          the drive.
         </Empty>
       );
     if (vol)
-      return mine ? (
-        <section className="mission-page">
-          <h1>My mission</h1>
-          {thread(mine, true)}
-        </section>
-      ) : (
+      return ownLast && !mine ? (
         <section className="stack">
-          <h1>Available pickups</h1>
-          {ownLast && <MissionCard t={ownLast} go={go} />}
-          <p>
-            Choose one pickup. The same blankets can appear in several matches
-            until claimed.
-          </p>
-          {eligible.length ? (
-            <StableList
-              className="match-list"
-              items={eligible}
-              render={(t) => <Match key={t.id} choose={choose} t={t} />}
-            />
-          ) : (
-            <Empty reset={term ? clear : undefined}>
-              {term
-                ? "No pickups match this search."
-                : "No open pickups right now. Check back when the drive has matching stock."}
-            </Empty>
-          )}
+          <h2>Last handoff</h2>
+          <MissionCard t={ownLast} go={go} />
         </section>
-      );
+      ) : null;
     if (receiving)
       return (
         <section className="stack">
-          <div className="eyebrow">
-            <MapPin /> Receiving desk
-          </div>
-          <h1>{b.session.siteIds.map((id) => showName(b, id)).join(" · ")}</h1>
           <h2>Incoming handoffs</h2>
           {handoffs(
             actual
@@ -537,9 +663,10 @@ function Drive({
             ))}
         </section>
       );
-    return <Dashboard {...props} />;
+    return <Register {...props} />;
   }
   const titles: Record<string, string> = {
+    lot: "Inspected stock",
     need: "Receiving need",
     mission: "Delivery thread",
     location: "Location",
@@ -563,8 +690,38 @@ function Drive({
         );
     }
     if (kind === "activity") return <Activity b={b} />;
+    if (selectedLot && (coord || preview))
+      return (
+        <section className="stack">
+          <h2>{blankets(selectedLot.availableQty)} available</h2>
+          <p>
+            Lot #{short(selectedLot.id)} ·{" "}
+            {showName(b, selectedLot.collectionPointId)} ·{" "}
+            {selectedLot.reservedQty} reserved · {selectedLot.inTransitQty} in
+            transit · {selectedLot.deliveredQty} received
+          </p>
+          {coord && selectedLot.availableQty > 0 && (
+            <button
+              className="secondary"
+              onClick={() => editor("adjust", selectedLot)}
+            >
+              Correct available stock
+            </button>
+          )}
+          <h3>Possible matches</h3>
+          {eligible.some((t) => t.l.id === id) ? (
+            eligible
+              .filter((t) => t.l.id === id)
+              .map((t) => <Match key={t.id} t={t} choose={choose} />)
+          ) : (
+            <p>No matching requests right now.</p>
+          )}
+        </section>
+      );
     if (kind === "location" && (coord || preview))
-      return <LocationDetail {...props} id={id} />;
+      return (
+        <LocationDetail {...props} id={id} record={() => editor("stock")} />
+      );
     const n = b.needs.find((x) => x.id === id);
     if (kind === "need" && n && !vol)
       return (
@@ -587,110 +744,66 @@ function Drive({
     );
   }
   const modalTitle =
-    modal === "nav"
-      ? "WarmRelay"
-      : modal === "match"
-        ? "Review match"
-        : modal === "record"
-          ? "Record items"
-          : modal === "logout"
-            ? "Sign out"
-            : modal === "adjust"
-              ? "Correct available stock"
-              : editing
-                ? "Amend need"
-                : "Record " + modal;
+    modal === "launcher"
+      ? "Find or act"
+      : modal === "matches"
+        ? "All matches"
+        : modal === "settings"
+          ? "Experience settings"
+          : modal === "match"
+            ? "Review match"
+            : modal === "logout"
+              ? "Sign out"
+              : modal === "adjust"
+                ? "Correct available stock"
+                : editing
+                  ? "Amend need"
+                  : "Record " + modal;
   return (
-    <div className="shell">
-      <aside>
-        {brand}
-        <div className="workspace-name">
-          <SunSnow />
-          <div>
-            Winter drive<small>Delhi · Fictional data</small>
-          </div>
-        </div>
-        {nav}
-      </aside>
+    <div className="atlas">
       <main>
-        <header className="top">
-          <div className="mobile row">
-            <button
-              className="icon"
-              aria-label="Menu"
-              onClick={() => open("nav")}
-            >
-              <Menu />
-            </button>
-            {brand}
-          </div>
-          <div className="desktop title">
-            <b>Delhi winter drive</b>
-            <small>
-              {preview ? "Sample drive — read-only" : "Fictional sample drive"}
-            </small>
-          </div>
-          {showFilter && <div className="desktop search-bar">{filter}</div>}
-          <div className="fresh">
-            <span className={"live " + (!online ? "unavailable" : "")}>
-              <i />
-              {online ? "Synced" : auth ? "Sign in" : "Last sync"} {time(b.now)}{" "}
-              IST
-            </span>
-            <button
-              className="icon"
-              aria-label="Refresh drive"
-              onClick={() => void refresh()}
-            >
-              <RefreshCw />
-            </button>
-          </div>
-          <div className="desktop row">{recordActions}</div>
-          <div className="mobile row">
-            {showFilter && (
-              <button
-                className="icon"
-                aria-label="Search"
-                onClick={() => showSearch(!searchOpen)}
-              >
-                <Search />
+        <ExperienceShell
+          e={experience}
+          b={b}
+          online={online}
+          refresh={() => void refresh()}
+          blocked={blocked}
+          compact={screen !== "board" && !detail}
+          home={() => go("board")}
+          choose={follow}
+          projection={projection}
+          highlight={light}
+          settings={() => open("settings")}
+          launcher={() => open("launcher")}
+          logout={() => open("logout")}
+          notice={!blocked && notice}
+          attention={
+            coord &&
+            (openCount ? (
+              <button className="attention" onClick={() => go("exceptions")}>
+                {openCount} open incident{openCount === 1 ? "" : "s"}
+                <ArrowUpRight />
               </button>
-            )}
-            {coord ? (
-              <button className="primary" onClick={() => open("record")}>
-                <Plus />
-                Record
+            ) : next ? (
+              <button className="attention" onClick={() => go(next.route)}>
+                {next.rank === 1 ? "Review destination" : next.title}
+                <ArrowUpRight />
               </button>
-            ) : (
-              receiving && (
-                <button className="primary" onClick={() => editor("need")}>
-                  Record need
-                </button>
-              )
-            )}
-          </div>
-          {preview && (
-            <button className="text" onClick={login}>
-              Sign in
-            </button>
+            ) : null)
+          }
+        >
+          {focusCopy()}
+        </ExperienceShell>
+        <div className="register" hidden={experience.intro}>
+          {screen !== "board" && screen !== "map" && (
+            <div className="row spread wrap">
+              <button className="text" onClick={() => go("board")}>
+                <ArrowLeft />
+                Back to drive
+              </button>
+              {filter}
+            </div>
           )}
-        </header>
-        <div className="mobile phone-info">
-          <span>
-            {preview
-              ? "Fictional drive · Read only"
-              : "Delhi · Fictional sample"}
-          </span>
-          <span className={"live " + (!online ? "unavailable" : "")}>
-            <i />
-            {online ? "Synced" : "Last sync"} {time(b.now)} IST
-          </span>
-        </div>
-        {searchOpen && showFilter && (
-          <div className="mobile phone-filter">{filter}</div>
-        )}
-        <div className="content">
-          {!detail && !modal && notice}
           {workspace()}
         </div>
       </main>
@@ -703,10 +816,27 @@ function Drive({
       {modal && (
         <Panel key={modal} title={modalTitle} close={close}>
           {notice}
-          {modal === "nav" ? (
-            nav
-          ) : modal === "record" ? (
-            <div className="stack">{recordActions}</div>
+          {modal === "launcher" ? (
+            <Launcher b={b} all={all} go={go} editor={editor} choose={choose} />
+          ) : modal === "settings" ? (
+            <Settings
+              e={experience}
+              enabled={
+                online &&
+                !recovering &&
+                !b.session.activeMissionId &&
+                path === "board"
+              }
+              replay={() => {
+                open(undefined);
+                experience.replay();
+              }}
+            />
+          ) : modal === "matches" ? (
+            <StableList
+              items={eligible}
+              render={(t) => <Match key={t.id} t={t} choose={choose} />}
+            />
           ) : modal === "logout" ? (
             <div className="stack">
               <p>
@@ -738,7 +868,9 @@ function Drive({
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={client}>
-    <App />
-  </QueryClientProvider>,
+  <StrictMode>
+    <QueryClientProvider client={client}>
+      <App />
+    </QueryClientProvider>
+  </StrictMode>,
 );
