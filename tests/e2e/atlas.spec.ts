@@ -18,14 +18,33 @@ test("Every cinematic phase can be skipped. Returning, replay, pause, keyboard a
     await enter(button(panel(p), "Replay intro"));
     await expect(skip).toBeVisible();
   };
+  // Hold only the first model download until the keyboard reaches Pause.
+  // The software GPU can otherwise reach shot B while Playwright tabs.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await p.route(
+    "**/*.glb",
+    async (route) => {
+      await gate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await p.goto("/");
   await expect(skip).toBeVisible();
   await expect(button(p, "Sound off")).toHaveAttribute("aria-pressed", "false");
+  try {
+    await enter(button(p, "Pause motion"));
+    await expect(button(p, "Resume motion")).toBeVisible();
+  } finally {
+    release();
+  }
   await expect(stage).toHaveAttribute("data-graphics", "ready", {
     timeout: 18000,
   });
   const canvas = await p.locator(".art canvas").elementHandle();
-  await enter(button(p, "Pause motion"));
   const initial = await stage.evaluate((el) => el.getAttribute("style"));
   await p.waitForTimeout(520);
   expect(await stage.evaluate((el) => el.getAttribute("style"))).toBe(initial);
