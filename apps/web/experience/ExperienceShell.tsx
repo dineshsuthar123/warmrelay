@@ -314,7 +314,11 @@ export function ExperienceShell({
           <Intro e={e} />
         </div>
       )}
-      <header inert={e.intro} className="mast">
+      <header
+        inert={e.intro}
+        aria-hidden={e.intro || undefined}
+        className="mast"
+      >
         <button
           className="wordmark"
           aria-label="WarmRelay drive overview"
@@ -346,7 +350,11 @@ export function ExperienceShell({
           </button>
         </div>
       </header>
-      <div inert={e.intro} className="signal">
+      <div
+        inert={e.intro}
+        aria-hidden={e.intro || undefined}
+        className="signal"
+      >
         <span>
           {online ? "Synced" : "Last sync"} {time(b.now)} IST
         </span>
@@ -355,10 +363,19 @@ export function ExperienceShell({
         </button>
         {attention}
       </div>
-      <div inert={e.intro} className="broadcast">
+      <div
+        inert={e.intro}
+        aria-hidden={e.intro || undefined}
+        className="broadcast"
+      >
         {notice}
       </div>
-      <div inert={e.intro} className="atlas-labels" hidden={compact}>
+      <div
+        inert={e.intro}
+        aria-hidden={e.intro || undefined}
+        className="atlas-labels"
+        hidden={compact}
+      >
         {anchors.map((a) => (
           <button
             key={a.slot}
@@ -382,10 +399,20 @@ export function ExperienceShell({
           </button>
         ))}
       </div>
-      <div inert={e.intro} className="work-copy" hidden={compact}>
+      <div
+        inert={e.intro}
+        aria-hidden={e.intro || undefined}
+        className="work-copy"
+        hidden={compact}
+      >
         {children}
       </div>
-      <div inert={e.intro} className="study-tools" hidden={compact}>
+      <div
+        inert={e.intro}
+        aria-hidden={e.intro || undefined}
+        className="study-tools"
+        hidden={compact}
+      >
         <span>
           {grouped
             ? "Selected places · Search for all"

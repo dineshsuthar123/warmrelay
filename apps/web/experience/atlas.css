@@ -403,7 +403,10 @@ html:has(.atlas-stage.film) {
   border-radius: 5px;
 }
 .atlas-stage[data-graphics="ready"] .atlas-anchor {
-  left: var(--x, var(--px));
+  /* The camera can move a projected centre to either edge when a site
+     opens. Keep the entire button and focus outline inside the stage. */
+  --safe: calc(min(90px, 7.5vw) + 4px);
+  left: clamp(var(--safe), var(--x, var(--px)), calc(100% - var(--safe)));
   top: var(--y, var(--py));
 }
 .atlas-anchor b {
@@ -732,6 +735,9 @@ body:has(dialog[data-focus="true"]) main {
       #04080bad,
       transparent
     );
+  }
+  .atlas-stage[data-graphics="ready"] .atlas-anchor {
+    --safe: calc(15.5vw + 4px);
   }
   .atlas-anchor {
     max-width: 31vw;

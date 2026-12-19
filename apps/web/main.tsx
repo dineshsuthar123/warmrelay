@@ -784,7 +784,11 @@ function Drive({
         >
           {focusCopy()}
         </ExperienceShell>
-        <div className="register" inert={experience.intro}>
+        <div
+          className="register"
+          inert={experience.intro}
+          aria-hidden={experience.intro || undefined}
+        >
           {((vol && ownLast && !mine) || receiving || screen !== "board") && (
             <div aria-hidden="true" className="fold-edge branch-edge" />
           )}
