@@ -17,6 +17,9 @@ try {
     ["#1d4ed8", "#f6f3ec"],
     ["#254f70", "#e5eef5"],
     ["#504476", "#ebeafb"],
+    ["#fffefa", "#193b32"],
+    ["#ffcd94", "#193b32"],
+    ["#e1ede3", "#193b32"],
   ];
   function light(color: string) {
     const c = [1, 3, 5]

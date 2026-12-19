@@ -128,6 +128,21 @@ export const stale = ({ m, n }: Task) =>
   !!m &&
   active(m) &&
   m.acknowledgedRequirementsRevision !== n.requirementsRevision;
+export function proposalStatus(b: Board, t: Task) {
+  const proposal = t.m?.proposal;
+  if (!proposal) return;
+  const target = b.needs.find((n) => n.id === proposal.needId);
+  const problem =
+    proposal.expiresAt <= b.now
+      ? "Proposal expired"
+      : !target
+        ? "Proposed site unavailable"
+        : proposal.originalNeedId !== t.n.id ||
+            proposal.requirementsRevision !== target.requirementsRevision
+          ? "The request changed after this proposal"
+          : alternate(b, t.l, target, t.n, t.q);
+  return { target, problem };
+}
 export const contains = (term: string, ...values: (string | undefined)[]) =>
   values.join(" ").toLowerCase().includes(term.trim().toLowerCase());
 export const matches = (term: string, t: Task) =>
@@ -165,12 +180,9 @@ export function decisions(b: Board, all: Task[]) {
     const route = "mission/" + m.id;
     const reasons: string[] = [];
     if (active(m) && changed) reasons.push(blocked || "Request changed");
-    if (active(m) && m.proposal)
-      reasons.push(
-        m.proposal.expiresAt <= b.now
-          ? "Proposal expired"
-          : "Proposal outstanding",
-      );
+    const proposal = proposalStatus(b, t);
+    if (active(m) && proposal)
+      reasons.push(proposal.problem || "Proposal outstanding");
     if (m.state === "DELIVERY_REPORTED") reasons.push("Receipt pending");
     const add = (
       rank: number,
@@ -204,14 +216,7 @@ export function decisions(b: Board, all: Task[]) {
         incidents.length ? "incident/" + incidents[0].id : route,
       );
     } else if (m.state === "IN_TRANSIT" && (changed || m.proposal)) {
-      const alt = b.needs.find((x) => x.id === m.proposal?.needId);
-      const waiting = !!(
-        m.proposal &&
-        m.proposal.expiresAt > b.now &&
-        alt &&
-        alt.requirementsRevision === m.proposal.requirementsRevision &&
-        !alternate(b, t.l, alt, n, q)
-      );
+      const waiting = proposal && !proposal.problem;
       add(
         1,
         waiting

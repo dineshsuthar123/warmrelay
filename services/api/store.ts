@@ -27,6 +27,7 @@ export type Member = Session & {
 export type Assignment = Mission & {
   volunteerSubject: string;
   previousNeedIds?: string[];
+  pickupVersion?: number;
   confirmationEventId?: string;
   proposal?: Mission["proposal"] & { proposedBy: string; quantity: number };
 };
@@ -55,6 +56,7 @@ export type IncidentRow = Pick<
   from: Mission["state"];
 };
 export type AuditRow = Activity & {
+  locationId?: string;
   needId?: string;
   siteId?: string;
   actorSubject?: string;
@@ -279,6 +281,7 @@ export class Transaction {
           "currentNeedId",
           "volunteerSubject",
           "reservationExpiresAt",
+          "pickupVersion",
           "quantity",
           "lotId",
           "receiptConfirmedAt",

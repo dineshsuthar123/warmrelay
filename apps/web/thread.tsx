@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Clock3,
@@ -8,6 +8,7 @@ import {
   PackageCheck,
   TriangleAlert,
   Route,
+  CloudUpload,
 } from "lucide-react";
 import type { Board, Need } from "../../packages/contracts";
 import {
@@ -23,6 +24,7 @@ import {
   active,
   alternate,
   eligibility,
+  proposalStatus,
   short,
   site,
   stages,
@@ -91,14 +93,13 @@ export function Thread({
     note("");
     count("");
   };
-  const proposed = b.needs.find((x) => x.id === m?.proposal?.needId);
-  const valid = !!(
-    m?.proposal &&
-    proposed &&
-    m.proposal.expiresAt > b.now &&
-    proposed.requirementsRevision === m.proposal.requirementsRevision &&
-    !alternate(b, l, proposed, n, q)
-  );
+  const proposal = proposalStatus(b, t);
+  const proposed = proposal?.target;
+  const valid = !!proposal && !proposal.problem;
+  const actionTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (step) actionTitle.current?.focus();
+  }, [step, draft?.review]);
   const blocked = eligibility(b.now, n, to);
   const options = b.needs.filter(
     (x) => x.receivingSiteId !== n.receivingSiteId,
@@ -128,6 +129,9 @@ export function Thread({
   const evidence = (b.incidents ?? []).filter((i) => i.missionId === m?.id);
   const cannotAccept = !!blocked || n.openBalance < 0;
   const invalidTarget = !target || !!alternate(b, l, target, n, q);
+  const self = !!m && b.session.activeMissionId === m.id;
+  const recovery = coord && step === "propose";
+  const localReport = moving && queued;
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!step || !legal || changed || disabled || !draft) return;
@@ -168,177 +172,211 @@ export function Thread({
     if (ok) begin();
   }
   return (
-    <div className="thread stack">
-      <div className="row spread wrap">
-        <h2>{blankets(q)}</h2>
-        {m ? <Status m={m} /> : <span className="badge">Possible match</span>}
-      </div>
-      {m ? (
+    <div className={"thread stack" + (recovery ? " recovery" : "")}>
+      <div className="handoff-context stack">
+        {recovery && <h3 className="eyebrow">Current handoff</h3>}
         <div className="row spread wrap">
-          <small>Mission #{short(m.id)}</small>
-          <b>
-            {moving ? "Held by " : reserved ? "Reserved by " : "Volunteer · "}
-            {m.volunteerName}
-          </b>
+          <h2>{blankets(q)}</h2>
+          {localReport ? (
+            <span className="status amber">
+              <CloudUpload />
+              Sync pending
+            </span>
+          ) : m ? (
+            <Status m={m} />
+          ) : (
+            <span className="badge">Possible match</span>
+          )}
         </div>
-      ) : (
-        <p>
-          {l.availableQty} inspected and available · {n.openBalance} unassigned
-          <br />
-          Request confirmed {age(b.now, n.confirmedAt)}.{" "}
-          {n.urgency === "HIGH" ? "High priority." : ""}
-        </p>
-      )}
-      {m?.attentionReason && (
-        <div className="notice warn">
-          <TriangleAlert />
-          {active(m) || coord ? m.attentionReason : "Evidence needs review"} ·
-          Recorded for review
-        </div>
-      )}
-      {m && active(m) && (stale(t) || blocked) && (
-        <div className="notice warn stack">
-          <b>Request changed at {to.name}</b>
-          {m.reviewedTargetQty !== undefined &&
-            m.reviewedTargetQty !== n.targetQty && (
+        {m ? (
+          <div className="row spread wrap">
+            <small>Mission #{short(m.id)}</small>
+            <b>
+              {moving && !localReport
+                ? "Held by "
+                : reserved
+                  ? "Reserved by "
+                  : "Volunteer · "}
+              {m.volunteerName}
+            </b>
+          </div>
+        ) : (
+          <p>
+            {l.availableQty} inspected and available · {n.openBalance}{" "}
+            unassigned
+            <br />
+            Request confirmed {age(b.now, n.confirmedAt)}.{" "}
+            {n.urgency === "HIGH" ? "High priority." : ""}
+          </p>
+        )}
+        {m?.attentionReason && (
+          <div className="notice warn">
+            <TriangleAlert />
+            {active(m) || coord ? m.attentionReason : "Evidence needs review"} ·
+            Recorded for review
+          </div>
+        )}
+        {m && active(m) && (stale(t) || blocked) && (
+          <div className="notice warn stack">
+            <b>Request changed at {to.name}</b>
+            {m.reviewedTargetQty !== undefined &&
+              m.reviewedTargetQty !== n.targetQty && (
+                <p>
+                  Requested blankets · {m.reviewedTargetQty} → {n.targetQty}
+                </p>
+              )}
+            {m.reviewedEnd && m.reviewedEnd !== n.end && (
               <p>
-                Requested blankets · {m.reviewedTargetQty} → {n.targetQty}
+                Closes {stamp(m.reviewedEnd)} → {stamp(n.end)}
               </p>
             )}
-          {m.reviewedEnd && m.reviewedEnd !== n.end && (
             <p>
-              Closes {stamp(m.reviewedEnd)} → {stamp(n.end)}
+              {blocked ||
+                (reserved
+                  ? "Review the current request and instructions."
+                  : "")}{" "}
+              {reserved
+                ? cannotAccept
+                  ? "Pause pickup. Release the reservation or contact the coordinator."
+                  : "Review before collecting."
+                : localReport
+                  ? "Check the saved report with the coordinator before changing plans."
+                  : moving
+                    ? m.volunteerName +
+                      " still holds " +
+                      blankets(q) +
+                      (recovery ? "." : ". Review the destination.")
+                    : "Check the count before confirming receipt."}
             </p>
-          )}
-          <p>
-            {blocked || "Review the current request and instructions."}{" "}
-            {reserved
-              ? cannotAccept
-                ? "Pause pickup. Release the reservation or contact the coordinator."
-                : "Review before collecting."
-              : moving
-                ? m.volunteerName +
-                  " still holds " +
-                  blankets(q) +
-                  ". Review the destination."
-                : "Check the count before confirming receipt."}
-          </p>
-        </div>
-      )}
-      <ol className="timeline">
-        <li>
-          <i>
-            <Warehouse />
-          </i>
-          <small>
-            {m?.pickupConfirmedAt
-              ? "Collected · " + stamp(m.pickupConfirmedAt)
-              : "Collect from"}
-          </small>
-          <strong>{from.name}</strong>
-          {!m?.pickupConfirmedAt ? (
-            <>
-              <p>{from.instructions}</p>
-              <small>Available until {stamp(l.end)} IST</small>
-            </>
-          ) : (
-            <details>
-              <summary>Collection instructions</summary>
-              <p>{from.instructions || "No additional instructions."}</p>
-            </details>
-          )}
-          {reserved && m && (
-            <b className="deadline">
-              {expired
-                ? "Deadline passed. Wait for release."
-                : "Collect by " +
-                  stamp(m.reservationExpiresAt) +
-                  " IST · " +
-                  remaining(b.now, m.reservationExpiresAt) +
-                  " min left"}
-            </b>
-          )}
-        </li>
-        <li>
-          <i>
-            <MapPin />
-          </i>
-          <small>{m ? "Accepted destination" : "Deliver to"}</small>
-          <Receiving b={b} n={n} />
-        </li>
-        {m?.deliveryReportedAt && (
-          <li className="report">
-            <i>
-              <Flag />
-            </i>
-            <strong>
-              Report received{reported ? " · awaiting receipt" : ""}
-            </strong>
-            <small>
-              Recorded by server · {stamp(m.deliveryReportedAt)} IST
-            </small>
-          </li>
+          </div>
         )}
-        {m?.confirmedBy && (
-          <li className="confirmation">
+        <ol className="timeline">
+          <li>
             <i>
-              <PackageCheck />
+              <Warehouse />
             </i>
-            <strong>
-              {m.state === "RETURNED" ? "Return" : "Receipt"} confirmed by{" "}
-              {m.confirmedBy}
-            </strong>
             <small>
-              {stamp(
-                m.receiptConfirmedAt || m.returnConfirmedAt || m.updatedAt,
-              )}{" "}
-              IST
+              {m?.pickupConfirmedAt
+                ? "Collected · " + stamp(m.pickupConfirmedAt)
+                : "Collect from"}
             </small>
+            <strong>{from.name}</strong>
+            {!m?.pickupConfirmedAt ? (
+              <>
+                <p>{from.instructions}</p>
+                <small>Available until {stamp(l.end)} IST</small>
+              </>
+            ) : (
+              <details>
+                <summary>Collection instructions</summary>
+                <p>{from.instructions || "No additional instructions."}</p>
+              </details>
+            )}
+            {reserved && m && (
+              <b className="deadline">
+                {expired
+                  ? "Deadline passed. Wait for release."
+                  : "Collect by " +
+                    stamp(m.reservationExpiresAt) +
+                    " IST · " +
+                    remaining(b.now, m.reservationExpiresAt) +
+                    " min left"}
+              </b>
+            )}
           </li>
-        )}
-      </ol>
-      {m?.proposal && moving && (
-        <div className="proposed stack">
-          <b>
-            <Route /> Proposed destination
-          </b>
-          {proposed && (
-            <div>
-              <Receiving b={b} n={proposed} />
-            </div>
+          <li>
+            <i>
+              <MapPin />
+            </i>
+            <small>{m ? "Accepted destination" : "Deliver to"}</small>
+            <Receiving b={b} n={n} />
+          </li>
+          {m?.deliveryReportedAt && (
+            <li className="report">
+              <i>
+                <Flag />
+              </i>
+              <strong>
+                Report received{reported ? " · awaiting receipt" : ""}
+              </strong>
+              <small>
+                Recorded by server · {stamp(m.deliveryReportedAt)} IST
+              </small>
+            </li>
           )}
-          <p>{m.proposal.reason}</p>
-          <p>
-            {to.name} remains the accepted destination. {m.volunteerName} must
-            accept by {stamp(m.proposal.expiresAt)} IST. Capacity is checked
-            again at acceptance.
-          </p>
-          {!valid ? (
+          {m?.confirmedBy && (
+            <li className="confirmation">
+              <i>
+                <PackageCheck />
+              </i>
+              <strong>
+                {m.state === "RETURNED" ? "Return" : "Receipt"} confirmed by{" "}
+                {m.confirmedBy}
+              </strong>
+              <small>
+                {stamp(
+                  m.receiptConfirmedAt || m.returnConfirmedAt || m.updatedAt,
+                )}{" "}
+                IST
+              </small>
+            </li>
+          )}
+        </ol>
+        {m?.proposal && moving && (
+          <div className={"proposed stack" + (!valid ? " invalid" : "")}>
             <b>
-              This proposal is no longer available. Ask the coordinator to
-              review alternatives.
+              <Route />{" "}
+              {valid ? "Proposed destination" : "Proposal unavailable"}
             </b>
-          ) : (
-            vol &&
-            !queued &&
-            !step && (
-              <button
-                disabled={disabled}
-                className="primary"
-                onClick={() =>
-                  execute(
-                    "reroute-acceptances",
-                    route + "reroute-acceptances",
-                    { version, proposalId: m.proposal!.id },
-                  )
-                }
-              >
-                Accept destination
-              </button>
-            )
-          )}
-        </div>
-      )}
+            {valid && proposed && (
+              <div>
+                <Receiving b={b} n={proposed} />
+              </div>
+            )}
+            {!valid ? (
+              <p>
+                {proposed && (
+                  <strong>{site(b, proposed.receivingSiteId)?.name} · </strong>
+                )}
+                {proposal?.problem}. {to.name} remains the accepted destination.{" "}
+                {coord
+                  ? "Review alternatives and replace the proposal."
+                  : "Ask the coordinator to review alternatives."}
+              </p>
+            ) : (
+              <>
+                <p>{m.proposal.reason}</p>
+                <p>
+                  {to.name} remains the accepted destination. {m.volunteerName}{" "}
+                  can accept by {stamp(m.proposal.expiresAt)} IST. Capacity is
+                  checked again at acceptance.
+                </p>
+                {vol && !queued && !step && (
+                  <button
+                    disabled={disabled}
+                    className="primary"
+                    onClick={() =>
+                      execute(
+                        "reroute-acceptances",
+                        route + "reroute-acceptances",
+                        { version, proposalId: m.proposal!.id },
+                      )
+                    }
+                  >
+                    Accept destination
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        {recovery && moving && !changed && (
+          <p className="plan-note">
+            <strong>{to.name} stays accepted.</strong> {m.volunteerName} must
+            accept a new site first. Sending a proposal holds no capacity.
+          </p>
+        )}
+      </div>
       {!m &&
         (vol ? (
           <form
@@ -380,7 +418,9 @@ export function Thread({
           </div>
         ))}
       {m && !step && active(m) && role !== "public" && (
-        <div className="next stack">
+        <div
+          className={"next stack" + (vol && reported ? " acknowledged" : "")}
+        >
           <h3>{vol ? "Your next step" : "Next step"}</h3>
           {reserved && (
             <p>
@@ -423,7 +463,10 @@ export function Thread({
           {reported && (
             <p>
               {vol
-                ? "Receiving staff must confirm the physical count. Your mission stays open until then."
+                ? to.name +
+                  " must confirm the physical count of " +
+                  blankets(q) +
+                  ". Your mission stays open until then."
                 : "Check all " +
                   blankets(q) +
                   " in person. Report any mismatch before confirming."}
@@ -433,8 +476,8 @@ export function Thread({
             moving &&
             (queued ? (
               <p>
-                Waiting for server acknowledgement. Keep this device and return
-                here to check the report.
+                Keep this device until the server acknowledges your report.{" "}
+                {to.name} still needs to confirm receipt.
               </p>
             ) : (
               <>
@@ -464,7 +507,12 @@ export function Thread({
               {m.proposal ? "Replace proposal" : "Propose destination"}
             </button>
           )}
-          {(receiver || coord) && (moving || reported) && (
+          {(receiver || coord) && self && (moving || reported) && (
+            <p className="warning">
+              Another authorized person must confirm your handoff.
+            </p>
+          )}
+          {(receiver || coord) && !self && (moving || reported) && (
             <button
               className={receiver || reported ? "primary" : "secondary"}
               onClick={() => begin("receipt")}
@@ -478,7 +526,7 @@ export function Thread({
                 Cancel reservation
               </button>
             )}
-            {coord && (reported || moving) && (
+            {coord && !self && (reported || moving) && (
               <button className="text" onClick={() => begin("return")}>
                 Confirm full return
               </button>
@@ -492,7 +540,7 @@ export function Thread({
       )}
       {m && step && draft && (
         <form className="stack action" onSubmit={submit}>
-          <h3>
+          <h3 ref={actionTitle} tabIndex={-1}>
             {step === "propose"
               ? draft.review
                 ? "Compare destinations"
@@ -535,6 +583,13 @@ export function Thread({
                           {x.instructions ||
                             site(b, x.receivingSiteId)?.instructions}
                         </span>
+                        {x.instructions &&
+                          site(b, x.receivingSiteId)?.instructions !==
+                            x.instructions && (
+                            <span>
+                              {site(b, x.receivingSiteId)?.instructions}
+                            </span>
+                          )}
                       </span>
                     </label>
                   );
@@ -558,7 +613,10 @@ export function Thread({
                     <Receiving b={b} n={target} />
                   </div>
                 )}
-                <p>{reason}</p>
+                <div>
+                  <small>Reason</small>
+                  <p>{reason}</p>
+                </div>
                 <b>
                   {m.volunteerName} must accept before the destination changes.
                 </b>

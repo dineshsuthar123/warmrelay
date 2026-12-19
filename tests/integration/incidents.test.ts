@@ -23,6 +23,7 @@ import {
   back,
   reserve,
   report,
+  pickupBody,
   accept,
   propose,
   put,
@@ -52,6 +53,49 @@ async function statement(m: Mission, actor = "siteA", actualQty = 9) {
 function physical(all: Awaited<ReturnType<typeof rows>>) {
   return ["LOT", "NEED", "MISSION", "MEMBER"].flatMap((k) => byPrefix(all, k));
 }
+
+test("an ambiguous legacy confirmation cannot be selected by guessing one of two matching events", async () => {
+  const { i, m } = await confirmed();
+  const all = await rows();
+  const { confirmationEventId, ...legacy } = row(all, "MISSION#" + m.id);
+  await put(legacy);
+  const event = row(all, "EVENT#" + i.evidence!.at + "#" + confirmationEventId);
+  const id = randomUUID();
+  await put({ ...event, id, SK: "EVENT#" + event.at + "#" + id });
+  const [visible] = (await board()).incidents;
+  expect(visible.evidence).toBeUndefined();
+  for (const evidenceId of [confirmationEventId, id])
+    await denied(
+      "coord",
+      disposition(i),
+      { ...review(i, m), evidenceId },
+      "CONFIRMATION_REQUIRED",
+    );
+  expect((await board()).incidents[0].status).toBe("OPEN");
+});
+
+test("a report based on a revised reservation preserves its statement without advancing a later pickup", async () => {
+  const reserved = await statement(await reserve(), "volA");
+  expect(reserved.version).toBeGreaterThan(1);
+  ok(await request("volA", path(reserved, "pickup"), pickupBody(reserved)));
+  const before = await board();
+  const op = report(reserved),
+    key = randomUUID();
+  const send = () =>
+    request("volA", path(reserved, "delivery-reports"), op, key);
+  const result = ok(await send());
+  expect(result.outcome).toBe("INCIDENT");
+  expect(ok(await send())).toEqual(result);
+  const after = await board();
+  expect(after.incidents).toHaveLength(2);
+  expect(
+    after.incidents.find((x) => x.command === "delivery-reports"),
+  ).toMatchObject({ reportedAt: op.reportedAt, status: "OPEN" });
+  expect(after.missions[0].state).toBe("IN_TRANSIT");
+  expect(after.lots).toEqual(before.lots);
+  expect(after.needs).toEqual(before.needs);
+  expect((await board("volA")).session.activeMissionId).toBe(reserved.id);
+});
 
 test("a role change during an incident read cannot return the private projection", async () => {
   const { i } = await confirmed();

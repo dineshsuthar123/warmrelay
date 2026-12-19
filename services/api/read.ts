@@ -122,6 +122,11 @@ async function board(t: number, member?: Member): Promise<Board> {
     if (i.status === "OPEN") open.set(m.id, (open.get(m.id) ?? 0) + 1);
   }
   const byStatement = new Map(statements.map((i) => [i.id, i]));
+  const versions = (records: { id: string; version: number }[]) =>
+    new Map(records.map((record) => [record.id, record.version]));
+  const needVersions = versions(needs),
+    lotVersions = versions(lots),
+    locationVersions = versions(locations);
   for (const e of events) {
     // An activity query can see a receipt committed after the totals were
     // read. A disposition's own version tracks the incident, not the mission.
@@ -130,6 +135,22 @@ async function board(t: number, member?: Member): Promise<Board> {
       const version =
         e.command === "dispositions" ? e.missionVersion : e.version;
       if (!mission || (version !== undefined && version > mission.version))
+        throw new ProjectionChanged();
+    } else {
+      // A standalone event's version refers to its own entity. Never compare
+      // mission event versions to the lot or request that they also mention.
+      const loaded = e.needId
+        ? needVersions.get(e.needId)
+        : e.lotId
+          ? lotVersions.get(e.lotId)
+          : e.locationId
+            ? locationVersions.get(e.locationId)
+            : undefined;
+      if (
+        (e.needId || e.lotId || e.locationId) &&
+        (loaded === undefined ||
+          (e.version !== undefined && e.version > loaded))
+      )
         throw new ProjectionChanged();
     }
     if (!e.incidentId) continue;
@@ -196,6 +217,7 @@ async function board(t: number, member?: Member): Promise<Board> {
       ({
         volunteerSubject,
         previousNeedIds,
+        pickupVersion,
         proposal,
         confirmationEventId,
         ...m

@@ -24,6 +24,7 @@ import {
   sortedNeeds,
   totals,
   decisions,
+  proposalStatus,
   contains,
   matches,
   active,
@@ -144,7 +145,9 @@ function Brief({ b, first, all }: { b: Board; first?: Decision; all: Task[] }) {
     </>
   );
   let line = s.requested
-    ? "Review open needs and possible matches before volunteers claim pickups."
+    ? b.suggestions.length
+      ? "Each match uses shared stock. A volunteer’s claim reserves the blankets."
+      : "No pickups can be claimed right now. Check stock and receiving windows."
     : "Record a receiving need and inspected stock to get started.";
   if (s.requested && s.unassigned === 0)
     line =
@@ -152,6 +155,10 @@ function Brief({ b, first, all }: { b: Board; first?: Decision; all: Task[] }) {
   if (first && t?.m) {
     const { m, to } = t;
     if (first.rank === 0) {
+      const count = new Set([
+        ...unresolved.map((x) => x.missionId),
+        ...b.missions.filter((x) => x.attentionReason).map((x) => x.id),
+      ]).size;
       title = (
         <>
           {unresolved.length
@@ -160,15 +167,14 @@ function Brief({ b, first, all }: { b: Board; first?: Decision; all: Task[] }) {
               (unresolved.length === 1 ? "" : "s")
             : "Evidence to review"}{" "}
           <em>
-            across {new Set(unresolved.map((x) => x.missionId)).size || 1}{" "}
-            handoff
-            {new Set(unresolved.map((x) => x.missionId)).size > 1 ? "s" : ""}.
+            across {count} handoff{count === 1 ? "" : "s"}.
           </em>
         </>
       );
       line =
         "Check the original statements and physical evidence before deciding.";
     } else if (first.rank === 1) {
+      const proposal = proposalStatus(b, t);
       title = (
         <>
           {blankets(first.qty)}{" "}
@@ -178,9 +184,19 @@ function Brief({ b, first, all }: { b: Board; first?: Decision; all: Task[] }) {
       line =
         m.volunteerName +
         " collected the bundle. " +
-        (m.proposal
-          ? to.name + " remains accepted until the proposal is approved."
-          : to.name + " changed its request or receiving availability.");
+        (proposal
+          ? (proposal.problem ? proposal.problem + ". " : "") +
+            to.name +
+            " remains accepted."
+          : m.reviewedTargetQty !== undefined &&
+              m.reviewedTargetQty !== t.n.targetQty
+            ? to.name +
+              " changed its request from " +
+              m.reviewedTargetQty +
+              " to " +
+              t.n.targetQty +
+              "."
+            : to.name + " changed its request or receiving availability.");
     } else if (first.rank === 2) {
       title = (
         <>
@@ -202,7 +218,9 @@ function Brief({ b, first, all }: { b: Board; first?: Decision; all: Task[] }) {
     }
   }
   return (
-    <section className="brief">
+    <section
+      className={"brief" + (first && first.rank < 2 ? " attention" : "")}
+    >
       <div className="brief-copy">
         <div className="eyebrow">
           <SunSnow />
@@ -257,7 +275,14 @@ export function Dashboard({ b, all, go, term, clear }: ViewProps) {
   const next = sortedNeeds(b).find((n) =>
     all.some((t) => !t.m && t.n.id === n.id),
   );
-  const points = b.locations.filter((x) => x.kind === "COLLECTION");
+  const points = b.locations.filter(
+    (p) =>
+      p.kind === "COLLECTION" &&
+      (contains(term, p.name) ||
+        b.lots.some(
+          (l) => l.collectionPointId === p.id && contains(term, l.id),
+        )),
+  );
   const open = (b.incidents ?? []).filter((x) => x.status === "OPEN");
   const affected = new Set(open.map((i) => i.missionId));
   const live = actual.filter((t) => matches(term, t));
@@ -395,40 +420,37 @@ export function Dashboard({ b, all, go, term, clear }: ViewProps) {
               <Map /> Schematic
             </button>
           </header>
-          {points
-            .filter(
-              (p) =>
-                contains(term, p.name) ||
-                b.lots.some(
-                  (l) => l.collectionPointId === p.id && contains(term, l.id),
-                ),
-            )
-            .map((p) => {
-              const lots = b.lots.filter((l) => l.collectionPointId === p.id);
-              return (
-                <button
-                  key={p.id}
-                  className="point row"
-                  onClick={() => go("location/" + p.id)}
-                >
-                  <i>
-                    <Warehouse />
-                  </i>
-                  <span>
-                    {p.name}
-                    <small>
-                      {lots.length} inspected{" "}
-                      {lots.length === 1 ? "lot" : "lots"}
-                    </small>
-                  </span>
-                  <span className="ml-auto">
-                    {lots.reduce((a, l) => a + l.availableQty, 0)}
-                    <small>available</small>
-                  </span>
-                </button>
-              );
-            })}
-          {!points.length && <Empty>No collection points yet.</Empty>}
+          {points.map((p) => {
+            const lots = b.lots.filter((l) => l.collectionPointId === p.id);
+            return (
+              <button
+                key={p.id}
+                className="point row"
+                onClick={() => go("location/" + p.id)}
+              >
+                <i>
+                  <Warehouse />
+                </i>
+                <span>
+                  {p.name}
+                  <small>
+                    {lots.length} inspected {lots.length === 1 ? "lot" : "lots"}
+                  </small>
+                </span>
+                <span className="ml-auto">
+                  {lots.reduce((a, l) => a + l.availableQty, 0)}
+                  <small>available</small>
+                </span>
+              </button>
+            );
+          })}
+          {!points.length && (
+            <Empty>
+              {term
+                ? "No collection points match this search."
+                : "No collection points yet."}
+            </Empty>
+          )}
         </section>
       </div>
     </>

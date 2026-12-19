@@ -18,7 +18,15 @@ const accounts = {
   siteA: "Leela · Site A",
   siteB: "Kabir · Site B",
 };
-const port = process.env.TABLE_NAME?.startsWith("WarmRelayTest") ? 5174 : 5173,
+const practice = process.env.TABLE_NAME?.match(
+  /^WarmRelay-demo-practice-(51(?:7[5-9]|[89]\d))$/,
+)?.[1];
+const port = practice
+    ? Number(practice)
+    : process.env.TABLE_NAME?.startsWith("WarmRelayTest")
+      ? 5174
+      : 5173,
+  cookie = "wr" + port,
   host = "127.0.0.1:" + port,
   origin = "http://" + host;
 const types: Record<string, string> = {
@@ -50,7 +58,11 @@ createServer(async (req, res) => {
       return json(403, { code: "FORBIDDEN" });
     const url = new URL(req.url!, origin),
       path = url.pathname;
-    const sid = headers.cookie?.match(/(?:^|; )wr=([\w-]+)/)?.[1] || "";
+    const sid =
+      headers.cookie
+        ?.split(/;\s*/)
+        .find((value) => value.startsWith(cookie + "="))
+        ?.slice(cookie.length + 1) || "";
     let data = "";
     for await (const chunk of req) {
       data += chunk;
@@ -66,7 +78,8 @@ createServer(async (req, res) => {
         if (alias) sessions.set(token, alias);
         res.writeHead(303, {
           "Set-Cookie":
-            "wr=" +
+            cookie +
+            "=" +
             (alias ? token : "") +
             "; Path=/; SameSite=Strict; HttpOnly",
           Location: "/",
@@ -76,7 +89,24 @@ createServer(async (req, res) => {
       }
       res.setHeader("Content-Type", types[".html"]);
       res.end(
-        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local accounts · WarmRelay</title><style>body{font:16px system-ui;color:#17251f;background:#f7f4ee;margin:10vh auto;padding:20px;max-width:360px}button{display:block;width:100%;text-align:left;border-radius:12px;border:1px solid #b4b7b2;background:#fffdf9;padding:16px;margin:12px 0;font:inherit;cursor:pointer}button:hover{color:#a33d24}</style><h1>WarmRelay</h1>Local test accounts · Fictional data<form method="post">${Object.entries(
+        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local accounts · WarmRelay</title>
+        <style>
+          body{font:16px/1.5 system-ui;color:#183029;background:#f6f3ec;margin:5vh auto;padding:16px;max-width:430px}
+          main{border-radius:18px;overflow:hidden;background:#fffefa;border:1px solid #dfdfd4}
+          header{background:#193b32;color:#fffefa;padding:22px}
+          h1{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:24px;letter-spacing:-1px}
+          small{color:#ffcd94;font-weight:600}
+          form{padding:20px}
+          p{margin:0 0 16px;color:#53645c;font-size:14px}
+          button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border-radius:10px;border:1px solid #b4b7b2;color:inherit;background:transparent;padding:12px 14px;margin:10px 0;font:inherit;font-weight:600;cursor:pointer}
+          button::after{content:"→";color:#a63e25}
+          button:hover{background:#f8e7dc}
+          button:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+          button:last-child{border:none;color:#a63e25;margin:0}
+        </style>
+        <main><header><h1><img src="/mark.svg" width="34" height="34" alt="">WarmRelay</h1>
+        <small>Local test accounts · Fictional data${practice ? " · Practice " + port : ""}</small></header>
+        <form method="post"><p>Choose a role for the Delhi winter drive. Use separate browser profiles to try two roles at once.</p>${Object.entries(
           accounts,
         )
           .map(
@@ -85,7 +115,7 @@ createServer(async (req, res) => {
           )
           .join(
             "",
-          )}<button name="actor" value="">Sign out and preview</button></form></html>`,
+          )}<button name="actor" value="">Sign out and preview</button></form></main></html>`,
       );
       return;
     }

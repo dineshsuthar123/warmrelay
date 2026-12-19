@@ -44,6 +44,11 @@ export function confirmation(
   return { id: e.id, at, actor: e.actor, command, quantity: e.quantity };
 }
 
+export function uniqueConfirmation(m: Assignment, events: AuditRow[]) {
+  const matches = events.map((e) => confirmation(m, e)).filter(Boolean);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 // Load only the referenced events, even when the 500 newest events contain
 // none of them. Group duplicate statements about one assignment. For legacy
 // assignments, query the exact server timestamp with bounded concurrency.
@@ -77,8 +82,7 @@ async function evidenceFor(missions: Assignment[]) {
       times.slice(offset, offset + 5).map(async (at) => {
         const events = await eventsAt(at);
         for (const m of legacy.filter((m) => confirmationTime(m) === at)) {
-          const matches = events.map((e) => confirmation(m, e)).filter(Boolean);
-          if (matches.length === 1) confirmations.set(m.id, matches[0]);
+          confirmations.set(m.id, uniqueConfirmation(m, events));
         }
       }),
     );

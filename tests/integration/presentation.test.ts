@@ -4,6 +4,7 @@ import {
   coverage,
   totals,
   decisions,
+  proposalStatus,
   tasks,
 } from "../../apps/web/presentation";
 import { lot, need, row } from "../../packages/domain";
@@ -152,6 +153,45 @@ test("destination eligibility includes site, request, revision-independent time 
   n.validUntil = times.end;
   n.unit = "pack";
   expect(why()).toMatch(/Different/);
+});
+test("a proposed site stays actionable only while the original request, space and deadline still hold", () => {
+  const b = drive();
+  const m: Mission = {
+    ...row("M", now),
+    quantity: 12,
+    lotId: "L1",
+    currentNeedId: "A",
+    state: "IN_TRANSIT",
+    volunteerName: "Ravi",
+    acknowledgedRequirementsRevision: 1,
+    reservationExpiresAt: now,
+    skuId: b.lots[0].skuId,
+    proposal: {
+      id: "p",
+      needId: "B",
+      originalNeedId: "A",
+      requirementsRevision: b.needs[1].requirementsRevision,
+      expiresAt: times.end,
+      proposedAt: now,
+      reason: "Full capacity",
+    },
+  };
+  b.missions = [m];
+  const status = () => proposalStatus(b, tasks(b)[0])?.problem;
+  const next = () => decisions(b, tasks(b))[0];
+  expect(status()).toBe("");
+  expect(next().actor).toBe("Ravi");
+  b.needs[1].openBalance = 5;
+  expect(status()).toMatch(/5 of 12/);
+  expect(next().actor).toBe("Coordinator");
+  b.needs[1].openBalance = 12;
+  b.needs[1].requirementsRevision++;
+  expect(status()).toMatch(/request changed/);
+  expect(next().reasons).toContain(status());
+  m.proposal!.expiresAt = now;
+  expect(status()).toBe("Proposal expired");
+  expect(next().reasons).not.toContain("Proposal outstanding");
+  expect(m.currentNeedId).toBe("A");
 });
 test("terminal conflicts count once, never as active custody", () => {
   const b = drive();

@@ -53,6 +53,12 @@ import "./styles.css";
 import "./workbench.css";
 
 const client = new QueryClient();
+function blocksBoard(error: unknown): error is Failure {
+  return (
+    error instanceof Failure &&
+    ([401, 403].includes(error.status) || error.code === "WORKSPACE_LIMIT")
+  );
+}
 if ("serviceWorker" in navigator)
   void navigator.serviceWorker.register("/sw.js").catch(() => {});
 const brand = (
@@ -67,18 +73,16 @@ function App() {
     queryFn: board,
     retry: false,
     networkMode: "always",
+    enabled: (q) => !blocksBoard(q.state.error),
     refetchInterval: (q) =>
-      q.state.error instanceof Failure &&
-      q.state.error.code === "WORKSPACE_LIMIT"
-        ? false
-        : Math.min(30000, 5000 * 2 ** Math.min(q.state.fetchFailureCount, 3)),
+      Math.min(30000, 5000 * 2 ** Math.min(q.state.fetchFailureCount, 3)),
     refetchOnWindowFocus: "always",
   });
   // An unresolved snapshot read is still loading. Only null means that
   // the device has no usable instructions for this actor.
   const [cached, cache] = useState<Board | null>();
   useEffect(() => {
-    if (!query.isError || query.data) return;
+    if (!query.isError || query.data || blocksBoard(query.error)) return;
     let current = true;
     void snapshot().then(
       (value) => {
@@ -91,17 +95,35 @@ function App() {
     return () => {
       current = false;
     };
-  }, [query.isError, query.data]);
+  }, [query.isError, query.data, query.error]);
   useEffect(() => {
+    if (blocksBoard(query.error)) return;
     const update = () => void query.refetch();
     window.addEventListener("online", update);
     return () => window.removeEventListener("online", update);
-  }, [query.refetch]);
+  }, [query.refetch, query.error]);
   const b = query.data ?? cached;
   const auth =
     query.error instanceof Failure && [401, 403].includes(query.error.status);
   const limit =
     query.error instanceof Failure && query.error.code === "WORKSPACE_LIMIT";
+  if (query.error instanceof Failure && query.error.status === 401)
+    return (
+      <main className="loading stack">
+        {brand}
+        <h1>Sign in to continue</h1>
+        <p role="status">
+          Session expired. Use the same account to recover saved actions on this
+          device.
+        </p>
+        <button className="primary" onClick={login}>
+          Sign in
+        </button>
+        <button className="text" onClick={() => void logout()}>
+          Return to preview
+        </button>
+      </main>
+    );
   if (query.error instanceof Failure && query.error.status === 403)
     return (
       <main className="loading stack">
@@ -153,23 +175,11 @@ function App() {
           </>
         ) : (
           <section className="stack">
-            <h1>{auth ? "Sign in to continue" : "The drive is unavailable"}</h1>
-            <p>
-              {auth
-                ? "Use the same account to recover pending actions."
-                : "Check your connection. No changes have been confirmed."}
-            </p>
-            <button
-              className="primary"
-              onClick={auth ? login : () => void query.refetch()}
-            >
-              {auth ? "Sign in" : "Try again"}
+            <h1>The drive is unavailable</h1>
+            <p>Check your connection. No changes have been confirmed.</p>
+            <button className="primary" onClick={() => void query.refetch()}>
+              Try again
             </button>
-            {auth && (
-              <button className="text" onClick={() => void logout()}>
-                Return to preview
-              </button>
-            )}
           </section>
         )}
       </main>
@@ -567,7 +577,7 @@ function Drive({
           edit={(n) => editor("need", n)}
         />
       );
-    const task = all.find((t) => t.m?.id === id);
+    const task = all.find((t) => t.m && t.m.id === id);
     if (kind === "mission" && task) return thread(task);
     return (
       <Empty>

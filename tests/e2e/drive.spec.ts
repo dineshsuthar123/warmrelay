@@ -95,7 +95,7 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
     const splitWords = await p.evaluate(() => {
       const results: string[] = [];
       for (const cell of document.querySelectorAll(
-        ".logo,.ledger span,.identity small",
+        ".logo,.ledger span,.identity small,.point .ml-auto small",
       )) {
         for (const text of cell.childNodes) {
           if (text.nodeType !== Node.TEXT_NODE) continue;
@@ -114,6 +114,11 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
     viewports.push({ width, height, splitWords, firstNeedTop });
+    if (width >= 1024) {
+      await expect(work.last()).toBeInViewport({ ratio: 1 });
+      if (width >= 1280)
+        await expect(p.locator(".handoffs h2")).toBeInViewport({ ratio: 1 });
+    }
     if (width === 390) {
       const y = firstNeedTop;
       console.log("First need top at 390x844", y, "CSS px");
@@ -318,12 +323,34 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await expect(panel(c).getByRole("radio", { name: /Site C/ })).toBeDisabled();
   await target.press("Space");
   await c.getByLabel("Reason").fill("Site A has closed its receiving room.");
+  const contextBox = panel(c).locator(".handoff-context");
+  await expect(contextBox).toContainText("Held by " + holder);
+  await expect(contextBox).toContainText(/12\s*→\s*0/);
+  for (const [width, height] of [
+    [1024, 768],
+    [1280, 800],
+    [1440, 900],
+  ]) {
+    await c.setViewportSize({ width, height });
+    await expect(contextBox).toBeInViewport({ ratio: 1 });
+    await expect(button(c, "Review proposal")).toBeInViewport({ ratio: 1 });
+    expect((await contextBox.boundingBox())!.x).toBeLessThan(
+      (await target.boundingBox())!.x,
+    );
+    await checkReflow(c, "recovery " + width);
+  }
+  await scan(c, "destination recovery");
   await snap(c, "recovery-1440");
   await enter(button(c, "Review proposal"));
   await expect(panel(c)).toContainText("Site A");
   await expect(panel(c)).toContainText("Site B");
   await expect(panel(c)).toContainText(holder);
   await expect(panel(c)).toContainText(/accept/i);
+  await expect(contextBox).toBeInViewport({ ratio: 1 });
+  await expect(button(c, "Send proposal")).toBeInViewport({ ratio: 1 });
+  await expect(
+    panel(c).getByRole("heading", { name: "Compare destinations" }),
+  ).toBeFocused();
   await snap(c, "proposal-review-1440");
   await enter(button(c, "Send proposal"));
   await expect(panel(c)).toHaveCount(0);
@@ -396,6 +423,11 @@ test("Concurrent claim, lost pickup response, changed demand, reroute, offline r
   await v.reload();
   await expect(v.getByText("Saved on this device")).toBeVisible();
   await expect(v.getByText("Site B", { exact: true }).first()).toBeVisible();
+  await expect(v.locator(".thread .status")).toHaveText("Sync pending");
+  await expect(v.locator(".thread")).not.toContainText("Held by");
+  await expect(v.locator(".thread")).toContainText(
+    "Site B still needs to confirm receipt",
+  );
   expect(await v.locator("html").getAttribute("data-unavailable")).toBeNull();
   console.log(
     "Offline reload restored the assignment without a transient unavailable screen.",
@@ -540,6 +572,32 @@ test("Cross-tab outbox, auth failure, mismatch and coordinator full return", asy
   await button(p, "Confirm collection").click();
   await expect(button(p, "Report delivery")).toBeEnabled();
   const original = (await getBoard(p)).session.activeMissionId!;
+  // An observed denial must remove even an otherwise usable collected
+  // assignment from this tab. A network failure alone is different.
+  const privateTab = await account(browser, "volA", 390, 844);
+  await privateTab.evaluate(() =>
+    navigator.serviceWorker.ready.then(() => true),
+  );
+  await expect(button(privateTab, "Report delivery")).toBeEnabled();
+  await privateTab.reload();
+  await expect(button(privateTab, "Report delivery")).toBeEnabled();
+  const logoutTab = await privateTab.context().newPage();
+  await sign(logoutTab, "");
+  await privateTab.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(
+    privateTab.getByRole("heading", { name: "Sign in to continue" }),
+  ).toBeVisible();
+  await privateTab.context().setOffline(true);
+  await privateTab.reload();
+  await expect(
+    privateTab.getByRole("heading", { name: "The drive is unavailable" }),
+  ).toBeVisible();
+  await expect(privateTab.locator("body")).not.toContainText("Site C");
+  await expect(button(privateTab, "Report delivery")).toHaveCount(0);
+  await privateTab.context().close();
+  console.log(
+    "After a real 401 the volunteer tab could no longer reopen its prior assignment offline.",
+  );
   // Fail writes only. The live board and IndexedDB reads remain available.
   const quota = await account(browser, "volA", 390, 844);
   let attempted = 0;
@@ -1161,7 +1219,10 @@ test("Drafts survive polls and explicit review. Shared lot, excess and a real ac
   await x.route(
     "**/reroute-acceptances",
     async (route) => {
-      await revise(c, "C", { targetQty: 0 });
+      await revise(c, "C", {
+        targetQty: 0,
+        instructions: "Revised after the proposal",
+      });
       await route.continue();
     },
     { times: 1 },
@@ -1174,6 +1235,13 @@ test("Drafts survive polls and explicit review. Shared lot, excess and a real ac
   expect(rejected.status()).toBe(409);
   const problem = await rejected.json();
   await expect(x.locator("body")).toContainText(problem.detail);
+  await expect(x.locator(".thread .proposed")).toContainText(
+    "The request changed after this proposal",
+  );
+  await expect(x.locator(".thread .proposed")).not.toContainText(
+    /accept by|Revised after the proposal/i,
+  );
+  await expect(button(x, "Accept destination")).toHaveCount(0);
   await x.evaluate(() => window.scrollTo(0, 0));
   await snap(x, "rejected-1440");
   await expect(x.locator("main")).toContainText(
@@ -1272,10 +1340,100 @@ test("Legacy report preserved through transient failure, rejection, reload and d
   expect(after.missions.find((i) => i.id === m.id)?.state).toBe("RETURNED");
   expect(after.lots).toEqual(original.lots);
   expect(after.needs).toEqual(original.needs);
+  // Restore an old device copy of the committed report. Prove that an
+  // interrupted 401 can be recovered manually after the replay age cutoff.
+  const old = Date.now() - 25 * 3600000;
+  await storedReports(p, {
+    ...legacy,
+    format: 1,
+    created: old,
+    sync: {
+      state: "auth",
+      attempts: 1,
+      lastAttempt: old + 1000,
+      nextAttempt: old + 1000,
+      code: "LOGIN",
+    },
+  });
+  await sign(p, "volA");
+  await expect(
+    p.getByText(/Automatic sending paused after 24 hours/),
+  ).toBeVisible();
+  await refresh(p);
+  expect(attempts).toHaveLength(3);
+  await enter(button(p, "Try now"));
+  await expect.poll(() => storedReports(p)).toEqual([]);
+  expect(attempts).toEqual(
+    Array(4).fill({ key: legacy.key, body: legacy.body }),
+  );
+  expect((await getBoard(p)).missions).toEqual(after.missions);
+  console.log(
+    "After 25 hours and an auth failure only explicit same-actor retry replayed the already committed key.",
+  );
   console.log(
     "Legacy intent preserved for three attempts. Injected 503 and 409. Real late report recorded as an incident with no custody reversal.",
   );
   await p.close();
+});
+test("A real cross-tab logout hides coordinator activity and prevents offline fallback after denial", async ({
+  browser,
+}) => {
+  const p = await account(browser, "coord");
+  await enter(button(p, "Activity"));
+  await expect(panel(p).locator(".activity li").first()).toBeVisible();
+  const other = await p.context().newPage();
+  await sign(other, "");
+  expect((await p.request.get(base + "/api/v1/board")).status()).toBe(401);
+  await p.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(
+    p.getByRole("heading", { name: "Sign in to continue" }),
+  ).toBeVisible();
+  await expect(panel(p)).toHaveCount(0);
+  await expect(p.locator(".activity,.coverage-row")).toHaveCount(0);
+  expect(
+    await p.evaluate(() => [
+      sessionStorage.getItem("active"),
+      sessionStorage.getItem("wr-instructions"),
+    ]),
+  ).toEqual([null, null]);
+  await snap(p, "session-expired-1440");
+  await p.context().setOffline(true);
+  await p.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(
+    p.getByRole("heading", { name: "Sign in to continue" }),
+  ).toBeVisible();
+  await p.context().close();
+});
+
+test("Incomplete mission links cannot select a stock suggestion and narrow receiving headers stay intact", async ({
+  browser,
+}) => {
+  const p = await account(browser, "volA", 390, 844);
+  await expect(p.locator(".match").first()).toBeVisible();
+  await p.goto(base + "/#/mission");
+  await expect(panel(p)).toContainText("no longer available");
+  await expect(button(p, "Claim pickup")).toHaveCount(0);
+  await sign(p, "siteA");
+  for (const width of [360, 381, 390, 399, 400, 412]) {
+    await p.setViewportSize({ width, height: 844 });
+    await p.evaluate(() => document.fonts.ready);
+    await checkReflow(p, "receiving " + width);
+    for (const selector of [".top .logo", ".top .primary:visible"]) {
+      expect(
+        await p.locator(selector).evaluate((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(
+            [...el.childNodes].find(
+              (x) => x.nodeType === Node.TEXT_NODE && x.textContent?.trim(),
+            )!,
+          );
+          return r.getClientRects().length;
+        }),
+      ).toBe(1);
+    }
+    if (width === 390) await snap(p, "receiving-390");
+  }
+  await p.context().close();
 });
 test("Slow live fetch, recoverable outage and workspace-limit screen with no partial totals", async ({
   browser,

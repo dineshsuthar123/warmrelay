@@ -88,8 +88,11 @@ function retryable(error: unknown) {
     [408, 429].includes(error.status)
   );
 }
+function requiresSignIn(op?: Intent) {
+  return op?.sync?.state === "auth" && sessionStarted <= op.sync.lastAttempt;
+}
 function status(op: Intent) {
-  if (op.sync?.state === "auth")
+  if (requiresSignIn(op))
     return "Sign in as the same volunteer to send your report. Automatic sending is paused.";
   if (op.sync?.state === "rejected") {
     if (op.sync.code === "DESTINATION_CHANGED")
@@ -291,6 +294,7 @@ export function useSync({
         );
         const outcome = await outbox(who, "failed", updated);
         setReports(outcome.entry);
+        if (kind === "auth") await refresh();
         if (outcome.entry.state !== "ready")
           say(
             "The report was saved, but this tab could not verify its retry status. Restore device storage.",
@@ -342,7 +346,10 @@ export function useSync({
           retryable(error) ||
           (error instanceof Failure && error.status === 401)
         ) {
-          if (error instanceof Failure && error.status === 401) reauth(true);
+          if (error instanceof Failure && error.status === 401) {
+            reauth(true);
+            await refresh();
+          }
           return false;
         }
         setPending(clearPending(op));
@@ -409,7 +416,7 @@ export function useSync({
     pending.state === "recovery-required";
   const unavailable =
     reports?.state === "degraded" || pending.state === "degraded";
-  const loginRequired = auth || needsLogin || queued?.sync?.state === "auth";
+  const loginRequired = auth || needsLogin || requiresSignIn(queued);
   const announcement =
     typeof message === "string" ? message : acknowledgement(message, b);
   const reportSite = b.needs.find(
@@ -538,7 +545,7 @@ export function useSync({
         </div>
       )}
       {queued && (
-        <div className="notice warn">
+        <div className="notice warn report-notice">
           <b>Saved on this device</b>
           <span>{sending ? "Sending report…" : status(queued)}</span>
           <small>

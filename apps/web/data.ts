@@ -213,7 +213,13 @@ const cacheWrites = new Map<string, Promise<boolean>>();
 export const cacheReady = (who: string) =>
   cacheWrites.get(who) ?? Promise.resolve(true);
 export async function board(): Promise<Board> {
-  const b: Board = await request("");
+  const b: Board = await request("").catch((error) => {
+    // A denial supersedes the tab's permission to reopen offline instructions.
+    // Pending commands and report records remain keyed to their original actor.
+    if (error instanceof Failure && [401, 403].includes(error.status))
+      forgetActor();
+    throw error;
+  });
   const who = actor(b);
   if (b.session.role === "public" || activeActor() !== who) forgetActor();
   try {

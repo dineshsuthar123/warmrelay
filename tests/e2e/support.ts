@@ -10,7 +10,10 @@ import { randomUUID } from "node:crypto";
 import type { Board, Need, Result } from "../../packages/contracts";
 
 export const base = "http://127.0.0.1:5174";
-export const captures = "evidence/upgrade/after";
+export const captures =
+  process.env.WARMRELAY_CAPTURE === "local"
+    ? ".local/preview-captures"
+    : "evidence/upgrade/after";
 export const issues: string[] = [];
 export const button = (p: Page | Locator, name: string) =>
   p.getByRole("button", { name, exact: true });

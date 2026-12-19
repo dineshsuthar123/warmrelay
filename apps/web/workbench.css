@@ -11,6 +11,8 @@
   --amber-bg: #fff0d3;
   --blue: #254f70;
   --cool: #e5eef5;
+  --forest: #193b32;
+  --gold: #ffcd94;
   --line: #dfdfd4;
   --rule: 1px solid var(--line);
   --focus: #1d4ed8;
@@ -243,6 +245,24 @@ nav button:nth-last-child(2) {
   gap: var(--s5);
   grid-template-columns: minmax(0, 1fr);
 }
+.loading.stack {
+  width: min(540px, calc(100% - 32px));
+  margin: clamp(24px, 12vh, 140px) auto;
+  padding: clamp(20px, 5vw, 36px);
+  background: var(--paper);
+  border: var(--rule);
+  border-radius: var(--corner);
+}
+.loading.stack .logo {
+  margin-bottom: var(--s4);
+}
+.loading.stack .primary {
+  min-height: 48px;
+  margin-top: var(--s2);
+}
+.point.surface {
+  border-radius: var(--corner);
+}
 .surface,
 .brief,
 .mission-page,
@@ -259,10 +279,34 @@ nav button:nth-last-child(2) {
   overflow: hidden;
 }
 .brief-copy {
-  background: #f6e9d6 url("./winter.svg") no-repeat right bottom;
-  background-size: auto 100%;
-  padding: 20px 26px 22px;
-  min-height: 150px;
+  position: relative;
+  background: var(--forest);
+  --scene: min(34%, 358px);
+  padding: 16px 24px;
+  color: var(--paper);
+}
+.brief-copy::after {
+  content: "";
+  position: absolute;
+  width: var(--scene);
+  right: 0;
+  bottom: 0;
+  aspect-ratio: 550 / 174;
+  background: url("./winter.svg") no-repeat right bottom / contain;
+  clip-path: polygon(0 100%, 16% 68%, 16% 0, 100% 0, 100% 100%);
+}
+.brief .eyebrow,
+.brief h1 em {
+  color: var(--gold);
+}
+.attention .brief-copy {
+  background-color: var(--amber-bg);
+  color: var(--ink);
+}
+.attention .eyebrow,
+.attention h1 em,
+.attention .brief-copy p {
+  color: var(--amber);
 }
 .eyebrow {
   display: flex;
@@ -279,22 +323,21 @@ nav button:nth-last-child(2) {
 }
 .brief h1 {
   font-size: clamp(25px, 2vw, 31px);
-  max-width: 72%;
-  margin: 10px 0 7px;
+  max-width: 68%;
+  margin: 6px 0 4px;
 }
 .brief h1 em {
   font-style: normal;
-  color: #963821;
 }
 .brief-copy p {
-  max-width: 61%;
-  color: #485b50;
-  font-size: 15px;
+  max-width: 63%;
+  color: #e1ede3;
+  font-size: 14px;
 }
 .ledger {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 18px 0;
+  padding: 12px 0;
 }
 .ledger > div {
   display: grid;
@@ -609,6 +652,7 @@ nav button:nth-last-child(2) {
   text-align: right;
   font: var(--number);
   font-size: 20px;
+  flex-shrink: 0;
 }
 .point span.ml-auto small {
   font-family: Manrope, sans-serif;
@@ -664,7 +708,7 @@ nav button:nth-last-child(2) {
   margin-bottom: 16px;
 }
 .thread {
-  gap: 20px;
+  gap: 12px;
 }
 dialog {
   width: min(490px, 100%);
@@ -716,9 +760,6 @@ input[type="radio"] {
   .search-bar {
     margin-left: 0;
     max-width: 300px;
-  }
-  .brief-copy {
-    background-size: 40% auto;
   }
   .brief h1 {
     max-width: 69%;
@@ -788,7 +829,7 @@ input[type="radio"] {
     white-space: nowrap;
   }
   .brief-copy {
-    background-size: 40% auto;
+    --scene: 32%;
   }
   .brief h1 {
     max-width: 65%;
@@ -890,7 +931,6 @@ input[type="radio"] {
   .brief-copy {
     min-height: auto;
     padding: 16px 20px;
-    background-size: 40% auto;
   }
   .brief h1 {
     font-size: 24px;
@@ -915,8 +955,10 @@ input[type="radio"] {
   }
   .brief-copy {
     padding: 15px 16px;
-    background-size: 48% auto;
-    background-position: calc(100% + 64px) bottom;
+    --scene: 39%;
+  }
+  .brief-copy::after {
+    right: -10%;
   }
   .brief h1 {
     font-size: 21px;
@@ -1029,7 +1071,7 @@ input[type="radio"] {
     gap: 4px;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 400px) {
   .top .logo {
     font-size: 17px;
     gap: 4px;
@@ -1044,6 +1086,22 @@ input[type="radio"] {
   .top .icon {
     width: 35px;
   }
+  .top .mobile .primary {
+    padding-inline: 8px;
+  }
+  .top .mobile .primary svg {
+    width: 16px;
+  }
+}
+@media (max-width: 349px) {
+  .top .logo img {
+    display: none;
+  }
+  .top .logo {
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) {
   .brief h1 {
     font-size: 19px;
     max-width: 72%;
@@ -1073,6 +1131,20 @@ input[type="radio"] {
 
 dialog .notices .notice {
   gap: 8px;
+}
+.notices .report-notice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  padding: 14px 16px 6px;
+}
+.report-notice > :not(button) {
+  grid-column: 1 / -1;
+}
+.report-notice > button.text {
+  min-height: 44px;
+  justify-self: start;
+  padding-inline: 4px;
 }
 .timeline i {
   display: grid;
@@ -1150,9 +1222,20 @@ textarea {
   resize: vertical;
 }
 .thread,
+.handoff-context,
 .action,
 .thread .notice.stack {
   gap: 12px;
+}
+.action h3 {
+  scroll-margin-top: 88px;
+}
+.action h3:focus {
+  outline: none;
+}
+.action h3:focus-visible {
+  text-decoration: underline 2px var(--focus);
+  text-underline-offset: 5px;
 }
 .thread h2 {
   font-size: 25px;
@@ -1211,6 +1294,29 @@ textarea {
 .proposed small,
 .statement small {
   color: inherit;
+}
+.proposed.invalid {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+.plan-note {
+  border-radius: var(--inner);
+  padding: var(--s3);
+  font-size: 14px;
+  background: var(--canvas);
+}
+.thread .acknowledged {
+  color: var(--blue);
+  background: var(--cool);
+  border-radius: var(--inner);
+  border: none;
+  padding: var(--s4);
+}
+.acknowledged p {
+  color: inherit;
+}
+.thread .acknowledged .text {
+  color: var(--ink);
 }
 .destination {
   display: grid;
@@ -1361,7 +1467,7 @@ textarea {
 @media (max-height: 530px) and (min-width: 621px) {
   .brief-copy {
     padding-block: 10px;
-    background-size: 32% auto;
+    --scene: 30%;
   }
   .brief .eyebrow,
   .brief-copy p {
@@ -1392,11 +1498,97 @@ textarea {
 .timeline small {
   font-size: 14px;
 }
-@media (max-width: 380px) {
-  .top .mobile .primary {
-    padding-inline: 8px;
+@media (min-width: 951px) {
+  .dashboard .coverage-row {
+    padding-block: 12px;
+    gap: 6px;
   }
-  .top .mobile .primary svg {
-    width: 16px;
+  .dashboard .box-heading {
+    padding-block: 12px;
+    min-height: 58px;
+  }
+  .dashboard .point {
+    padding-block: 13px;
+  }
+  .dashboard .decision {
+    padding-block: 14px;
+  }
+  .dashboard .quiet {
+    padding-block: 14px;
+  }
+  .dashboard .bar {
+    height: 6px;
+  }
+}
+@media (min-width: 900px) {
+  dialog:has(.recovery) {
+    margin: auto;
+    width: min(1100px, 95vw);
+    height: fit-content;
+    max-height: calc(100dvh - 40px);
+    border-radius: var(--corner);
+    animation: none;
+    box-shadow: 0 18px 60px #14281e30;
+  }
+  dialog:has(.recovery)::backdrop {
+    background: #10261fc2;
+  }
+  dialog:has(.recovery) article {
+    min-height: auto;
+  }
+  dialog:has(.recovery) header {
+    margin-bottom: var(--s4);
+  }
+  .thread.recovery {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 0.87fr) minmax(0, 1.24fr);
+    gap: var(--s3) var(--s6);
+  }
+  .recovery .handoff-context {
+    grid-column: 1;
+    border: var(--rule);
+    border-radius: var(--corner);
+    padding: var(--s5);
+    gap: var(--s4);
+  }
+  .recovery .handoff-context .notice {
+    gap: 6px;
+  }
+  .recovery .action {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding: 6px 2px 0 0;
+    border: 0;
+  }
+  .recovery .action h3 {
+    font-size: 21px;
+  }
+  .recovery .action fieldset {
+    gap: var(--s3);
+  }
+  .recovery .destination {
+    padding: 12px 14px;
+  }
+  .recovery .destination b {
+    font-size: 16px;
+  }
+  .recovery .action textarea {
+    min-height: 66px;
+  }
+  .recovery .proposed {
+    gap: var(--s4);
+  }
+  .recovery .proposed strong {
+    display: block;
+    font-size: 19px;
+  }
+  .recovery .proposed div + div {
+    padding-top: var(--s3);
+    border-top: 1px solid #bdcfd9;
+  }
+  .recovery > details,
+  .recovery > button {
+    grid-column: 1;
   }
 }

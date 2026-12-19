@@ -22,7 +22,12 @@ import {
   collected,
 } from "../../packages/domain/index";
 import type { Transaction, Member, Assignment } from "./store";
-import { confirmation, confirmationTime } from "./incidents";
+import {
+  confirmation,
+  confirmationTime,
+  uniqueConfirmation,
+} from "./incidents";
+import { eventsAt } from "./store";
 
 type Action =
   | { [K in Command]: { name: K; input: Input<K> } }[Command]
@@ -327,6 +332,15 @@ export async function apply(
       "CONFIRMATION_REQUIRED",
       required,
     );
+    // Legacy missions lack an immutable event pointer. The same unique
+    // match required by the read path must exist before the guarded read.
+    if (!mission.confirmationEventId)
+      ensure(
+        uniqueConfirmation(mission, await eventsAt(at))?.id ===
+          input.evidenceId,
+        "CONFIRMATION_REQUIRED",
+        required,
+      );
     const ref = at + "#" + input.evidenceId;
     await tx.load("EVENT#" + ref);
     const evidence =
@@ -509,6 +523,13 @@ export async function apply(
         "This delivery report conflicts with the recorded custody.",
         facts,
       );
+    // Version 1 is always the reservation. For new pickups, also distinguish
+    // later reservation revisions from harmless post-collection edits.
+    if (input.version < (m.pickupVersion ?? 2))
+      return incident(
+        "The report refers to a version before collection was confirmed.",
+        facts,
+      );
     m.state = "DELIVERY_REPORTED";
     m.deliveryReportedAt = now;
     delete m.proposal;
@@ -600,6 +621,7 @@ export async function apply(
     n.inTransitQty += q;
     m.state = "IN_TRANSIT";
     m.pickupConfirmedAt = now;
+    m.pickupVersion = m.version + 1;
     move();
     return save("confirmed collection of " + q + " blankets");
   }
