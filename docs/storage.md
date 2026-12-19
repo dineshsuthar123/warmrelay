@@ -41,6 +41,16 @@ A single read/write transaction captures or claims a report. A second tab cannot
 
 A retryable failure starts at 1.5–2 seconds, doubles with jitter and caps at two minutes. The sync metadata keeps the attempt count, last attempt, classification, optional service code and next attempt. HTTP 401 pauses until a fresh authenticated session as the original actor. Business conflicts including destination change, changed custody and key reuse stop automatic replay. Reports at least 24 hours old require human review. Closing the app stops foreground retry. No background delivery is promised.
 
+### Previously affected reports
+
+Open the updated app in the same browser profile and origin, using the original volunteer account. Leave site data in place. The first successful outbox read repairs matching records in the same IndexedDB transaction. If prompted, sign in again. Confirm any disputed destination or expired retry with the coordinator before using **Try now**. An already quarantined entry stays set aside for review.
+
+During `sending`, `lastAttempt` is claim time and `nextAttempt` is lease expiry 30 seconds later. After a failure, `lastAttempt` is the time the failure was observed. The writer sets `nextAttempt` from that timestamp and validates the interval before committing it. Only `retry` uses the backoff deadline for automatic sending. An `auth` claim, including a manual attempt from another tab, requires a session started after the failure. The service separately checks the original actor on every send. A `rejected` record always requires explicit action. The 24-hour limit still uses original creation time. A late outcome must match the sending attempt and original operation.
+
+The previous writer started the clock at claim and ended it after both the request and backoff. The compatibility check only accepts a fully validated version 1 delivery report for this actor in `retry`, `auth` or `rejected`, at attempt seven or later. The start must fall between creation and the current time. The interval must exceed 120 seconds but fit within one lease plus maximum backoff (150 seconds), with at most 120 seconds remaining. Capped backoff was 90–120 seconds. The missing failure time is conservatively bounded by the earlier of the first read and the deadline minus 90 seconds. This bound is saved once so it cannot drift on later reads.
+
+Only that timestamp changes. The deadline, classification, attempt count, code, original key, path, actor, creation time, destination and request body remain intact. The repair sends no new command itself. Unrecognized timing, damaged commands and foreign actors still require review. A failed repair transaction leaves the old record in place. See [paired observations](../EVIDENCE.md#two-repairs) and the [native IndexedDB tests](../tests/e2e/outbox.spec.ts).
+
 ## Verification
 
 Run `npm run db` in a separate terminal if DynamoDB Local is not already running. Then run `npx vitest run tests/integration/storage.test.ts`. The suite uses disposable local tables for authenticated projection and lost-response recovery. It separately checks invalid and legacy records, account isolation, denied storage, quarantine, lease age, backoff and pause conditions.

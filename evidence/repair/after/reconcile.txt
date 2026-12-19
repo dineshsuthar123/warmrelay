@@ -1,0 +1,28 @@
+354555d5f40fcd2f2df199469597c4ce675851a0
+2026-12-19T17:00:09.495Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, WARMRELAY_CAPTURE=local
+
+$ npm.cmd run reconcile
+> warmrelay@0.1.0 reconcile
+> tsx scripts/local.ts reconcile --demo
+
+{
+  table: 'WarmRelay-demo',
+  missions: 0,
+  lots: 2,
+  needs: 3,
+  discrepancies: []
+}
+Exit 0
+
+$ npm.cmd run reconcile -- --practice 5175
+> warmrelay@0.1.0 reconcile
+> tsx scripts/local.ts reconcile --demo --practice 5175
+
+{
+  table: 'WarmRelay-demo-practice-5175',
+  missions: 0,
+  lots: 2,
+  needs: 3,
+  discrepancies: []
+}
+Exit 0

@@ -1,5 +1,11 @@
 # WarmRelay progress
 
+## Release repairs • 19 December 2026, 22:30 IST
+
+Started on `upgrade/drive-workbench` at the reviewed `a1466cf`. Reproduced the capped retry decode failure and the 1024 × 768 overflow. Commit `354555d` fixes both, including compatible recovery of previously stored reports and a stale-tab authentication check. The [release record](EVIDENCE.md) covers 85 passing integration and model tests, 16 passing Playwright scenarios, 12 automated accessibility scans, clean reconciliation, local packaging and the simulated OAuth check. The prior evidence remains below.
+
+No push, deployment or submission was made for this repair. [Authorized AWS access](docs/deployment.md#continuation-checklist) is still pending. The scope remains one campaign and whole bundles.
+
 ## Visual brief follow-up • 19 December 2026 IST
 
 Started at `37e50aa`. All 63 entries in the supplied review manifest matched `1660204`. On the current branch type checking, the production build and 78 integration tests passed before this pass. The original sample had no discrepancies and its windows had closed. A fresh local practice drive on port 5175 keeps its data separate.

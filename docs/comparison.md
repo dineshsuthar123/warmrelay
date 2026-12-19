@@ -1,5 +1,16 @@
 # One drive, two views
 
+## Compact desktop repair at 1024 × 768
+
+| Reviewed source `a1466cf` | Repaired source `354555d` |
+| --- | --- |
+| [![The third row extends below the viewport](../evidence/repair/before/overview-1024.png)](../evidence/repair/before/overview-1024.png) | [![The third row and its receiving window fit](../evidence/repair/after/overview-1024.png)](../evidence/repair/after/overview-1024.png) |
+| The first need starts at 435.031 px. The last ends at 777.734 px. | The first need starts at 419.031 px. The last ends at 761.734 px. |
+
+These views use the same local practice drive and classic scrollbar. The two-line heading remains. At widths from 951 to 1160 CSS pixels, reducing the top inset and overview gap by 4 px each and the brief padding by 4 px per side freed 16 vertical pixels. Each row stayed 114.234 px high. Compare the [same-day](../evidence/repair/after/compact-1024-same-day.png) and [overnight](../evidence/repair/after/compact-1024-overnight.png) display fixtures.
+
+## Earlier design upgrade
+
 Both builds use the fictional local Delhi drive. The three locations requested 32 blankets, with 20 inspected and available across two lots. Timestamps differ because the upgraded screenshots used a separately seeded browser test drive.
 
 ## Coordinator at 1440 × 900

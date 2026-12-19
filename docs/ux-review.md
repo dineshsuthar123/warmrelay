@@ -1,5 +1,17 @@
 # WarmRelay browser review
 
+## Release repair on 19 December
+
+The supplied Linux review of `a1466cf` failed the overview and ran the other nine scenarios separately. The default headless browser here initially fit the overview. A separate reviewer and the implementer each reproduced the reported 777.734 px bottom on Windows with a 15 px scrollbar. That narrowed the heading enough to add a 31.25 px line. [Side-by-side inspection](comparison.md) shows the 16 px spacing correction. Type sizes, receiving information and the original ratio-one assertion are unchanged.
+
+The [new test](../tests/e2e/drive.spec.ts) reserves scrollbar space and supplies fixed lot and receiving windows on an intercepted board read. Both date fixtures require all three full window labels, 20 ready blankets, no horizontal overflow and complete row visibility without scrolling. They ended at 761.734 px. The [regular 1024 view](../evidence/repair/after/board-1024.png) ended at 730.484 px with a single-line heading. The [1440](../evidence/repair/after/board-1440.png) and [1280](../evidence/repair/after/board-1280.png) views retain all needs and the live handoff heading.
+
+I checked the new [390](../evidence/repair/after/board-390.png), [360](../evidence/repair/after/board-360.png) and [720](../evidence/repair/after/board-720.png) captures. The [viewport measurements](../evidence/repair/after/viewports.json) show the first need at 346.66 and 341.66 px on the two phones. The [long location name](../evidence/repair/after/inventory-360.png) wraps within the card. The [200% view](../evidence/repair/after/zoom-200.png) shows the original named drive with closed windows. Focus returned to the originating row on Escape. Reduced motion, loading, network recovery and capacity limits are covered in the [unfiltered run](../evidence/repair/after/browser.txt). The [loading](../evidence/repair/after/loading-1440.png) and [limit](../evidence/repair/after/workspace-limit-1440.png) captures use a delayed request and injected error respectively.
+
+I also checked the [destination decision](../evidence/repair/after/recovery-1440.png), [volunteer mission](../evidence/repair/after/mission-360.png), [saved device report](../evidence/repair/after/offline-360.png), [server acknowledgement](../evidence/repair/after/reported-390.png) and [incident review](../evidence/repair/after/incident-1440.png) from the disposable drive. The accepted site remains visible during a proposal. Device storage and server acknowledgement remain distinct from confirmed receipt. The complete suite passed 16 scenarios with 12 empty axe violation lists. No native keyboard, human screen-reader or Safari session was run.
+
+## Earlier workbench review
+
 A separate coding agent reviewed the baseline and the upgraded flows in local Chromium. These are browser checks using fictional drive data. All eight Playwright cases passed on 17 December 2026 at `f2351bbc331ee65989962957129a04d522fbb62f`. The [independent run log](../evidence/upgrade/after/browser-independent.txt) records that pass. The same suite passed again at `60860e5` after minor copy, search and timestamp adjustments. A recording then caught a short false unavailable screen before the device read finished. The first upgrade at `d039758` added a DOM observer for this transition. Screenshots here now come from the 19 December follow-up. The final local reconciliation covered four missions, three lots and four needs with no discrepancies. No usability study or certification was performed.
 
 ## Review against the supplied visual brief

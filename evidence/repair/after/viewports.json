@@ -1,0 +1,44 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "splitWords": [],
+    "firstNeedTop": 394.28125,
+    "lastNeedBottom": 736.984375
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "splitWords": [],
+    "firstNeedTop": 385.28125,
+    "lastNeedBottom": 727.984375
+  },
+  {
+    "width": 1024,
+    "height": 768,
+    "splitWords": [],
+    "firstNeedTop": 387.78125,
+    "lastNeedBottom": 730.484375
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "splitWords": [],
+    "firstNeedTop": 346.65625,
+    "lastNeedBottom": 810.53125
+  },
+  {
+    "width": 360,
+    "height": 800,
+    "splitWords": [],
+    "firstNeedTop": 341.65625,
+    "lastNeedBottom": 834.828125
+  },
+  {
+    "width": 720,
+    "height": 450,
+    "splitWords": [],
+    "firstNeedTop": 299.546875,
+    "lastNeedBottom": 729.25
+  }
+]

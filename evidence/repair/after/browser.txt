@@ -1,0 +1,79 @@
+354555d5f40fcd2f2df199469597c4ce675851a0
+2026-12-19T16:59:05.080Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, WARMRELAY_CAPTURE=local
+
+$ npm.cmd run e2e
+> warmrelay@0.1.0 e2e
+> playwright test
+
+
+Running 16 tests using 1 worker
+
+First need top at 390x844 346.65625 CSS px
+axe mobile workbench []
+axe board []
+200% document zoom opens match. Also checked 720x450 reflow.
+axe review []
+50 sequential warm GET board p50/p95/p99 ms 12.5 16.3 17.8
+  ok  1 tests\e2e\drive.spec.ts:40:1 › Preview, authenticated board, responsive layouts, keyboard and API latency (3.7s)
+1024x768 same-day [{"top":419.03125,"height":114.234375,"bottom":533.265625},{"top":533.265625,"height":114.234375,"bottom":647.5},{"top":647.5,"height":114.234375,"bottom":761.734375}]
+1024x768 overnight [{"top":419.03125,"height":114.234375,"bottom":533.265625},{"top":533.265625,"height":114.234375,"bottom":647.5},{"top":647.5,"height":114.234375,"bottom":761.734375}]
+  ok  2 tests\e2e\drive.spec.ts:206:1 › Compact overview keeps full same-day and overnight windows beside a desktop scrollbar (606ms)
+axe claim []
+Two browsers [ 409, 200 ]
+axe reserved []
+Pickup HTTP response dropped after 200, retry same key true
+axe destination recovery []
+Report delivery target height at 360px 48
+Offline reload restored the assignment without a transient unavailable screen.
+Original report replayed once after account switch
+axe reported delivery []
+axe receipt []
+L1 delivered 12 B fulfilled 12 audit [
+  'receipts',
+  'delivery-reports',
+  'reroute-acceptances',
+  'reroute-proposals',
+  'amend',
+  'pickup',
+  'reserve'
+]
+Volunteer draft survived receipt from another actor. Stale submission blocked until explicitly discarded.
+axe history []
+  ok  3 tests\e2e\drive.spec.ts:259:1 › Concurrent claim, lost pickup response, changed demand, reroute, offline reload, account isolation, receipt replay (7.9s)
+After a real 401 the volunteer tab could no longer reopen its prior assignment offline.
+axe incident review []
+Quota prevented unsaved dispatch. Two statements retained, one resolved against a full return. All physical counters unchanged by disposition.
+Two offline tabs retained one report through 401. Mismatch left 8 in transit. Full return restored 8 available.
+  ok  4 tests\e2e\drive.spec.ts:620:1 › Cross-tab outbox, auth failure, mismatch and coordinator full return (7.3s)
+axe stock form []
+503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work after simulated SVG failure.
+  ok  5 tests\e2e\drive.spec.ts:868:1 › Service failure preserves input, same-key recovery, locations, adjustments, need form and broken schematic (2.5s)
+Denied IDB open and session access. Failed only at pending write. Invalid JSON and mismatched report path retained for review. No command sent.
+  ok  6 tests\e2e\drive.spec.ts:978:1 › Storage failure gates unsafe claims and corrupt actions survive for review while live reads continue (1.8s)
+Changed version review preserved both drafts, shared L2 verified across B and C. Real acceptance 409 NEED_REQUIRES_REVIEW
+  ok  7 tests\e2e\drive.spec.ts:1126:1 › Drafts survive polls and explicit review. Shared lot, excess and a real acceptance conflict (11.5s)
+After 25 hours and an auth failure only explicit same-actor retry replayed the already committed key.
+Legacy intent preserved for three attempts. Injected 503 and 409. Real late report recorded as an incident with no custody reversal.
+  ok  8 tests\e2e\drive.spec.ts:1333:1 › Legacy report preserved through transient failure, rejection, reload and deliberate same-key recovery (2.9s)
+  ok  9 tests\e2e\drive.spec.ts:1434:1 › A real cross-tab logout hides coordinator activity and prevents offline fallback after denial (727ms)
+  ok 10 tests\e2e\drive.spec.ts:1464:1 › Incomplete mission links cannot select a stock suggestion and narrow receiving headers stay intact (551ms)
+axe workspace limit (injected 503) []
+Final UI reconciliation {
+  table: 'WarmRelayTestUIa8884304-9a19-4c59-b424-70c86dfbdb91',
+  missions: 4,
+  lots: 3,
+  needs: 4,
+  discrepancies: []
+}
+  ok 11 tests\e2e\drive.spec.ts:1494:1 › Slow live fetch, recoverable outage and workspace-limit screen with no partial totals (878ms)
+IDB 7 retry elapsed 20000 write ready fresh read ready
+  ok 12 tests\e2e\outbox.spec.ts:67:3 › Capped attempt 7 survives retry write and a fresh page (283ms)
+IDB 8 auth elapsed 10000 write ready fresh read ready
+  ok 13 tests\e2e\outbox.spec.ts:67:3 › Capped attempt 8 survives auth write and a fresh page (268ms)
+IDB 25 rejected elapsed 15000 write ready fresh read ready
+  ok 14 tests\e2e\outbox.spec.ts:67:3 › Capped attempt 25 survives rejected write and a fresh page (270ms)
+  ok 15 tests\e2e\outbox.spec.ts:165:1 › A failed write leaves the active lease intact until another tab can claim it (259ms)
+  ok 16 tests\e2e\outbox.spec.ts:195:1 › Old overlong failures recover once without bypassing age, auth or rejection (306ms)
+
+  16 passed (44.6s)
+Exit 0

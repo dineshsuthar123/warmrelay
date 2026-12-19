@@ -1,0 +1,31 @@
+354555d5f40fcd2f2df199469597c4ce675851a0
+2026-12-19T16:58:38.603Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, WARMRELAY_CAPTURE=local
+
+$ npm.cmd run typecheck
+> warmrelay@0.1.0 typecheck
+> tsc
+Exit 0
+
+$ npm.cmd run build
+> warmrelay@0.1.0 build
+> vite build --config apps/web/vite.config.ts
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2385 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.53 kB │ gzip:   0.33 kB
+dist/sw.js                                                   0.90 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2   14.90 kB
+dist/assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2        24.53 kB
+dist/assets/index-D9Y-E95O.css                              38.67 kB │ gzip:  11.08 kB
+dist/assets/oidc-client-ts-Unqf1BKj.js                      67.45 kB │ gzip:  17.04 kB
+dist/assets/index-DgBNzzbT.js                              452.99 kB │ gzip: 137.58 kB
+
+✓ built in 416ms
+Exit 0
+
+$ npm.cmd audit
+found 0 vulnerabilities
+Exit 0

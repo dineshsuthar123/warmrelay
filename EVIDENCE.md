@@ -1,6 +1,46 @@
-# WarmRelay upgrade verification
+# WarmRelay release verification
 
-**Local candidate** • `7ca3019918e2c9586bcabf9525fe3700d386c43e` on `upgrade/drive-workbench`, 19 December 2026 IST. Windows, Node 24.23.0, DynamoDB Local 3.3.1 and Chromium 160.0.8195.19. The evidence commit follows the tested source. The application and AWS infrastructure use the existing lockfile. No deployed URL or managed-service result is available.
+**Repaired local candidate** • `354555d5f40fcd2f2df199469597c4ce675851a0` on `upgrade/drive-workbench`. Tested 19 December 2026 IST. The next commit adds documentation and evidence only. The single campaign, blanket SKU, full-quantity rules, backend, SAM template and lockfile are unchanged.
+
+The supplied independent review of `a1466cfb7b38d0040ecb1a8f63418b12b0dcd12c` passed 84 integration tests. Its first browser case failed, so the nine skipped cases were run separately and passed. The earlier Windows run below used a different browser environment. This pass reproduced both findings against that exact reviewed commit before changing source.
+
+## Two repairs
+
+| Observation | [Before](evidence/repair/before/probe.json) | [After](evidence/repair/after/probe.json) |
+| --- | --- | --- |
+| Attempt 7, 20,000 ms elapsed and 119,700 ms of backoff | 139,700 ms between persisted timestamps. Write returned `ready`, fresh read returned `recovery-required`. | 119,700 ms between persisted timestamps. Write and fresh read both returned `ready`. The original deadline remains 139,700 ms from request start. |
+| 1024 × 768, classic 15 px scrollbar, two-line heading | [Third row ends at 777.734 px](evidence/repair/before/overview-1024.png) | [Third row ends at 761.734 px](evidence/repair/after/overview-1024.png). All three fit, with 6.266 px to spare. |
+
+The paired probes used Chromium 160.0.8195.19, a fresh browser context, the local practice drive for layout, and an isolated blank page with the bundled persistence module and real IndexedDB. The probe showed scrollbars by omitting Chromium’s default `--hide-scrollbars` and disabling overlay scrollbars. Layout arrays in the JSON contain x, y, width, height and bottom in CSS pixels. The clock advance and 0.99 jitter sample were controlled. Stored identity was intact both times. This reproduced a decode failure without deleting a report or moving inventory.
+
+The [browser regression](tests/e2e/outbox.spec.ts) seeds the previous attempt, claims the next through the outbox, writes its failure and reads it in another page. Attempts 7, 8 and 25 cover retry, authentication and rejection with 20, 10 and 15 seconds elapsed. It checks exact due time, the 30-second lease, stale completions, a rejected metadata write, same-actor sign-in gating and the 24-hour cutoff. [Recovery rules](docs/storage.md#previously-affected-reports) describe which old records can be normalized. [Visual checks](docs/ux-review.md) cover both date fixtures and all six viewports.
+
+## Unfiltered local run
+
+| Check | Result |
+| --- | --- |
+| [Environment and locked install](evidence/repair/after/setup.txt) | Windows x64, Node 24.23.0, npm 11.21.3, Java 21.0.9, DynamoDB Local 3.3.1. The running development servers locked esbuild on the first install. Stopping those servers released it. The clean install passed, with an npm allowScripts warning for esbuild. Both servers resumed on the same tables. |
+| [Build and audit](evidence/repair/after/build.txt) | TypeScript and production build passed. npm audit reported zero known vulnerabilities at run time. |
+| [Integration and model tests](evidence/repair/after/integration.txt) | 85/85 in 10 files, 15.62 s. Warnings accompany deliberate drift, an interrupted commit and a bad active slot. |
+| [Complete Playwright run](evidence/repair/after/browser.txt) | 16/16 in 44.6 s, no exclusions or skips. All ten original cases, the compact overview and five IndexedDB cases ran. All 12 axe scans reported zero violations. The browser table reconciled 4 missions, 3 lots and 4 needs with zero discrepancies before removal. |
+| [Full browser zoom](evidence/repair/after/zoom.txt) | Chrome for Testing 156.0.8078.4 at 200%. No horizontal overflow and focus restored after closing nested dialogs. |
+| [Final local reconciliation](evidence/repair/after/reconcile.txt) | Named drive and separate practice drive each had 0 missions, 2 lots, 3 needs, zero discrepancies. Neither was reset or reseeded. |
+| [Deployment preparation](evidence/repair/after/prepare.txt) | Preflight checked 5 hashed assets and 4 shell files. Both Lambda bundles loaded. The API rejected anonymous role headers locally. SAM 1.175.0 lint and build passed. Local Chromium exercised the template CSP and a simulated, deliberately denied PKCE exchange. |
+
+The [AWS checklist](docs/deployment.md#continuation-checklist) is pending. No CLI profile was configured. Account identity, quota, deployment, anonymous HTTP checks against a deployed site, real Cognito sessions, managed contention and scheduled expiry remain unverified. Native mobile keyboards, Safari and human screen readers remain untested.
+
+The logs contain commands, source, UTC times and exit codes. Host paths and terminal escapes were removed. DynamoDB Local was already running on port 8000. The test fixtures created disposable tables. `WARMRELAY_CAPTURE=local` kept the earlier evidence intact. Selected fresh captures were copied into `evidence/repair/after`. To identify the local documentation commit and check the comparison at that commit, run the following in PowerShell.
+
+```powershell
+git rev-parse HEAD
+git diff --exit-code 354555d5f40fcd2f2df199469597c4ce675851a0 HEAD -- . ':(exclude)*.md' ':(exclude)evidence/**'
+```
+
+## Historical workbench qualification
+
+The following sections and video describe the previous local build. Use the results above for the repaired candidate.
+
+**Previous local candidate** • `7ca3019918e2c9586bcabf9525fe3700d386c43e` on `upgrade/drive-workbench`, 19 December 2026 IST. Windows, Node 24.23.0, DynamoDB Local 3.3.1 and Chromium 160.0.8195.19. The evidence commit follows the tested source. The application and AWS infrastructure use the existing lockfile. No deployed URL or managed-service result is available.
 
 [Watch the local rehearsal](evidence/upgrade/after/local-walkthrough.mp4) · [Visual comparison](docs/comparison.md) · [Independent browser review](docs/ux-review.md) · [AWS continuation](docs/deployment.md#continuation-checklist)
 
@@ -56,4 +96,4 @@ The [94.36-second local walkthrough](evidence/upgrade/after/local-walkthrough.mp
 
 The local adapter skips the OIDC import. The cloud path imports it during authentication. The service worker precaches both hashed scripts. [Five fresh unthrottled contexts](evidence/upgrade/after/lab.txt) showed the first receiving need in 199–219 ms, median 217 ms, on the original local preview with closed receiving windows. Unexpected shift sums were zero through the following second. The same log lists palette contrast, including white on clay at 6.29 and muted text on the surface at 6.22. [Fifty sequential local board reads](evidence/upgrade/after/latency.json) gave p50/p95/p99 of 14.7/19.3/20.3 ms. These are loopback observations only.
 
-[Device recovery](docs/storage.md) requires a trusted browser. Eviction can remove local data, and automatic retry pauses after 24 hours. [Incident handling](docs/incidents.md) excludes partial settlement and losses. The small-drive projection stops at 501 records in an operational category. [Managed AWS verification](docs/deployment.md#continuation-checklist), any publication and event submission are pending. No push or visibility change was made for this upgrade.
+[Device recovery](docs/storage.md) requires a trusted browser. Eviction can remove local data, and automatic retry pauses after 24 hours. [Incident handling](docs/incidents.md) excludes partial settlement and losses. The small-drive projection stops at 501 records in an operational category. [Managed AWS verification](docs/deployment.md#continuation-checklist), any publication and event submission are pending. The subsequent review used the pushed private branch at `a1466cf`. The repair remains local.

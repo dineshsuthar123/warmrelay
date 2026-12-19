@@ -1,0 +1,153 @@
+{
+  "source": "354555d5f40fcd2f2df199469597c4ce675851a0",
+  "timestamp": "2026-12-19T16:59:00.319Z",
+  "browser": "160.0.8195.19",
+  "layout": {
+    "height": 768,
+    "scrollY": 0,
+    "items": [
+      [
+        "top",
+        [
+          132,
+          0,
+          877,
+          82,
+          82
+        ],
+        "Delhi winter drive\nFictional sample drive\nSynced 22:29 IST\nRecord stock\nRecord need"
+      ],
+      [
+        "brief-copy",
+        [
+          153,
+          99,
+          835,
+          136.21875,
+          235.21875
+        ],
+        "DRIVE BRIEF\n/\n19 DEC\n32 blankets requested. 20 ready for collection.\n\nEach match uses shared stock. A volunteer’s claim reserves the blankets."
+      ],
+      [
+        "",
+        [
+          177,
+          136,
+          511.546875,
+          62.5,
+          198.5
+        ],
+        "32 blankets requested. 20 ready for collection."
+      ],
+      [
+        "",
+        [
+          177,
+          202.5,
+          495.796875,
+          20.71875,
+          223.21875
+        ],
+        "Each match uses shared stock. A volunteer’s claim reserves the blankets."
+      ],
+      [
+        "ledger",
+        [
+          153,
+          235.21875,
+          835,
+          92.96875,
+          328.1875
+        ],
+        "20\nAvailable\n0\nReserved\n0\nWith volunteer\n0\nAwaiting receipt\n0\nConfirmed received"
+      ],
+      [
+        "box-heading",
+        [
+          153,
+          346.1875,
+          525.78125,
+          72.84375,
+          419.03125
+        ],
+        "Receiving needs\n3\n6 possible matches · shared stock\nView all"
+      ],
+      [
+        "coverage-row",
+        [
+          153,
+          419.03125,
+          525.78125,
+          114.234375,
+          533.265625
+        ],
+        "Site A\nHigh priority\nOpen\n12 requested\n0 received\n0 committed\n12 unassigned\n19 Dec · 13:48 – 20 Dec · 04:18\nConfirmed 8h ago\n2 matches"
+      ],
+      [
+        "row wrap metadata",
+        [
+          171,
+          502.421875,
+          489.78125,
+          18.84375,
+          521.265625
+        ],
+        "19 Dec · 13:48 – 20 Dec · 04:18\nConfirmed 8h ago\n2 matches"
+      ],
+      [
+        "coverage-row",
+        [
+          153,
+          533.265625,
+          525.78125,
+          114.234375,
+          647.5
+        ],
+        "Site C\nOpen\n8 requested\n0 received\n0 committed\n8 unassigned\n19 Dec · 13:48 – 20 Dec · 05:18\nConfirmed 8h ago\n2 matches"
+      ],
+      [
+        "row wrap metadata",
+        [
+          171,
+          616.65625,
+          489.78125,
+          18.84375,
+          635.5
+        ],
+        "19 Dec · 13:48 – 20 Dec · 05:18\nConfirmed 8h ago\n2 matches"
+      ],
+      [
+        "coverage-row",
+        [
+          153,
+          647.5,
+          525.78125,
+          114.234375,
+          761.734375
+        ],
+        "Site B\nOpen\n12 requested\n0 received\n0 committed\n12 unassigned\n19 Dec · 13:48 – 20 Dec · 06:18\nConfirmed 8h ago\n2 matches"
+      ],
+      [
+        "row wrap metadata",
+        [
+          171,
+          730.890625,
+          489.78125,
+          18.84375,
+          749.734375
+        ],
+        "19 Dec · 13:48 – 20 Dec · 06:18\nConfirmed 8h ago\n2 matches"
+      ]
+    ]
+  },
+  "outbox": {
+    "attempt": 7,
+    "elapsed": 20000,
+    "backoff": 119700,
+    "startToDue": 139700,
+    "persistedSpan": 119700,
+    "write": "ready",
+    "read": "ready",
+    "storedIdentityIntact": true
+  }
+}
