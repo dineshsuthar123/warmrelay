@@ -1,5 +1,60 @@
 # WarmRelay release verification
 
+## Working cloth · 20 December 2026 IST
+
+**Local implementation on `experience/working-cloth`.** [Desktop arrival](evidence/cloth/after/arrival-1440.mp4) · [Portrait arrival](evidence/cloth/after/arrival-390.mp4) · [Task walkthrough](evidence/cloth/after/walkthrough.mp4) · [Before and after](docs/comparison.md) · [Controls, data and design](docs/working-cloth.md) · [Visual review](docs/ux-review.md)
+
+### Which source ran
+
+- The preserved branch started at `9c03596c6b8c0bcb9f0df731f9a0df548927d7d9`. The [before captures](evidence/cloth/before/) came from that tree on the public practice preview. The first implementation commit `3b81608` addressed the arrival. The next, `1bf0469`, opened individual requests onto their possible sources.
+- At `b89348541284e11d01539ec5a2d580b88780563f`, the [first full browser run](evidence/cloth/after/initial-browser.txt) passed 23/24. The role query saw both sound buttons during playback. The [initial zoom run](evidence/cloth/after/initial-zoom.txt) also caught overflow. A diagnostic repeat measured 31 px at the document edge while the camera moved toward an open site. Both dialogs had zero overflow. The repair adds explicit aria-hidden to inert controls and constrains projected label centers by the usable button width. The assertions are unchanged.
+- **Final tested source** is `8ce5f64d62bcd8206c7b1bd61260017dc897fe87`. It supplied the final typecheck, production build, unfiltered suites, local packaging, measurements, stills and videos. The following commit contains documentation and evidence only. Check with `git diff --exit-code 8ce5f64 HEAD -- . ':(exclude)*.md' ':(exclude)evidence/**'`. The services, contracts, infrastructure, storage, sync hook, package manifest and lockfile have no changes from the Atlas baseline.
+
+### Local gates
+
+[Environment](evidence/cloth/after/setup.txt) was Windows x64, Node 24.23.0, npm 11.21.3, Java 21.0.9 and DynamoDB Local 3.3.1. Logs include commands, commit, UTC start and exit codes. Playwright used Chromium 160.0.8195.19. User profile paths have been removed.
+
+| Check | Observation |
+| --- | --- |
+| [Clean install](evidence/cloth/after/clean-install.txt) and [final build](evidence/cloth/after/build.txt) | A fresh directory with the unchanged manifests installed 133 packages on b893485. npm warned about the esbuild install script. The workspace passed typecheck, Vite production build and audit with zero reported vulnerabilities on 8ce5f64. Vite still warns about chunks above 500 kB. |
+| [Integration and models](evidence/cloth/after/integration.txt) | 87/87 across ten files. Includes transaction contention, same-key recovery, expiry, authorization, incident evidence and inventory/demand invariants. Expected fault injections produce diagnostic error output. |
+| [Full browser run](evidence/cloth/after/browser.txt) | 24/24, one worker, no filters or skips. Five Atlas scenarios, three cloth scenarios, eleven drive workflows and five durable outbox scenarios. Thirteen axe scans reported zero violations. Keyboard review covered skip, replay, quality, request inspection, match review, dialog dismissal and focus restoration. |
+| [Real browser tab zoom and development StrictMode](evidence/cloth/after/zoom.txt) | Chrome for Testing 156.0.8078.4 changed 1422 × 804 to 711 × 402 CSS px at 200%. Zero horizontal overflow for the page and both open dialogs. Focus returned. StrictMode cycled keyboard inspection three times, switched Flat to Balanced and ended with one canvas and zero page errors. |
+| [Reconciliation](evidence/cloth/after/reconcile.txt) | The [disposable UI run](evidence/cloth/after/browser.txt) ended with four missions, three lots, four needs and zero discrepancies. Original 5173 and practice 5175 each had zero missions, two lots, three needs and zero discrepancies. Neither was reset. The [80.44 s recording](evidence/cloth/after/walkthrough.mp4) used a separate temporary table. Its [own reconciliation](evidence/cloth/after/film.txt) found one mission, two lots, three needs and zero discrepancies. |
+| [Packaging](evidence/cloth/after/prepare.txt) | Local preflight allowed 16 hashed assets and four shell files. Both Lambda bundles loaded. The API rejected anonymous role-header access on a private route. PKCE used simulated endpoints and a rejected exchange. SAM 1.175.0 lint and build passed using prebundled code. AWS CLI version only. No managed identity, origin, role, transaction, scheduler or cloud checks. |
+
+Inspection covered all six pairings without issuing a mutation or changing lots, missions or requests. A priority reversal during polling retained the focused request and updated its facts. The tests include the receiving role, public touch inspection, unavailable totals, full correction scope, the 500-record workspace limit and an injected over-limit response. Variants with 0, 1, 30 and 500 requests, long labels, both kinds of excess, expired stock and a spent lot are read projections. These fixtures do not simulate successful writes. The workflow suite runs real local claims, a lost committed response, changed demand, a proposal and acceptance, offline reload, reauthentication, tab and actor isolation, receipt, return and incident review.
+
+### Arrival and layout
+
+The [frame capture script](scripts/cloth-trace.mjs) samples browser rectangles and opt-in renderer telemetry separately. The uninterrupted clips include at least the last two seconds of the film and two seconds at home. The final authored time was 16 s in both natural runs. The canvas and stage stayed connected. All five visible labels already had projected coordinates, the incoming controls were inert through arrival, and the last film and first home renders had equal camera poses, exposure and DPR. No replacement or blank frame was apparent in the inspected recordings.
+
+| CSS viewport | Before | Final stationary commit through the following two seconds |
+| --- | --- | --- |
+| [1440 × 900](evidence/cloth/before/arrival-1440.json) | Height stepped 900 → 810. The first site initially had no projected x value. | [1440 × 810 at (0, 0)](evidence/cloth/after/trace-1440.json). Maximum bounds and anchor deltas both 0 px. |
+| [390 × 844](evidence/cloth/before/arrival-390.json) | Top stepped 454 → 133.234, height 390 → 366.594. Fallback x was also visible. | [390 × 366.594 at (0, 133.234)](evidence/cloth/after/trace-390.json). Maximum bounds and anchor deltas both 0 px. |
+
+A [separate portrait run](evidence/cloth/after/trace-adjusted.json) resized to 844 × 390 and back, paused and resumed via simulated document visibility events and shifted the view in the final shot. The angle survived. Maximum bounds delta was 0 px and the still-settling anchors moved 0.224 px. Its 1269.2 ms gap includes the deliberate pause. The headless lifecycle command alone did not emit a visibility change. Native app backgrounding remains unverified.
+
+[Measured practice geometry](evidence/cloth/after/geometry.json) uses reduced motion with the register aligned to the viewport. At 1024 × 768 all three complete fields end by 716.55 px. The first field ends at 637.23 px on 390 × 844 and 637.55 px on 360 × 800. All five measured widths had zero document overflow. The [browser suite](evidence/cloth/after/browser.txt) also covers 1280 × 800 and 720 × 450 landscape, full visibility on desktop and [same-day](evidence/cloth/after/cloth-1024-same-day.png) and [overnight](evidence/cloth/after/cloth-1024-overnight.png) windows. The [wide hem](evidence/cloth/after/hem-1440.png), [portrait hem](evidence/cloth/after/hem-390.png) and [practice view](evidence/cloth/after/practice-390.png) are public, read-only captures after skip.
+
+### Motion and cost
+
+[Phase log](evidence/cloth/after/trace.txt) on AMD Ryzen 7 8845HS, Windows, 15 GiB reported RAM, Chromium 160.0.8195.19. WebGL used ANGLE Vulkan SwiftShader Device (Subzero), software rendering. Each run started with a fresh browser context on loopback with video recording, rAF sampling, long-task and layout-shift observers enabled. Desktop overlapped local packaging. Intervals below are renderer submission gaps in milliseconds. The trace includes stalls over 450 ms and assigns crossing intervals to their ending phase. It cannot establish GPU presentation rate or field CLS.
+
+| View and selected tier | First film draw | Active median / p95 / max | Arrival median / p95 / max | Active / arrival long tasks | Idle draws after inspection |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1440 × 900 Rich, render DPR 1 → 0.65 | 720 ms | 134.3 / 197.6 / 353.6 | 148.6 / 173.2 / 173.2 | 113 / 15 | 0 in 5906 ms |
+| 390 × 844 Balanced, emulated device DPR 3, render DPR 1 → 0.8 | 557 ms | 60.1 / 91.0 / 192.8 | 84.4 / 101.6 / 110.5 | 148 / 27 | 0 in 5913 ms |
+
+The 60 and 30 fps design targets were missed on software WebGL. The scene uses demand rendering, compares the bounded anonymous projection across polls, suppresses offscreen work and limits render resolution after two slow sampling windows. The lower surface adds no canvas. Loading, active and arrival shift sums together were about 0.0446 desktop and 0.0388 portrait. The first two home seconds each measured zero. Opening and closing inline content produced separate shift sums of 0.0452 and 0.2489 with programmatic activation. These measurements include intentional reflow.
+
+Three local opens took 29.3, 28.4 and 174.5 ms desktop, and 15.3, 28.0 and 23.9 ms portrait to a second animation callback. These samples include instrumentation and do not measure display latency. Inspection recorded three desktop submissions and no portrait submissions. Only the normal public GET endpoint appeared. The [previous](evidence/atlas/after/build.txt) and [new](evidence/cloth/after/build.txt) builds differ by +2.37 kB gzip entry JS, +0.36 kB gzip scene JS and +3.76 kB gzip CSS. The four added WebPs total 184,376 bytes. The model and dependencies are unchanged.
+
+The [separate lab run](evidence/cloth/after/lab.txt) measured 264–296 ms to the first receiving control across five fresh reduced-motion portrait contexts with zero shift sum through the next second. Skip appeared at 380 ms desktop and 366 ms portrait. On return from a site, Rich and Balanced took about four seconds to register a quiet 750 ms interval, then recorded zero WebGL draws for the next two seconds. The previous continuing Balanced idle activity did not recur in this sample. Both public views and Flat also recorded zero during that interval. Sampled opaque text ratios bottomed at 4.85. This is a spot check.
+
+**Limits.** The [task walkthrough](evidence/cloth/after/walkthrough.mp4) shows scripted use of the local application with fictional data and an emulated connection loss. [Recording log](evidence/cloth/after/film.txt). No physical phone, native keyboard, Safari, human screen-reader, hardware GPU or field study was performed. One organization, one campaign, blankets only, full quantities, 500 records per operational category including terminal records, recent activity only and a 24-hour automatic replay pause. No push, merge, deployment, public preview or submission was performed in this pass. Earlier evidence follows.
+
 ## Warmth Atlas · 19 December 2026 IST
 
 **Local candidate** on `experience/warmth-atlas`. [76-second walkthrough](evidence/atlas/after/walkthrough.mp4) · [Uninterrupted opening](evidence/atlas/after/intro.mp4) · [Design and controls](docs/warmth-atlas.md) · [Rebuild the model](docs/atlas-assets.md) · [Visual review](docs/ux-review.md).

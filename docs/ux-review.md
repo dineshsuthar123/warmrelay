@@ -1,5 +1,15 @@
 # WarmRelay browser review
 
+## Working cloth review
+
+[Design and task guide](working-cloth.md) · [Commands and measurements](../EVIDENCE.md)
+
+- **Identity.** [The desktop view without a wordmark](../evidence/cloth/after/working-1440.png) continues the textile edge, copper thread and folded collection stack. The loose arrow is labeled. The leading quantity and the other needs remain readable with motion disabled.
+- **First action.** [At 1024](../evidence/cloth/after/working-1024.png) three complete requests fit when the cloth is aligned with the viewport. One activation reveals [the two lots and their points](../evidence/cloth/after/source-1024.png). The visible focus rectangle follows the actual button. The order stays stable while the board refreshes.
+- **Smaller displays.** [Portrait](../evidence/cloth/after/working-360.png) puts the stack beside the headline with the first field beneath. [Long labels](../evidence/cloth/after/long-390.png) grow vertically. [Landscape](../evidence/cloth/after/working-720.png) continues down the page using normal scrolling. A [tablet](../evidence/cloth/after/working-768.png) keeps nearby requests visible together.
+- **Consequences.** Compare [the proposed site](../evidence/cloth/after/proposal-390.png), [device-only report](../evidence/cloth/after/offline-360.png), [reported delivery](../evidence/cloth/after/reported-390.png) and [receipt evidence](../evidence/cloth/after/activity-1440.png). The accepted site and explicit next step remain visible. Inventory and the event history have separate reading layouts.
+- **Bypass.** [Reduced motion](../evidence/cloth/after/stills-390.png) and [graphics fallback](../evidence/cloth/after/fallback-1280.png) retain real controls. The [workspace limit](../evidence/cloth/after/workspace-limit-1440.png) withholds partial totals. See the [arrival measurements](../EVIDENCE.md) for transition continuity and performance limits.
+
 ## Warmth Atlas review
 
 The [opening](../evidence/atlas/after/intro.mp4) and [walkthrough](../evidence/atlas/after/walkthrough.mp4) show motion. The reduced-motion captures below test the alternative composition with the same HTML. Captures are local fictional data.

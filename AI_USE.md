@@ -1,5 +1,7 @@
 # AI assistance
 
+For the working cloth pass Codex used the supplied visual study and written brief to implement the transition, read model, controls, responsive styling, regression checks and recording. OpenAI image generation produced new textile artwork. Four compressed WebP pieces supply the hem, fabric grain, folded stack and fringed edging. Browser scripts supplied the fictional workflow evidence. The artwork contains no application data. No AI makes operational decisions.
+
 OpenAI Codex read the supplied product and research briefs, implemented the application and infrastructure, authored the schematic, generated test cases and documentation, and drove Chromium and local verification tools. Separate Codex agents implemented the domain and AWS packaging, and conducted an independent code and data review. The review was performed by software agents. No independent human usability session or partner validation is represented here.
 
 The short rehearsal uses Playwright to operate the running product. FFmpeg added descriptive captions to that browser recording. All people, places and item counts in the application are synthetic. The app uses deterministic matching and transactional commands. No AI service decides inventory, custody or receipt.

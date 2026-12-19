@@ -2,13 +2,17 @@
 
 **Keep warmth moving.**
 
-[Watch the opening](evidence/atlas/after/intro.mp4) · [Explore the Warmth Atlas](docs/warmth-atlas.md) · [Build the textile assets](docs/atlas-assets.md)
+[Watch the opening](evidence/cloth/after/arrival-1440.mp4) · [Explore the working cloth](docs/working-cloth.md) · [Explore the Warmth Atlas](docs/warmth-atlas.md) · [Build the textile assets](docs/atlas-assets.md)
 
 Three sites request 32 blankets. Two collection points have 20. The coordinator can see who holds each bundle, which sites still need a commitment, and which counts a receiving team must confirm. When a request changes during collection, a new destination takes effect only after the volunteer accepts it.
 
-[Watch the captioned local walkthrough](evidence/atlas/after/walkthrough.mp4) · [Before and after](docs/comparison.md) · [Test evidence](EVIDENCE.md) · [Deployment guide](docs/deployment.md) · [API](packages/contracts/openapi.json) · [Handoff rules](docs/domain.md)
+[Watch the captioned local walkthrough](evidence/cloth/after/walkthrough.mp4) · [Before and after](docs/comparison.md) · [Test evidence](EVIDENCE.md) · [Deployment guide](docs/deployment.md) · [API](packages/contracts/openapi.json) · [Handoff rules](docs/domain.md)
 
-![WarmRelay textile atlas showing three receiving halls and two collection depots](evidence/atlas/after/board-1440.png)
+![The textile Atlas with receiving halls and collection depots](evidence/cloth/after/board-1440.png)
+
+Scroll below the city to see the stock pool and three requests. Open a request to compare lots from the same pool. Selecting a possible match reserves nothing. The practice snapshot below uses fictional quantities. Its collection windows can expire.
+
+![Shared stock and three receiving requests on the working cloth](evidence/cloth/after/working-1024.png)
 
 One organization, one campaign and one SKU. Delhi locations, identities and quantities are fictional. The local product uses the AWS SDK and DynamoDB Local. The AWS deployment is prepared and unverified. There is no public instance.
 
@@ -119,10 +123,10 @@ npm run reconcile
 
 For an additional browser-level 200% reflow check, install full Playwright Chromium with `npx playwright install chromium` or set `CHROMIUM_TEST_PATH` to a full Chrome for Testing executable. Run `node scripts/zoom.mjs` with the named sample drive running on 5173. It uses a temporary browser profile and generates a local test extension to change tab zoom.
 
-Tests use generated local tables. Browser captures overwrite matching files under `evidence/atlas/after/`. For an exploratory run, set `$env:WARMRELAY_CAPTURE = 'local'` in PowerShell to write the browser screenshots and measurements under `.local/preview-captures/`. The earlier workbench captures are in `evidence/atlas/before/`. For an optional fresh rehearsal on Windows, set `FFMPEG` to a local FFmpeg executable with drawtext and H.264, then run `npm run rehearse` with port 5174 free. It records the local browser, adds captions using installed Arial and replaces the two Atlas MP4s. The competing claim test runs separately in the browser suite. For recording a submission use the [deployed demo checklist](docs/demo.md).
+Tests use generated local tables. Browser captures overwrite matching files under `evidence/cloth/after/`. For an exploratory run, set `$env:WARMRELAY_CAPTURE = 'local'` in PowerShell to write the browser screenshots and measurements under `.local/preview-captures/`. The previous Atlas register is in `evidence/cloth/before/`. The earlier workbench captures are in `evidence/atlas/before/`. For an optional fresh rehearsal on Windows, set `FFMPEG` to a local FFmpeg executable with drawtext and H.264, then run `npm run rehearse` with port 5174 free. It records the local browser, adds captions using installed Arial and replaces `intro.mp4` and `walkthrough.mp4`. Use `node scripts/cloth-trace.mjs` with FFmpeg and the practice drive on 5175 to capture uninterrupted arrivals, frame traces and an additional orientation and simulated visibility check. This assumes the sample has three inspectable requests. The competing claim test runs separately in the browser suite. For recording a submission use the [deployed demo checklist](docs/demo.md).
 
 ## Limits and release status
 
-The board is designed for a small drive, with bounded queries and up to 500 records per operational category including historical missions and resolved incidents. At 501, the full drive read stops. See [limits and operator actions](docs/incidents.md#history-and-scale). The fictional schematic shows selected objects, custody and proposals. Refer to the register and search for complete records. The activity feed is a recent slice. Automatic report retries pause after 24 hours. The preview is a sanitized projection of the demo namespace. No pilot, user study, production reliability, field impact or partnership is claimed.
+The board is designed for a small drive, with bounded queries and up to 500 records per operational category including historical missions and resolved incidents. At 501, the full drive read stops. See [limits and operator actions](docs/incidents.md#history-and-scale). The fictional schematic shows selected objects, custody and proposals. Refer to the working cloth, inventory and search for complete records. The activity feed is a recent slice. Automatic report retries pause after 24 hours. The preview is a sanitized projection of the demo namespace. No pilot, user study, production reliability, field impact or partnership is claimed.
 
 [Release status](PROGRESS.md) · [Independent review](docs/review.md) · [Submission copy](docs/submission.md) · [AI assistance](AI_USE.md) · [Credits](THIRD_PARTY_NOTICES.md)

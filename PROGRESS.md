@@ -1,5 +1,9 @@
 # WarmRelay progress
 
+## Working cloth • 20 December 2026 IST
+
+Local branch `experience/working-cloth` starts at the reviewed Atlas head `9c03596`. The [release record](EVIDENCE.md) covers the final tested source `8ce5f64`, 87 integration/model tests, 24 browser scenarios, 13 axe scans, zero reconciliation discrepancies and the software-renderer limits. [Try the preserved practice drive](http://127.0.0.1:5175/) or [watch the local walkthrough](evidence/cloth/after/walkthrough.mp4). See the [design notes](docs/working-cloth.md) for the measured arrival repair and shared-stock inspection. The upgrade stays local.
+
 ## Warmth Atlas • 19 December 2026 IST
 
 The local branch `experience/warmth-atlas` started at `0ecf60e`. Open the [practice drive](http://127.0.0.1:5175/) or [watch the local handoff](evidence/atlas/after/walkthrough.mp4). The [test record](EVIDENCE.md) covers the final build at `b43b5f1`, all 87 integration tests, all 21 browser scenarios and reconciliation. The software renderer missed the motion targets. Physical phone, Safari, screen-reader and managed AWS verification remain open. This branch has not been published.

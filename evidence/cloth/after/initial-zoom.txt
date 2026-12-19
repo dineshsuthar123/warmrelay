@@ -1,0 +1,28 @@
+b89348541284e11d01539ec5a2d580b88780563f
+2026-12-19T21:08:45.556Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+CHROMIUM_TEST_PATH set to local full Chrome for Testing.
+
+$ node scripts/zoom.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(editor.overflows.every((d) => d === 0))
+
+    at <workspace>/scripts/zoom.mjs:100:3 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.23.0
+Exit 1
+
+$ node scripts/strict.mjs
+Development React StrictMode, three keyboard focus cycles and Flat → Balanced remount passed. One final canvas, zero page errors.
+Exit 0

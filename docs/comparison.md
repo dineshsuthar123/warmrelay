@@ -1,5 +1,17 @@
 # From the workbench to the Warmth Atlas
 
+## From the Atlas register to the working cloth
+
+| Region | Atlas at 9c03596 | Working cloth at 8ce5f64 |
+| --- | --- | --- |
+| First working view | [Equal summary and repeated rows](../evidence/cloth/before/working-1440.png) | [One shared pool with a prominent need and its neighbors](../evidence/cloth/after/working-1440.png) |
+| Portrait | [Previous register](../evidence/cloth/before/working-390.png) | [First action in view](../evidence/cloth/after/working-390.png) and [its eligible lots](../evidence/cloth/after/source-390.png) |
+| Arrival | [Measured portrait movement](../evidence/cloth/before/arrival-390.json) | [Continuous recording](../evidence/cloth/after/arrival-390.mp4) and [frame log](../evidence/cloth/after/trace-390.json) |
+
+The original captures use the preserved practice preview. New working views use a fresh disposable drive. [Practice geometry](../evidence/cloth/after/geometry.json) verifies the overnight labels on the preserved drive as well. These comparisons concern layout and interaction. No field effectiveness was measured.
+
+## Earlier workbench comparison
+
 The [baseline](../evidence/atlas/before/baseline.json) records the preserved practice data and no API mutations during capture. The new workflow tests use a separate fictional drive. Compare similar initial quantities across those drives. Times and generated references differ.
 
 | Repaired workbench at `0ecf60e` | Warmth Atlas |

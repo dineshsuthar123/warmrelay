@@ -1,0 +1,379 @@
+{
+  "source": "8ce5f64d62bcd8206c7b1bd61260017dc897fe87",
+  "time": "2026-12-19T21:10:45.942Z",
+  "browser": "160.0.8195.19",
+  "context": "5175 coordinator read-only, reduced motion, register aligned to viewport",
+  "screens": [
+    {
+      "viewport": [
+        1024,
+        768
+      ],
+      "overflow": 0,
+      "stock": {
+        "x": 46.75,
+        "y": 263.4375,
+        "width": 293.546875,
+        "height": 186.015625,
+        "bottom": 449.453125,
+        "right": 340.296875
+      },
+      "fields": [
+        {
+          "text": "Site A\nHigh priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 04:18 IST\nConfirmed 12h ago · Request #A\nInspect 2 possible matches",
+          "bounds": {
+            "x": 433.484375,
+            "y": 57.53125,
+            "width": 549.546875,
+            "height": 452.625,
+            "bottom": 510.15625,
+            "right": 983.03125
+          },
+          "action": {
+            "x": 510.40625,
+            "y": 382.0625,
+            "width": 258.9375,
+            "height": 26.09375,
+            "bottom": 408.15625,
+            "right": 769.34375
+          }
+        },
+        {
+          "text": "Site C\nStandard priority · Open\n8 unassigned\n8 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 05:18 IST\nConfirmed 12h ago · Request #C\nInspect 2 possible matches",
+          "bounds": {
+            "x": 60.734375,
+            "y": 531.15625,
+            "width": 431.46875,
+            "height": 185.390625,
+            "bottom": 716.546875,
+            "right": 492.203125
+          },
+          "action": {
+            "x": 60.734375,
+            "y": 689.359375,
+            "width": 431.46875,
+            "height": 23.1875,
+            "bottom": 712.546875,
+            "right": 492.203125
+          }
+        },
+        {
+          "text": "Site B\nStandard priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 06:18 IST\nConfirmed 12h ago · Request #B\nInspect 2 possible matches",
+          "bounds": {
+            "x": 532.765625,
+            "y": 531.15625,
+            "width": 430.484375,
+            "height": 185.390625,
+            "bottom": 716.546875,
+            "right": 963.25
+          },
+          "action": {
+            "x": 532.765625,
+            "y": 689.359375,
+            "width": 430.484375,
+            "height": 23.1875,
+            "bottom": 712.546875,
+            "right": 963.25
+          }
+        }
+      ]
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "overflow": 0,
+      "stock": {
+        "x": 65.765625,
+        "y": 356.203125,
+        "width": 400,
+        "height": 252.578125,
+        "bottom": 608.78125,
+        "right": 465.765625
+      },
+      "fields": [
+        {
+          "text": "Site A\nHigh priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 04:18 IST\nConfirmed 12h ago · Request #A\nInspect 2 possible matches",
+          "bounds": {
+            "x": 609.578125,
+            "y": 80.640625,
+            "width": 772.8125,
+            "height": 559.078125,
+            "bottom": 639.71875,
+            "right": 1382.390625
+          },
+          "action": {
+            "x": 717.765625,
+            "y": 477.78125,
+            "width": 314.59375,
+            "height": 32.34375,
+            "bottom": 510.125,
+            "right": 1032.359375
+          }
+        },
+        {
+          "text": "Site C\nStandard priority · Open\n8 unassigned\n8 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 05:18 IST\nConfirmed 12h ago · Request #C\nInspect 2 possible matches",
+          "bounds": {
+            "x": 85.40625,
+            "y": 660.71875,
+            "width": 606.765625,
+            "height": 207.625,
+            "bottom": 868.34375,
+            "right": 692.171875
+          },
+          "action": {
+            "x": 85.40625,
+            "y": 837.203125,
+            "width": 606.765625,
+            "height": 27.140625,
+            "bottom": 864.34375,
+            "right": 692.171875
+          }
+        },
+        {
+          "text": "Site B\nStandard priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 06:18 IST\nConfirmed 12h ago · Request #B\nInspect 2 possible matches",
+          "bounds": {
+            "x": 748.796875,
+            "y": 660.71875,
+            "width": 605.78125,
+            "height": 207.625,
+            "bottom": 868.34375,
+            "right": 1354.578125
+          },
+          "action": {
+            "x": 748.796875,
+            "y": 837.203125,
+            "width": 605.78125,
+            "height": 27.140625,
+            "bottom": 864.34375,
+            "right": 1354.578125
+          }
+        }
+      ]
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "overflow": 0,
+      "stock": {
+        "x": 231.671875,
+        "y": 63.859375,
+        "width": 146.625,
+        "height": 125.9375,
+        "bottom": 189.796875,
+        "right": 378.296875
+      },
+      "fields": [
+        {
+          "text": "Site A\nHigh priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 04:18 IST\nConfirmed 12h ago · Request #A\nInspect 2 possible matches",
+          "bounds": {
+            "x": 11.703125,
+            "y": 233.8125,
+            "width": 366.59375,
+            "height": 403.421875,
+            "bottom": 637.234375,
+            "right": 378.296875
+          },
+          "action": {
+            "x": 59.359375,
+            "y": 520.046875,
+            "width": 233.171875,
+            "height": 23.1875,
+            "bottom": 543.234375,
+            "right": 292.53125
+          }
+        },
+        {
+          "text": "Site C\nStandard priority · Open\n8 unassigned\n8 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 05:18 IST\nConfirmed 12h ago · Request #C\nInspect 2 possible matches",
+          "bounds": {
+            "x": 27.09375,
+            "y": 658.234375,
+            "width": 335.8125,
+            "height": 220.359375,
+            "bottom": 878.59375,
+            "right": 362.90625
+          },
+          "action": {
+            "x": 27.09375,
+            "y": 851.40625,
+            "width": 233.171875,
+            "height": 23.1875,
+            "bottom": 874.59375,
+            "right": 260.265625
+          }
+        },
+        {
+          "text": "Site B\nStandard priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 06:18 IST\nConfirmed 12h ago · Request #B\nInspect 2 possible matches",
+          "bounds": {
+            "x": 27.09375,
+            "y": 919.59375,
+            "width": 335.8125,
+            "height": 220.359375,
+            "bottom": 1139.953125,
+            "right": 362.90625
+          },
+          "action": {
+            "x": 27.09375,
+            "y": 1112.765625,
+            "width": 233.171875,
+            "height": 23.1875,
+            "bottom": 1135.953125,
+            "right": 260.265625
+          }
+        }
+      ]
+    },
+    {
+      "viewport": [
+        360,
+        800
+      ],
+      "overflow": 0,
+      "stock": {
+        "x": 213.84375,
+        "y": 64.171875,
+        "width": 135.34375,
+        "height": 125.9375,
+        "bottom": 190.109375,
+        "right": 349.1875
+      },
+      "fields": [
+        {
+          "text": "Site A\nHigh priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 04:18 IST\nConfirmed 12h ago · Request #A\nInspect 2 possible matches",
+          "bounds": {
+            "x": 10.796875,
+            "y": 234.125,
+            "width": 338.390625,
+            "height": 403.421875,
+            "bottom": 637.546875,
+            "right": 349.1875
+          },
+          "action": {
+            "x": 54.78125,
+            "y": 520.359375,
+            "width": 233.171875,
+            "height": 23.1875,
+            "bottom": 543.546875,
+            "right": 287.953125
+          }
+        },
+        {
+          "text": "Site C\nStandard priority · Open\n8 unassigned\n8 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 05:18 IST\nConfirmed 12h ago · Request #C\nInspect 2 possible matches",
+          "bounds": {
+            "x": 25,
+            "y": 658.546875,
+            "width": 309.984375,
+            "height": 220.359375,
+            "bottom": 878.90625,
+            "right": 334.984375
+          },
+          "action": {
+            "x": 25,
+            "y": 851.71875,
+            "width": 233.171875,
+            "height": 23.1875,
+            "bottom": 874.90625,
+            "right": 258.171875
+          }
+        },
+        {
+          "text": "Site B\nStandard priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 06:18 IST\nConfirmed 12h ago · Request #B\nInspect 2 possible matches",
+          "bounds": {
+            "x": 25,
+            "y": 919.90625,
+            "width": 309.984375,
+            "height": 220.359375,
+            "bottom": 1140.265625,
+            "right": 334.984375
+          },
+          "action": {
+            "x": 25,
+            "y": 1113.078125,
+            "width": 233.171875,
+            "height": 23.1875,
+            "bottom": 1136.265625,
+            "right": 258.171875
+          }
+        }
+      ]
+    },
+    {
+      "viewport": [
+        768,
+        1024
+      ],
+      "overflow": 0,
+      "stock": {
+        "x": 27.15625,
+        "y": 234.65625,
+        "width": 225.265625,
+        "height": 184.1875,
+        "bottom": 418.84375,
+        "right": 252.421875
+      },
+      "fields": [
+        {
+          "text": "Site A\nHigh priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 04:18 IST\nConfirmed 12h ago · Request #A\nInspect 2 possible matches",
+          "bounds": {
+            "x": 323.828125,
+            "y": 43.234375,
+            "width": 421.125,
+            "height": 443.203125,
+            "bottom": 486.4375,
+            "right": 744.953125
+          },
+          "action": {
+            "x": 382.78125,
+            "y": 358.34375,
+            "width": 258.9375,
+            "height": 26.09375,
+            "bottom": 384.4375,
+            "right": 641.71875
+          }
+        },
+        {
+          "text": "Site C\nStandard priority · Open\n8 unassigned\n8 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 05:18 IST\nConfirmed 12h ago · Request #C\nInspect 2 possible matches",
+          "bounds": {
+            "x": 38.203125,
+            "y": 507.4375,
+            "width": 330.640625,
+            "height": 220.359375,
+            "bottom": 727.796875,
+            "right": 368.84375
+          },
+          "action": {
+            "x": 38.203125,
+            "y": 700.609375,
+            "width": 233.171875,
+            "height": 23.1875,
+            "bottom": 723.796875,
+            "right": 271.375
+          }
+        },
+        {
+          "text": "Site B\nStandard priority · Open\n12 unassigned\n12 requested · 0 committed · 0 received\n19 Dec · 13:48 – 20 Dec · 06:18 IST\nConfirmed 12h ago · Request #B\nInspect 2 possible matches",
+          "bounds": {
+            "x": 400.15625,
+            "y": 507.4375,
+            "width": 329.640625,
+            "height": 220.359375,
+            "bottom": 727.796875,
+            "right": 729.796875
+          },
+          "action": {
+            "x": 400.15625,
+            "y": 700.609375,
+            "width": 233.171875,
+            "height": 23.1875,
+            "bottom": 723.796875,
+            "right": 633.328125
+          }
+        }
+      ]
+    }
+  ],
+  "mutations": []
+}
