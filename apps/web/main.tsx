@@ -51,6 +51,7 @@ import { Exceptions, IncidentReview } from "./exceptions";
 import "./styles.css";
 import "./workbench.css";
 import "./experience/atlas.css";
+import "./cloth.css";
 import { ExperienceShell, Settings } from "./experience/ExperienceShell";
 import { projectBoard, type Focus } from "./experience/projectBoard";
 import { useExperience } from "./experience/useExperience";
@@ -663,7 +664,7 @@ function Drive({
             ))}
         </section>
       );
-    return <Register {...props} />;
+    return <Register {...props} choose={choose} create={()=>editor("need")} />;
   }
   const titles: Record<string, string> = {
     lot: "Inspected stock",

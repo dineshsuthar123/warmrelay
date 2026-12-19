@@ -1,27 +1,18 @@
+import {WorkingCloth,Coverage,needCondition} from "./cloth";
 import {
   AlarmClock,
   ArrowRight,
   ArrowUpRight,
   Building2,
-  CheckCheck,
   ChevronRight,
-  ClipboardCheck,
-  Clock3,
-  Flag,
   Map,
-  PackageOpen,
   Users,
-  Truck,
   Warehouse,
-  ShieldCheck,
 } from "lucide-react";
 import type { Board, Need } from "../../packages/contracts";
 import {
   coverage,
-  eligibility,
   site,
-  sortedNeeds,
-  totals,
   decisions,
   contains,
   matches,
@@ -33,17 +24,13 @@ import {
 import {
   age,
   blankets,
-  date,
   Empty,
   Match,
   MissionCard,
   StableList,
   stamp,
-  time,
 } from "./ui";
 
-const alternatives = (n: number) =>
-  n + " possible " + (n === 1 ? "match" : "matches");
 export type Nav = (route: string) => void;
 export type ViewProps = {
   b: Board;
@@ -54,105 +41,6 @@ export type ViewProps = {
 };
 export const showName = (b: Board, id: string) =>
   site(b, id)?.name || "Location unavailable";
-function coverageLabel(b: Board, n: Need) {
-  return (
-    eligibility(b.now, n, site(b, n.receivingSiteId)) ||
-    (n.openBalance > 0
-      ? "Open"
-      : n.openBalance < 0
-        ? "Above target"
-        : n.targetQty
-          ? "Covered"
-          : "No demand")
-  );
-}
-function Window({ n }: { n: Need }) {
-  return (
-    <span>
-      <Clock3 />
-      {date(n.start) === date(n.end) ? time(n.start) : stamp(n.start)} –{" "}
-      {stamp(n.end)}
-    </span>
-  );
-}
-export function Coverage({ b, n, go }: { b: Board; n: Need; go: Nav }) {
-  const c = coverage(n),
-    base = n.targetQty + c.totalExcess || 1;
-  const count = b.suggestions.filter((x) => x.needId === n.id).length;
-  const status = coverageLabel(b, n);
-  return (
-    <button className="coverage-row" onClick={() => go("need/" + n.id)}>
-      <span className="row spread wrap">
-        <span className="row wrap">
-          <b>{showName(b, n.receivingSiteId)}</b>
-          {n.urgency === "HIGH" && (
-            <span className="badge amber">
-              <Flag />
-              High priority
-            </span>
-          )}
-          <span className="condition">{status}</span>
-        </span>
-        <span className="target">
-          {n.targetQty} requested <ChevronRight />
-        </span>
-      </span>
-      <span className="bar" aria-hidden="true">
-        <span style={{ width: (n.fulfilledQty / base) * 100 + "%" }} />
-        <span style={{ width: (c.commitment / base) * 100 + "%" }} />
-      </span>
-      <span className="coverage-labels">
-        <span>
-          <i className="dot received" />
-          {n.fulfilledQty} received
-        </span>
-        <span>
-          <i className="dot moving" />
-          {c.commitment} committed
-        </span>
-        <span>
-          <i className="dot remaining" />
-          {c.unassigned} unassigned
-        </span>
-      </span>
-      {c.totalExcess > 0 && (
-        <span className="warning">
-          Above target by {c.totalExcess} · {c.activeExcess} active ·{" "}
-          {c.historicalExcess} already received
-        </span>
-      )}
-      <small className="row wrap metadata">
-        <Window n={n} />
-        <span>Confirmed {age(b.now, n.confirmedAt)}</span>
-        <span className="linkish">
-          {count} {count === 1 ? "match" : "matches"}
-        </span>
-      </small>
-    </button>
-  );
-}
-function Ledger({ b }: { b: Board }) {
-  const s = totals(b);
-  return (
-    <div className="ledger" aria-label="Whole drive blanket counts">
-      {(
-        [
-          ["Available", s.available, PackageOpen],
-          ["Reserved", s.reserved, Clock3],
-          ["With volunteer", s.moving, Truck],
-          ["Awaiting receipt", s.reported, ClipboardCheck],
-          ["Confirmed received", s.received, CheckCheck],
-        ] as const
-      ).map(([label, q, Icon]) => (
-        <div key={label}>
-          <Icon />
-          <b>{q}</b>
-          <span>{label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
 function DecisionCard({ d, go }: { d: Decision; go: Nav }) {
   return (
     <button className="decision" onClick={() => go(d.route)}>
@@ -167,17 +55,10 @@ function DecisionCard({ d, go }: { d: Decision; go: Nav }) {
     </button>
   );
 }
-export function Register({ b, all, go, term, clear }: ViewProps) {
+export function Register(props:ViewProps & {choose:(t:Task)=>void;create:()=>void}) {
+  const {b,all,go,term,clear}=props;
   const pending = decisions(b, all);
-  const relevant = sortedNeeds(b).filter(
-    (n) =>
-      contains(term, showName(b, n.receivingSiteId), n.id) ||
-      all.some((t) => t.n.id === n.id && matches(term, t)),
-  );
   const actual = all.filter((t) => t.m && active(t.m));
-  const next = sortedNeeds(b).find((n) =>
-    all.some((t) => !t.m && t.n.id === n.id),
-  );
   const points = b.locations.filter(
     (p) =>
       p.kind === "COLLECTION" &&
@@ -191,37 +72,8 @@ export function Register({ b, all, go, term, clear }: ViewProps) {
   const live = actual.filter((t) => matches(term, t));
   return (
     <>
-      <Ledger b={b} />
+      <WorkingCloth {...props}/>
       <div className="register-pages">
-        <section className="surface coverage">
-          <header className="box-heading">
-            <div>
-              <h2>
-                {term ? "Matching needs" : "Receiving needs"}{" "}
-                <span className="count">{relevant.length}</span>
-              </h2>
-              <small>
-                {term
-                  ? "Results for “" + term + "”"
-                  : alternatives(b.suggestions.length) + " · shared stock"}
-              </small>
-            </div>
-            <button className="text" onClick={() => go("needs")}>
-              View all <ArrowUpRight />
-            </button>
-          </header>
-          <StableList
-            items={relevant}
-            render={(n) => <Coverage b={b} n={n} go={go} key={n.id} />}
-          />
-          {!relevant.length && (
-            <Empty reset={term ? clear : undefined}>
-              {term
-                ? "No needs match that search."
-                : "Record your first receiving request to start matching."}
-            </Empty>
-          )}
-        </section>
         <section className="surface handoffs">
           <header className="box-heading">
             <h2>
@@ -246,7 +98,7 @@ export function Register({ b, all, go, term, clear }: ViewProps) {
             </div>
           )}
         </section>
-        {!term && (
+        {!term && pending.length>0 && b.session.role==='coordinator' && (
           <section
             className={"surface priorities " + (pending.length ? "urgent" : "")}
           >
@@ -273,43 +125,10 @@ export function Register({ b, all, go, term, clear }: ViewProps) {
                 referenced <ChevronRight />
               </button>
             )}
-            {pending.length ? (
               <StableList
                 items={pending}
                 render={(d) => <DecisionCard d={d} go={go} key={d.id} />}
               />
-            ) : next ? (
-              <button
-                className="decision"
-                onClick={() => go("need/" + next.id)}
-              >
-                <div className="row wrap">
-                  <b>{showName(b, next.receivingSiteId)}</b>
-                  {next.urgency === "HIGH" && (
-                    <span className="badge amber">
-                      <Flag />
-                      High priority
-                    </span>
-                  )}
-                </div>
-                <span>
-                  {blankets(next.openBalance)} still unassigned. Review{" "}
-                  {alternatives(
-                    b.suggestions.filter((x) => x.needId === next.id).length,
-                  )}{" "}
-                  for this site.
-                </span>
-                <span className="cta">
-                  Review matches <ArrowRight />
-                </span>
-              </button>
-            ) : (
-              <div className="quiet">
-                <ShieldCheck />
-                No handoffs need review. Check open windows and ready stock for
-                further matches.
-              </div>
-            )}
           </section>
         )}
         <section className="surface points">
@@ -383,7 +202,7 @@ export function NeedDetail({
       <div className="row spread wrap">
         <h2>{showName(b, n.receivingSiteId)}</h2>
         <span className="badge">
-          {coverageLabel(b, n)} ·{" "}
+          {needCondition(b,n)} ·{" "}
           {n.urgency === "HIGH" ? "High priority" : "Standard"}
         </span>
       </div>
