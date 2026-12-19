@@ -144,6 +144,33 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
     try {
       active = studio.current.frame(p, camera as PerspectiveCamera, w, h, dt);
       gl.render(scene, camera);
+      // Opt-in local instrumentation. No identifiers or commands enter the trace.
+      if (gl.domElement.hasAttribute("data-trace")) {
+        const view = camera as PerspectiveCamera;
+        gl.domElement.dispatchEvent(
+          new CustomEvent("clothframe", {
+            bubbles: true,
+            detail: {
+              t: p.clock.time,
+              film: p.intro,
+              angle: p.clock.angle,
+              focus: p.scene.focus,
+              size: [w, h],
+              pose: [
+                ...camera.position.toArray(),
+                ...camera.quaternion.toArray(),
+                view.fov,
+                view.view?.offsetX,
+                view.view?.offsetY,
+              ],
+              exposure: gl.toneMappingExposure,
+              dpr: gl.getPixelRatio(),
+              calls: gl.info.render.calls,
+              triangles: gl.info.render.triangles,
+            },
+          }),
+        );
+      }
     } catch {
       metrics.failed = true;
       p.onFailure("The scene could not be drawn");

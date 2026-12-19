@@ -217,7 +217,7 @@ export class Studio {
   private pointerLife = 0;
   private mouseInfluence = 0;
   private start = true;
-  private wasIntro = false;
+  private cut = 0;
   private swing = 0;
   private size = 1;
   private inspect = 0;
@@ -468,7 +468,7 @@ export class Studio {
     const closeup = ease(2.62, 5.53, t);
     const survey = ease(7.73, 10.82, t);
     const handoff = ease(10.38, 12.73, t);
-    const enter = ease(12.84, 16, t);
+    const enter = ease(12.84, 15.42, t);
     const hero = intro && t < 13.85;
     const settle = ease(0, 1.02, this.settled);
     const flash = wave(0.12, 1.75, this.settled);
@@ -481,7 +481,11 @@ export class Studio {
     const atDoor =
       scene.state === "DELIVERED" || scene.state === "DELIVERY_REPORTED";
     const targetToken = atDoor ? 0.81 : scene.state === "IN_TRANSIT" ? 0.47 : 0;
-    const first = this.start || (!intro && this.wasIntro) || paused;
+    const first = this.start || this.cut !== (clock.cut ?? 0) || paused;
+    this.cut = clock.cut ?? 0;
+    // Complete the damped pullback before the labels finish arriving.
+    // View adjustments are continuous across the boundary.
+    const home = intro && !hero ? ease(13.85, 15.42, t) : 0;
     this.token = first ? targetToken : damp(this.token, targetToken, 5.3, dt);
     const routePos = hero ? lerp(0, 0.82, handoff) : this.token;
     const raise = current === "Bundle" ? 1 : 0;
@@ -552,8 +556,10 @@ export class Studio {
       } else if (span) goal.lerp(b, 0.39);
       goal.y = zoom ? 0.54 : 0.42;
     }
-    this.aim.lerp(goal, first ? 1 : 1 - Math.exp(-dt * 5));
-    this.size = first ? focusScale : damp(this.size, focusScale, 4.7, dt);
+    this.aim.lerp(goal, first ? 1 : 1 - (1 - home) * Math.exp(-dt * 5));
+    this.size = first
+      ? focusScale
+      : lerp(damp(this.size, focusScale, 4.7, dt), focusScale, home);
     // Pull out in log space so the yarn detail survives the scale change.
     const glancing = wave(7.63, 12.9, t);
     const yaw =
@@ -717,7 +723,7 @@ export class Studio {
       settle,
       nudge,
     );
-    if (!intro)
+    if (!hero)
       for (const [slot, obj] of this.actors) {
         const p = this.projection.copy(obj.position);
         const height = slot === "Knot" ? 0.4 : slot === "Bundle" ? 0.48 : 1.14;
@@ -739,7 +745,6 @@ export class Studio {
       }
     else this.reported.clear();
     this.start = false;
-    this.wasIntro = intro;
     return (
       !still &&
       ((intro && !blocked) ||

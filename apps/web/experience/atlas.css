@@ -25,9 +25,46 @@
   min-height: auto;
   padding-bottom: 12px;
 }
-.atlas-stage.film {
-  min-height: max(600px, 100svh);
+/* A single responsive home rectangle under the film, including the real
+   masthead and notices. Never switch canvas positioning at completion. */
+.reel {
+  position: absolute;
+  inset: 0;
+  min-height: 100svh;
+  padding: 0 var(--edge-space);
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  z-index: 4;
+  opacity: var(--leave, 1);
 }
+.reel button {
+  pointer-events: auto;
+}
+.film > [inert] {
+  opacity: var(--arrive, 0);
+  pointer-events: none;
+}
+.film > [inert] * {
+  pointer-events: none;
+}
+.atlas main:has(> .film) {
+  background: #09111a;
+}
+.film + .register {
+  opacity: var(--reveal-cloth, 0);
+}
+/* A focused skip remains visible through the dissolve. */
+.film .reel:has(:focus-visible) {
+  opacity: 1;
+}
+.film .reel:has(:focus-visible) > :not(:focus-within),
+.film
+  .reel:has(:focus-visible)
+  :is(.shot-copy, .wordmark, button:not(:focus-visible)) {
+  opacity: var(--leave, 1);
+}
+
 .world,
 .atlas-labels,
 .art {
@@ -264,15 +301,15 @@
   line-height: 0.88;
   letter-spacing: -0.025em;
 }
-.film:not([data-shot="0"]) h1 {
+.film:not([data-shot="0"]) .film-text h1 {
   font-size: clamp(50px, 6.5vw, 98px);
   line-height: 0.98;
 }
-.film[data-shot="5"] h1,
-.film[data-shot="6"] h1 {
+.film[data-shot="5"] .film-text h1,
+.film[data-shot="6"] .film-text h1 {
   max-width: 5.6em;
 }
-.film[data-shot="5"] h1 {
+.film[data-shot="5"] .film-text h1 {
   max-width: 4.6em;
 }
 @media (min-width: 850px) {
@@ -802,15 +839,8 @@ body:has(dialog[data-focus="true"]) main {
     font-size: 14px;
     letter-spacing: 0.17em;
   }
-  .atlas-stage.film {
-    min-height: 100svh;
-  }
   .film .world {
-    position: absolute;
-    inset: auto 0 0;
-    margin: 0;
-    height: min(64svh, 100vw);
-    min-height: 330px;
+    transform: translateY(calc(var(--travel, 1) * var(--rise, 0px)));
   }
   .film-text {
     margin: clamp(18px, 5vh, 80px) 0 auto;
@@ -818,7 +848,7 @@ body:has(dialog[data-focus="true"]) main {
     padding: 0 0 80px;
   }
   .film-text h1,
-  .film:not([data-shot="0"]) h1 {
+  .film:not([data-shot="0"]) .film-text h1 {
     font-size: clamp(52px, min(17vw, 9svh), 88px);
   }
   .film-text p {
@@ -908,9 +938,7 @@ body:has(dialog[data-focus="true"]) main {
 }
 @media (max-height: 530px) {
   .film .world {
-    width: 78%;
-    height: 100%;
-    inset: auto 0 0 auto;
+    transform: none;
   }
   .film-text {
     padding: 15px 0;
@@ -918,7 +946,7 @@ body:has(dialog[data-focus="true"]) main {
     margin: 0;
   }
   .film-text h1,
-  .film:not([data-shot="0"]) h1 {
+  .film:not([data-shot="0"]) .film-text h1 {
     font-size: 43px;
   }
   .film-text p {

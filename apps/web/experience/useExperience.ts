@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import type { Board } from "../../../packages/contracts";
@@ -55,8 +61,10 @@ export function useExperience(
     quality === "flat" ? "flat" : "loading",
   );
   const [reason, explain] = useState("");
-  const [intro, setIntro] = useState(false),
-    [shot, setShot] = useState(0),
+  const [phase, setPhase] = useState<"intro" | "arriving" | "ready">("ready");
+  const intro = phase !== "ready";
+  const focusHome = useRef(false);
+  const [shot, setShot] = useState(0),
     [paused, pause] = useState(false);
   const [hidden, hide] = useState(document.hidden);
   const initial = useRef(autoEntry(b.session.role === "public", online));
@@ -90,7 +98,7 @@ export function useExperience(
       initial.current = false;
       store(pref, "1");
       clock.time = 0;
-      setIntro(true);
+      setPhase("intro");
     });
     return () => {
       cancel();
@@ -99,18 +107,30 @@ export function useExperience(
       window.removeEventListener("scroll", cancel);
     };
   }, []);
-  const enter = useCallback(() => {
+  // Only an explicit bypass snaps the illustration. Natural playback reaches
+  // the home pose while the clock and all the real controls are still mounted.
+  const finishFilm = useCallback((skip: boolean) => {
+    focusHome.current = skip && !!root.current?.querySelector(".reel :focus");
     initial.current = false;
     store(pref, "1");
     timeline.current?.pause();
     clock.time = 16;
-    clock.angle = 0;
+    if (skip) clock.cut = (clock.cut ?? 0) + 1;
     root.current?.style.removeProperty("--film");
     clock.wake?.();
-    setIntro(false);
+    setPhase("ready");
     setShot(0);
     pause(false);
   }, []);
+  const enter = useCallback(() => finishFilm(true), [finishFilm]);
+  useLayoutEffect(() => {
+    if (!intro && focusHome.current) {
+      focusHome.current = false;
+      root.current
+        ?.querySelector<HTMLElement>(".mast .wordmark")
+        ?.focus({ preventScroll: true });
+    }
+  }, [intro]);
   function replay() {
     if (!online || recovering || b.session.activeMissionId || path !== "board")
       return;
@@ -120,7 +140,7 @@ export function useExperience(
     clock.time = 0;
     setShot(0);
     pause(false);
-    setIntro(true);
+    setPhase("intro");
   }
   useEffect(() => {
     if (
@@ -181,26 +201,62 @@ export function useExperience(
     () => {
       if (!intro || status !== "ready") return;
       clock.time = 0;
-      const tl = gsap.timeline({ paused: true, onComplete: enter });
+      // GSAP reverts tween targets on scope cleanup. Never let that rewind
+      // the renderer's clock during the React → Fiber commit interval.
+      const transport = { time: 0 };
+      const tl = gsap.timeline({
+        paused: true,
+        onComplete: () => finishFilm(false),
+      });
+      const style = root.current!.style;
+      const main = root.current!.parentElement!;
+      // Drive only compositor properties. The actual, inert home always
+      // participates in layout, including while changing orientation.
+      const blend = (from: number, to: number) => {
+        const u = Math.min(1, Math.max(0, (clock.time - from) / (to - from)));
+        return u * u * (3 - 2 * u);
+      };
+      function reveal() {
+        style.setProperty("--travel", String(1 - blend(12.95, 15.36)));
+        style.setProperty("--leave", String(1 - blend(13.98, 14.96)));
+        style.setProperty("--arrive", String(blend(14.7, 15.72)));
+        main.style.setProperty("--reveal-cloth", String(blend(14.45, 15.6)));
+      }
+      reveal();
       timeline.current = tl;
       tl.to(
-        clock,
+        transport,
         {
           time: 16,
           ease: "none",
           duration: 16,
           onUpdate: () => {
+            // Context.revert can issue a final onUpdate(0) before Fiber
+            // receives ready. Only replay may rewind the narrative.
+            if (transport.time < clock.time) return;
+            clock.time = transport.time;
             clock.wake?.();
+            if (clock.time > 12.9) reveal();
             root.current?.style.setProperty("--film", String(clock.time / 16));
           },
         },
         0,
       );
       [0, 3.4, 6.3, 10, 11.1, 12.25, 13.65].forEach((at, i) =>
-        tl.call(() => setShot(i), [], at),
+        tl.call(
+          () => {
+            setShot(i);
+            if (i === 6) setPhase("arriving");
+          },
+          [],
+          at,
+        ),
       );
       return () => {
         tl.kill();
+        main.style.removeProperty("--reveal-cloth");
+        for (const name of ["--travel", "--leave", "--arrive", "--film"])
+          style.removeProperty(name);
         timeline.current = null;
       };
     },
@@ -305,6 +361,7 @@ export function useExperience(
     status,
     reason,
     intro,
+    phase,
     shot,
     clock,
     paused,

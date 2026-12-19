@@ -220,6 +220,31 @@ export function ExperienceShell({
   attention,
 }: Props) {
   const { anchors, scene, grouped } = projection;
+  useLayoutEffect(() => {
+    const stage = e.root.current;
+    if (!stage || !e.intro) return;
+    const world = stage.querySelector<HTMLElement>(".world")!;
+    const reel = stage.querySelector<HTMLElement>(".reel")!;
+    function align() {
+      stage!.style.setProperty(
+        "--rise",
+        Math.max(0, reel.clientHeight - world.offsetTop - world.offsetHeight) +
+          "px",
+      );
+    }
+    align();
+    const resize = new ResizeObserver(align);
+    for (const el of [
+      world,
+      reel,
+      ...stage.querySelectorAll(".mast,.signal,.broadcast"),
+    ])
+      resize.observe(el);
+    return () => {
+      resize.disconnect();
+      stage.style.removeProperty("--rise");
+    };
+  }, [e.intro]);
   const select = useRef((key: string) => {});
   const labels = useRef(new Map<string, HTMLElement>());
   useLayoutEffect(() => {
@@ -251,6 +276,7 @@ export function ExperienceShell({
         (e.intro ? " film" : "") +
         (compact && !e.intro ? " compact" : "")
       }
+      data-phase={e.phase}
       data-shot={e.shot}
       data-graphics={e.status}
       data-final-stitch={e.finish.count}
@@ -283,102 +309,99 @@ export function ExperienceShell({
           )}
         </div>
       </div>
-      {e.intro ? (
-        <Intro e={e} />
-      ) : (
-        <>
-          <header className="mast">
-            <button
-              className="wordmark"
-              aria-label="WarmRelay drive overview"
-              onClick={home}
-            >
-              WarmRelay
-            </button>
-            <div className="identity-atlas">
-              {preview ? "Public preview" : name + " · " + role}
-            </div>
-            <div className="utilities">
-              <button
-                aria-label="Experience settings"
-                title="Experience settings"
-                onClick={settings}
-              >
-                <SlidersHorizontal />
-              </button>
-              {preview ? (
-                <button onClick={login}>Sign in</button>
-              ) : (
-                <button aria-label="Sign out" title="Sign out" onClick={logout}>
-                  <LogOut />
-                </button>
-              )}
-              <button
-                aria-label="Find or act"
-                className="linen"
-                onClick={launcher}
-              >
-                <Search />
-                Find or act
-              </button>
-            </div>
-          </header>
-          <div className="signal">
-            <span>
-              {online ? "Synced" : "Last sync"} {time(b.now)} IST
-            </span>
-            <button aria-label="Refresh drive" onClick={refresh}>
-              <RefreshCw />
-            </button>
-            {attention}
-          </div>
-          <div className="broadcast">{notice}</div>
-          <div className="atlas-labels" hidden={compact}>
-            {anchors.map((a) => (
-              <button
-                key={a.slot}
-                data-slot={a.slot}
-                className="atlas-anchor"
-                ref={(node) => {
-                  if (node) labels.current.set(a.slot, node);
-                  else labels.current.delete(a.slot);
-                }}
-                title={a.label}
-                onFocus={() => highlight(a.slot)}
-                onBlur={() => highlight()}
-                onPointerEnter={() => highlight(a.slot)}
-                onPointerLeave={() => highlight()}
-                onClick={() => choose(a.path)}
-              >
-                <b>{a.title}</b> <small>{a.caption}</small>
-                {a.slot.startsWith("Depot") && (
-                  <span className="sr-only"> Collection point</span>
-                )}
-              </button>
-            ))}
-          </div>
-          <div className="work-copy" hidden={compact}>
-            {children}
-          </div>
-          <div className="study-tools" hidden={compact}>
-            <span>
-              {grouped
-                ? "Selected places · Search for all"
-                : "Fictional drive · Schematic"}
-            </span>
-            <div className="utilities">
-              <Sound e={e} />
-              {e.status === "ready" && (
-                <button onClick={e.pulse}>
-                  <Wind />
-                  Shift view
-                </button>
-              )}
-              {e.status === "loading" && <span>Loading scene…</span>}
-            </div>
-          </div>
-        </>
+      {e.intro && (
+        <div className="reel">
+          <Intro e={e} />
+        </div>
       )}
+      <header inert={e.intro} className="mast">
+        <button
+          className="wordmark"
+          aria-label="WarmRelay drive overview"
+          onClick={home}
+        >
+          WarmRelay
+        </button>
+        <div className="identity-atlas">
+          {preview ? "Public preview" : name + " · " + role}
+        </div>
+        <div className="utilities">
+          <button
+            aria-label="Experience settings"
+            title="Experience settings"
+            onClick={settings}
+          >
+            <SlidersHorizontal />
+          </button>
+          {preview ? (
+            <button onClick={login}>Sign in</button>
+          ) : (
+            <button aria-label="Sign out" title="Sign out" onClick={logout}>
+              <LogOut />
+            </button>
+          )}
+          <button aria-label="Find or act" className="linen" onClick={launcher}>
+            <Search />
+            Find or act
+          </button>
+        </div>
+      </header>
+      <div inert={e.intro} className="signal">
+        <span>
+          {online ? "Synced" : "Last sync"} {time(b.now)} IST
+        </span>
+        <button aria-label="Refresh drive" onClick={refresh}>
+          <RefreshCw />
+        </button>
+        {attention}
+      </div>
+      <div inert={e.intro} className="broadcast">
+        {notice}
+      </div>
+      <div inert={e.intro} className="atlas-labels" hidden={compact}>
+        {anchors.map((a) => (
+          <button
+            key={a.slot}
+            data-slot={a.slot}
+            className="atlas-anchor"
+            ref={(node) => {
+              if (node) labels.current.set(a.slot, node);
+              else labels.current.delete(a.slot);
+            }}
+            title={a.label}
+            onFocus={() => highlight(a.slot)}
+            onBlur={() => highlight()}
+            onPointerEnter={() => highlight(a.slot)}
+            onPointerLeave={() => highlight()}
+            onClick={() => choose(a.path)}
+          >
+            <b>{a.title}</b> <small>{a.caption}</small>
+            {a.slot.startsWith("Depot") && (
+              <span className="sr-only"> Collection point</span>
+            )}
+          </button>
+        ))}
+      </div>
+      <div inert={e.intro} className="work-copy" hidden={compact}>
+        {children}
+      </div>
+      <div inert={e.intro} className="study-tools" hidden={compact}>
+        <span>
+          {grouped
+            ? "Selected places · Search for all"
+            : "Fictional drive · Schematic"}
+        </span>
+        <div className="utilities">
+          <Sound e={e} />
+          {e.status === "ready" && (
+            <button onClick={e.pulse}>
+              <Wind />
+              Shift view
+            </button>
+          )}
+          {e.status === "loading" && <span>Loading scene…</span>}
+        </div>
+      </div>
     </div>
   );
 }

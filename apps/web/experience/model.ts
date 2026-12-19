@@ -27,6 +27,7 @@ export type SceneModel = {
 };
 export type Clock = {
   time: number;
+  cut?: number;
   pulse: number;
   angle: number;
   wake?: () => void;

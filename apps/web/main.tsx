@@ -794,7 +794,7 @@ function Drive({
         >
           {focusCopy()}
         </ExperienceShell>
-        <div className="register" hidden={experience.intro}>
+        <div className="register" inert={experience.intro}>
           {screen !== "board" && screen !== "map" && (
             <div className="row spread wrap">
               <button className="text" onClick={() => go("board")}>
