@@ -126,6 +126,35 @@ describe("stored command validation", () => {
     expect(decode(original, who, false).state).toBe("recovery-required");
     expect(decode(undefined, who, true)).toEqual({ state: "ready" });
   });
+  it("limits timing recovery to identifiable capped failures of the same report", () => {
+    const now = Date.now();
+    const sync = {
+      state: "retry",
+      attempts: 7,
+      lastAttempt: now - 20_000,
+      nextAttempt: now + 119_700,
+    };
+    const affected = { ...original, created: now - 600_000, format: 1, sync };
+    expect(decode(affected, who, true).state).toBe("ready");
+    expect(sync.nextAttempt - sync.lastAttempt).toBe(139_700);
+    for (const change of [
+      { format: undefined },
+      { path: "missions/../delivery-reports" },
+      { body: { ...original.body, version: -1 } },
+      { actor: "demo/volB" },
+      { created: now },
+      { sync: { ...sync, attempts: 6 } },
+      { sync: { ...sync, state: "sending" } },
+      { sync: { ...sync, lastAttempt: now - 31_000 } },
+      { sync: { ...sync, nextAttempt: now + 125_000 } },
+      { sync: { ...sync, nextAttempt: sync.lastAttempt - 1 } },
+      { sync: { ...sync, code: "bad code" } },
+    ]) {
+      expect(decode({ ...affected, ...change }, who, true)).toEqual({
+        state: "recovery-required",
+      });
+    }
+  });
   it("only restores allowlisted internal views after login", () => {
     for (const route of [
       "#/mission/M-1",

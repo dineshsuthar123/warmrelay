@@ -113,7 +113,10 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
     const firstNeedTop = await work
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
-    viewports.push({ width, height, splitWords, firstNeedTop });
+    const lastNeedBottom = await work
+      .last()
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    viewports.push({ width, height, splitWords, firstNeedTop, lastNeedBottom });
     if (width >= 1024) {
       await expect(work.last()).toBeInViewport({ ratio: 1 });
       if (width >= 1280)
@@ -200,6 +203,59 @@ test("Preview, authenticated board, responsive layouts, keyboard and API latency
   );
   await p.close();
 });
+test("Compact overview keeps full same-day and overnight windows beside a desktop scrollbar", async ({
+  browser,
+}) => {
+  const p = await account(browser, "coord", 1024, 768);
+  // Reserve the normal scrollbar gutter even on a headless browser that
+  // hides scrollbars. This can wrap the brief onto a second headline line.
+  await p.addStyleTag({ content: "html { scrollbar-gutter: stable }" });
+  const rows = p.locator(".coverage-row");
+  const windows = rows.locator(".metadata > span:first-child");
+  for (const overnight of [false, true]) {
+    // Presentation-only date fixture. Never amend the shared test drive.
+    await p.route("**/api/v1/board", async (route) => {
+      const response = await route.fetch();
+      const board: Awaited<ReturnType<typeof getBoard>> = await response.json();
+      board.now = "2026-12-19T09:00:00.000Z";
+      for (const lot of board.lots) {
+        lot.start = "2026-12-19T08:00:00.000Z";
+        lot.end = "2026-12-19T23:00:00.000Z";
+      }
+      for (const need of board.needs) {
+        need.confirmedAt = board.now;
+        need.start = "2026-12-19T08:00:00.000Z";
+        need.end = need.validUntil = overnight
+          ? "2026-12-19T23:00:00.000Z"
+          : "2026-12-19T13:00:00.000Z";
+      }
+      await route.fulfill({ response, json: board });
+    });
+    await refresh(p);
+    const label = overnight
+      ? "19 Dec · 13:30 – 20 Dec · 04:30"
+      : "13:30 – 19 Dec · 18:30";
+    await expect(windows).toHaveText(Array(3).fill(label));
+    await expect(p.locator(".brief h1")).toContainText(
+      "20 ready for collection",
+    );
+    const fixture = overnight ? "overnight" : "same-day";
+    await snap(p, "compact-1024-" + fixture);
+    const geometry = await rows.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { top, height, bottom } = node.getBoundingClientRect();
+        return { top, height, bottom };
+      }),
+    );
+    console.log("1024x768", fixture, JSON.stringify(geometry));
+    expect(await p.evaluate(() => scrollY)).toBe(0);
+    for (const row of await rows.all())
+      await expect(row).toBeInViewport({ ratio: 1 });
+    await p.unroute("**/api/v1/board");
+  }
+  await p.close();
+});
+
 test("Concurrent claim, lost pickup response, changed demand, reroute, offline reload, account isolation, receipt replay", async ({
   browser,
 }) => {

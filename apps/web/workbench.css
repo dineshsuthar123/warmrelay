@@ -855,6 +855,16 @@ input[type="radio"] {
     font-size: 13px;
   }
 }
+/* Leave room for a second headline line beside a desktop scrollbar. */
+@media (min-width: 951px) and (max-width: 1160px) {
+  .content:has(> .brief) {
+    padding-top: var(--s4);
+    gap: var(--s4);
+  }
+  .brief-copy {
+    padding-block: var(--s3);
+  }
+}
 @media (max-width: 950px) {
   .fresh .live {
     display: none;

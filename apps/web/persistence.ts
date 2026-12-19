@@ -9,24 +9,28 @@ import {
 
 const timestamp = z.int().nonnegative();
 const subject = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/);
-const syncSchema = z
-  .strictObject({
-    attempts: z.int().positive(),
-    lastAttempt: timestamp,
-    nextAttempt: timestamp,
-    state: z.enum(["sending", "retry", "auth", "rejected"]),
-    code: z
-      .string()
-      .regex(/^[A-Z0-9_]{1,100}$/)
-      .optional(),
-  })
-  .refine(
-    (s) =>
-      s.nextAttempt >= s.lastAttempt &&
-      s.nextAttempt - s.lastAttempt <= 120_000 &&
-      s.lastAttempt <= Date.now() + 60_000,
+const leaseMs = 30_000;
+const maxBackoff = 120_000;
+const syncFields = z.strictObject({
+  attempts: z.int().positive(),
+  lastAttempt: timestamp,
+  nextAttempt: timestamp,
+  state: z.enum(["sending", "retry", "auth", "rejected"]),
+  code: z
+    .string()
+    .regex(/^[A-Z0-9_]{1,100}$/)
+    .optional(),
+});
+type Sync = z.infer<typeof syncFields>;
+function validTiming(s: Sync) {
+  const span = s.nextAttempt - s.lastAttempt;
+  return (
+    span >= 0 &&
+    span <= (s.state === "sending" ? leaseMs : maxBackoff) &&
+    s.lastAttempt <= Date.now() + 60_000
   );
-type Sync = z.infer<typeof syncSchema>;
+}
+const syncSchema = syncFields.refine(validTiming);
 export type Intent = {
   format?: 1;
   command: Command;
@@ -53,7 +57,7 @@ const envelope = z.strictObject({
   path: z.string(),
   command: z.enum(commandsEnum()),
   body: z.record(z.string(), z.unknown()),
-  sync: syncSchema.optional(),
+  sync: syncFields.optional(),
 });
 function commandsEnum() {
   return Object.keys(commands) as [Command, ...Command[]];
@@ -99,6 +103,27 @@ export function decode(
       !commands[op.command].safeParse(op.body).success
     )
       return unsafe;
+    if (op.sync && !validTiming(op.sync)) {
+      // Old v1 failures mixed the start of the lease with the end of
+      // the request. Only recover a capped failure consistent with one
+      // lease plus backoff. Never infer a different command or deadline.
+      const s = op.sync,
+        now = Date.now();
+      const span = s.nextAttempt - s.lastAttempt;
+      if (
+        s.state === "sending" ||
+        s.attempts < 7 ||
+        s.lastAttempt < op.created ||
+        s.lastAttempt > now ||
+        span <= maxBackoff ||
+        span > leaseMs + maxBackoff ||
+        s.nextAttempt > now + maxBackoff
+      )
+        return unsafe;
+      // Capped jitter was 90–120s. Use the latest possible failure for
+      // sign-in gating, never a session from before the failure.
+      s.lastAttempt = Math.min(now, s.nextAttempt - maxBackoff * 0.75);
+    }
     // Keep the original payload. Parsing for validation must not normalize
     // the timestamp, reason, key, actor or destination on a legacy retry.
     return ready(op);
@@ -264,11 +289,19 @@ export function failedAttempt(
   now = Date.now(),
 ): Intent {
   const attempts = op.sync!.attempts;
-  const interval = Math.min(120_000, 2000 * 2 ** Math.min(6, attempts - 1));
+  const interval = Math.min(maxBackoff, 2000 * 2 ** Math.min(6, attempts - 1));
   const jitter = Math.round(interval * (0.75 + Math.random() * 0.25));
   return {
     ...op,
-    sync: { ...op.sync!, state, code, nextAttempt: now + jitter },
+    // The sending lease starts on claim. Backoff and reauthentication
+    // start on failure, regardless of the time spent awaiting a response.
+    sync: {
+      attempts,
+      state,
+      code,
+      lastAttempt: now,
+      nextAttempt: now + jitter,
+    },
   };
 }
 type ReportResult = { entry: Local<Intent>; send?: Intent };
@@ -281,6 +314,15 @@ async function loadReport(store: Store, who: string) {
     raw === undefined && (await store.getKey(who)) !== undefined
       ? unsafe
       : decode(raw, who, true);
+  // Persist a recovered timestamp once under the same transaction so
+  // repeated reads in different tabs cannot move the sign-in cutoff.
+  if (
+    entry.state === "ready" &&
+    entry.value?.sync &&
+    entry.value.sync.lastAttempt !== raw.sync.lastAttempt
+  ) {
+    await store.put({ ...raw, sync: entry.value.sync }, who);
+  }
   return { raw, entry };
 }
 
@@ -313,7 +355,14 @@ export async function outbox(
           )
             return { entry };
           if (change === "failed") {
-            const update = { ...old, sync: op.sync };
+            const sync = syncSchema.safeParse(op.sync);
+            if (
+              !sync.success ||
+              sync.data.state === "sending" ||
+              sync.data.lastAttempt < old.sync.lastAttempt
+            )
+              return { entry: degraded };
+            const update = { ...old, sync: sync.data };
             await store.put(update, who);
             return { entry: ready(update) };
           }
@@ -325,6 +374,7 @@ export async function outbox(
         }
         if (
           lease ||
+          (old.sync?.state === "auth" && signedInAt <= old.sync.lastAttempt) ||
           (change === "automatic" && !canReplay(old, now, signedInAt))
         )
           return { entry };
@@ -335,7 +385,7 @@ export async function outbox(
         sync: {
           attempts: (old?.sync?.attempts ?? 0) + 1,
           lastAttempt: now,
-          nextAttempt: now + 30_000,
+          nextAttempt: now + leaseMs,
           state: "sending",
         },
       };
