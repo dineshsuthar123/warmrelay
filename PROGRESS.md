@@ -1,5 +1,20 @@
 # WarmRelay progress
 
+## Visual brief follow-up • 19 December 2026 IST
+
+Started at `37e50aa`. All 63 entries in the supplied review manifest matched `1660204`. On the current branch type checking, the production build and 78 integration tests passed before this pass. The original sample had no discrepancies and its windows had closed. A fresh local practice drive on port 5175 keeps its data separate.
+
+1. Cover concurrent read inconsistencies, loss of authorization and delayed report recovery with regression tests.
+2. Fit the receiving overview on desktop and keep the accepted handoff beside the destination decision. Clarify local and server report states on mobile.
+3. Rehearse with isolated data, inspect the rendered workflows, verify local packaging and record the remaining cloud gate.
+
+### Implemented locally
+
+- The shorter drive brief and compact rows keep all three needs in view on desktop. Recovery now shows custody and the accepted destination alongside the proposal. Unavailable proposals explain what changed. A pending report is visibly distinct from server acknowledgement.
+- The board retries when standalone activity outruns the referenced need, lot or location. The API blocks ambiguous legacy dispositions and keeps contradictory pre-collection reports in review. Observed authorization denial closes private views and disables offline reopening in that tab.
+- `7ca3019` passed 84 integration and model tests, 10 browser scenarios, type checking, the web build, SAM lint and build, and local Lambda checks. All twelve automated accessibility scans returned no violations. The final browser drive reconciled without discrepancies. The [94.36-second walkthrough](evidence/upgrade/after/local-walkthrough.mp4) shows the full journey using a disposable local drive.
+- [Independent review](docs/review.md), [browser findings](docs/ux-review.md), [evidence](EVIDENCE.md) and [AWS continuation](docs/deployment.md#continuation-checklist) cover the follow-up. AWS CLI was present without a configured profile. No cloud deployment, publication, merge or submission was performed.
+
 ## Local workbench upgrade • 17 December 2026 IST
 
 Work began at the clean reviewed commit `1660204` on a separate local branch. [Baseline validation](evidence/upgrade/before/validation.txt) passed build, typecheck and 4 browser flows. Duplicate return replay intermittently produced a 409, leaving 41/42 integration tests passing. [Storage failure reproduction](evidence/upgrade/before/faults.json) captures synchronous open failure, unrelated cache failure after a healthy board read and invalid pending JSON.

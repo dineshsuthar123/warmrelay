@@ -1,5 +1,5 @@
-d039758353b9d891c445cdb3b7eff7d442c9bba3
-2026-12-17T17:58:48.535Z | Windows Node v24.23.0 | local only
+7ca3019918e2c9586bcabf9525fe3700d386c43e
+2026-12-19T09:00:35.364Z | Windows Node v24.23.0 | local only
 
 $ npm.cmd run lab
 > warmrelay@0.1.0 lab
@@ -16,9 +16,12 @@ contrast #788078 #ffffff 4.07
 contrast #1d4ed8 #f6f3ec 6.05
 contrast #254f70 #e5eef5 7.35
 contrast #504476 #ebeafb 7.28
-First receiving need visible ms 251 unexpected shift sum through next second 0
-First receiving need visible ms 216 unexpected shift sum through next second 0
-First receiving need visible ms 223 unexpected shift sum through next second 0
-First receiving need visible ms 238 unexpected shift sum through next second 0
-First receiving need visible ms 227 unexpected shift sum through next second 0
+contrast #fffefa #193b32 12.15
+contrast #ffcd94 #193b32 8.41
+contrast #e1ede3 #193b32 10.17
+First receiving need visible ms 217 unexpected shift sum through next second 0
+First receiving need visible ms 211 unexpected shift sum through next second 0
+First receiving need visible ms 199 unexpected shift sum through next second 0
+First receiving need visible ms 219 unexpected shift sum through next second 0
+First receiving need visible ms 218 unexpected shift sum through next second 0
 Exit 0

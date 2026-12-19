@@ -32,6 +32,17 @@ Open [the read-only preview](http://127.0.0.1:5173/) or [the local test accounts
 
 The local data is persisted under `.local/dynamo`. On later runs skip seeding. Seed refuses a populated drive. To start another fictional run, finish any outstanding reservations and custody, sync device reports, and save needed evidence. Then run `npm run reconcile`. Only for a disposable local demo, run `npm run reset` followed by `npm run seed`. This intentionally clears the named demo partition and its history. It refuses active work. Close old tabs and clear their site data after resolving queued reports. Never use this procedure for ordinary data.
 
+### Start a separate practice drive
+
+If the original receiving windows have closed, use a new practice port between 5175 and 5199. With the database running and the frontend built, the following example seeds once and starts a server.
+
+```powershell
+npm run seed -- --practice 5175
+npm run serve -- --practice 5175
+```
+
+Open [the practice preview](http://127.0.0.1:5175/) or [choose a local role](http://127.0.0.1:5175/__local). Each practice port uses a dedicated DynamoDB Local table, a distinct session cookie name and separate browser storage. To resume an existing practice drive, run only the serve command on that port. To verify the drive, use `npm run reconcile -- --practice 5175`. Practice drives persist. The local reset command rejects practice flags. Never switch ports to retry a pending action.
+
 ## Walk through one handoff
 
 | Actor | Action | What to verify |
@@ -46,7 +57,7 @@ The local data is persisted under `.local/dynamo`. On later runs skip seeding. S
 | Kabir, Site B | Open the incoming handoff. If the first count is short, report the mismatch. Only confirm after verifying all 12 physically arrived | A receipt moves 12 to confirmed and releases the correct slot. Check Activity. |
 | Mira | Use **Exceptions** to compare the original discrepancy to the receipt and explain a verified recount | Only that incident closes. Without sufficient evidence leave it open. The drive still has 8 available and 12 confirmed. |
 
-Seed uses the current time. The first receiving window closes 14 hours after seeding. Refresh relative windows by safely reseeding an idle demo. Capture a report offline only after online collection and after the service worker has installed. Browser storage can be cleared or evicted.
+Seed uses the current time. The first receiving window closes 14 hours after seeding. Use an unused practice port for a fresh demonstration. Capture a report offline only after online collection and after the service worker has installed. Browser storage can be cleared or evicted.
 
 ## What ships
 
@@ -99,7 +110,7 @@ npm run reconcile
 
 For an additional browser-level 200% reflow check, install full Playwright Chromium with `npx playwright install chromium` or set `CHROMIUM_TEST_PATH` to a full Chrome for Testing executable. Run `node scripts/zoom.mjs` with the named sample drive running on 5173. It uses a temporary browser profile and generates a local test extension to change tab zoom.
 
-Tests use generated local tables. Browser captures overwrite matching files under `evidence/upgrade/after/`. The reviewed captures remain in `evidence/upgrade/before/`. For an optional fresh rehearsal on Windows, set `FFMPEG` to a local FFmpeg executable with drawtext and H.264, then run `npm run rehearse` with port 5174 free. It records the local browser, adds captions using installed Arial and replaces the rehearsal MP4. The winner of the claim race can vary. For recording a submission use the [deployed demo checklist](docs/demo.md).
+Tests use generated local tables. Browser captures overwrite matching files under `evidence/upgrade/after/`. For an exploratory run, set `$env:WARMRELAY_CAPTURE = 'local'` in PowerShell to write the browser screenshots and measurements under `.local/preview-captures/`. The reviewed captures remain in `evidence/upgrade/before/`. For an optional fresh rehearsal on Windows, set `FFMPEG` to a local FFmpeg executable with drawtext and H.264, then run `npm run rehearse` with port 5174 free. It records the local browser, adds captions using installed Arial and replaces the rehearsal MP4. The winner of the claim race can vary. For recording a submission use the [deployed demo checklist](docs/demo.md).
 
 ## Limits and release status
 

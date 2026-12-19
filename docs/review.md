@@ -2,6 +2,12 @@
 
 A second coding agent wrote the tests from the product contract and challenged the implementation against stored data. No human user study was part of this review.
 
+## Independent follow-up on 19 December
+
+A reviewer forced a need amendment and write-off between the ledger and event queries against DynamoDB Local. The old response could pair a request for 12 with the change to zero, or show 8 available alongside a write-off that left 7. The reviewer repeated both probes after the fix and observed 0 and 7. The new [split-read tests](../tests/integration/split-read.test.ts) also force a concurrent location creation.
+
+Separate probes found that duplicate legacy evidence could be selected by ID and a pre-collection version could advance a collected handoff. [Incident regressions](../tests/integration/incidents.test.ts) now cover both. A reported device time remains a statement by the volunteer. The server uses its own pickup version to identify reservation-era reports on new pickups. A browser regression also covers manual same-key replay after sign-in beyond the automatic retry window. See [browser review](ux-review.md) for the authorization, header and recovery findings.
+
 ## Workbench upgrade
 
 The review began with a clean checkout matching `1660204`. The [baseline repeat](../evidence/upgrade/before/validation.txt) exposed one duplicate return receiving a 409 among concurrent same-key successes. The original 42 cases were retained. A separate agent added [forced interleavings](../tests/integration/split-read.test.ts) for the gap between transactional reads and for an event arriving after a board projection read. The expansion now re-reads the combined dependencies before applying business checks. A newer event cannot accompany an older assignment version on the board.

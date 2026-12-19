@@ -1,24 +1,25 @@
-d039758353b9d891c445cdb3b7eff7d442c9bba3
-2026-12-17T17:58:57.270Z | Windows Node v24.23.0 | local only
+7ca3019918e2c9586bcabf9525fe3700d386c43e
+2026-12-19T09:00:19.108Z | Windows Node v24.23.0 | local only
 
 $ npm.cmd run e2e
 > warmrelay@0.1.0 e2e
 > playwright test
 
 
-Running 8 tests using 1 worker
+Running 10 tests using 1 worker
 
 First need top at 390x844 346.65625 CSS px
 axe mobile workbench []
 axe board []
 200% document zoom opens match. Also checked 720x450 reflow.
 axe review []
-50 sequential warm GET board p50/p95/p99 ms 18.9 24.3 25.6
-  ok 1 tests\e2e\drive.spec.ts:40:1 › Preview, authenticated board, responsive layouts, keyboard and API latency (6.0s)
+50 sequential warm GET board p50/p95/p99 ms 14.7 19.3 20.3
+  ok  1 tests\e2e\drive.spec.ts:40:1 › Preview, authenticated board, responsive layouts, keyboard and API latency (4.8s)
 axe claim []
-Two browsers [ 200, 409 ]
+Two browsers [ 409, 200 ]
 axe reserved []
 Pickup HTTP response dropped after 200, retry same key true
+axe destination recovery []
 Report delivery target height at 360px 48
 Offline reload restored the assignment without a transient unavailable screen.
 Original report replayed once after account switch
@@ -35,29 +36,33 @@ L1 delivered 12 B fulfilled 12 audit [
 ]
 Volunteer draft survived receipt from another actor. Stale submission blocked until explicitly discarded.
 axe history []
-  ok 2 tests\e2e\drive.spec.ts:198:1 › Concurrent claim, lost pickup response, changed demand, reroute, offline reload, account isolation, receipt replay (10.7s)
+  ok  2 tests\e2e\drive.spec.ts:203:1 › Concurrent claim, lost pickup response, changed demand, reroute, offline reload, account isolation, receipt replay (9.8s)
+After a real 401 the volunteer tab could no longer reopen its prior assignment offline.
 axe incident review []
 Quota prevented unsaved dispatch. Two statements retained, one resolved against a full return. All physical counters unchanged by disposition.
 Two offline tabs retained one report through 401. Mismatch left 8 in transit. Full return restored 8 available.
-  ok 3 tests\e2e\drive.spec.ts:532:1 › Cross-tab outbox, auth failure, mismatch and coordinator full return (8.3s)
+  ok  3 tests\e2e\drive.spec.ts:564:1 › Cross-tab outbox, auth failure, mismatch and coordinator full return (7.6s)
 axe stock form []
 503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work after simulated SVG failure.
-  ok 4 tests\e2e\drive.spec.ts:754:1 › Service failure preserves input, same-key recovery, locations, adjustments, need form and broken schematic (3.4s)
+  ok  4 tests\e2e\drive.spec.ts:812:1 › Service failure preserves input, same-key recovery, locations, adjustments, need form and broken schematic (3.5s)
 Denied IDB open and session access. Failed only at pending write. Invalid JSON and mismatched report path retained for review. No command sent.
-  ok 5 tests\e2e\drive.spec.ts:864:1 › Storage failure gates unsafe claims and corrupt actions survive for review while live reads continue (2.7s)
+  ok  5 tests\e2e\drive.spec.ts:922:1 › Storage failure gates unsafe claims and corrupt actions survive for review while live reads continue (2.4s)
 Changed version review preserved both drafts, shared L2 verified across B and C. Real acceptance 409 NEED_REQUIRES_REVIEW
-  ok 6 tests\e2e\drive.spec.ts:1012:1 › Drafts survive polls and explicit review. Shared lot, excess and a real acceptance conflict (11.9s)
+  ok  6 tests\e2e\drive.spec.ts:1070:1 › Drafts survive polls and explicit review. Shared lot, excess and a real acceptance conflict (11.7s)
+After 25 hours and an auth failure only explicit same-actor retry replayed the already committed key.
 Legacy intent preserved for three attempts. Injected 503 and 409. Real late report recorded as an incident with no custody reversal.
-  ok 7 tests\e2e\drive.spec.ts:1209:1 › Legacy report preserved through transient failure, rejection, reload and deliberate same-key recovery (3.4s)
+  ok  7 tests\e2e\drive.spec.ts:1277:1 › Legacy report preserved through transient failure, rejection, reload and deliberate same-key recovery (3.7s)
+  ok  8 tests\e2e\drive.spec.ts:1378:1 › A real cross-tab logout hides coordinator activity and prevents offline fallback after denial (922ms)
+  ok  9 tests\e2e\drive.spec.ts:1408:1 › Incomplete mission links cannot select a stock suggestion and narrow receiving headers stay intact (738ms)
 axe workspace limit (injected 503) []
 Final UI reconciliation {
-  table: 'WarmRelayTestUIcf5308db-9e14-4706-b049-d4c8e8df19a9',
+  table: 'WarmRelayTestUI30236ab2-2a97-4191-b807-dfba83960c79',
   missions: 4,
   lots: 3,
   needs: 4,
   discrepancies: []
 }
-  ok 8 tests\e2e\drive.spec.ts:1280:1 › Slow live fetch, recoverable outage and workspace-limit screen with no partial totals (1.3s)
+  ok 10 tests\e2e\drive.spec.ts:1438:1 › Slow live fetch, recoverable outage and workspace-limit screen with no partial totals (1.1s)
 
-  8 passed (51.8s)
+  10 passed (49.8s)
 Exit 0

@@ -1,0 +1,32 @@
+7ca3019918e2c9586bcabf9525fe3700d386c43e
+2026-12-19T09:03:21.822Z | Local Chromium rehearsal and full video decode
+
+$ node.exe --import tsx scripts/rehearse.ts
+WarmRelay at http://127.0.0.1:5174 | local accounts http://127.0.0.1:5174/__local
+Delhi sample drive    /    Three sites request 32 blankets. Six matches share 20 blankets.
+Volunteer    /    Two people review the same 12 blankets for Site A.
+One claim succeeds. The server rejects the other and protects both counts.
+The other volunteer can still collect from West.
+Pickup    /    This demonstration drops the response after the server commits.
+Retrying the same operation recovers the result. All 12 are in transit.
+Site A    /    The receiving room closes after collection. The target falls to zero.
+Coordinator    /    The 12 stay in transit. A different site can take all 12.
+Review    /    Site C can take only eight. Proposing Site B holds no capacity.
+Volunteer    /    Only accepting the proposal moves the commitment to Site B.
+Offline    /    The device stores the delivery report and its original destination.
+Reconnected    /    The server has the report. Receipt still needs confirmation.
+Site B    /    Receiving staff inspect the delivery report and count the blankets.
+An extra count    /    Staff record a discrepancy. All 12 stay pending while they check.
+Recount    /    Staff find the last blanket in the bundle and confirm all 12 in person.
+Coordinator    /    8 available, 12 confirmed received and every handoff recorded.
+Review    /    The coordinator checks the original statement against the receipt.
+The review leaves counts unchanged. This is a local rehearsal. AWS checks are pending.
+Local browser walkthrough saved
+Exit 0
+
+$ ffmpeg -hide_banner -xerror -nostats -i evidence/upgrade/after/local-walkthrough.mp4 -f null -
+Duration: 00:01:34.36, start: 0.000000, bitrate: 441 kb/s
+Stream #0:0[0x1](eng): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1280x902 [SAR 1:1 DAR 640:451], 439 kb/s, 25 fps, 25 tbr, 12800 tbn (default)
+frame= 2359 fps=1436 q=-0.0 Lsize=N/A time=00:01:34.36 bitrate=N/A speed=57.4x elapsed=0:00:01.64
+Exit 0
+SHA-256 1a04a7e5f8d945e4ce17a4ab8597a453a33faa95f712e7acb2d0b94847449429

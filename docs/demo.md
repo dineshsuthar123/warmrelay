@@ -1,10 +1,10 @@
 # WarmRelay demo • 2 minutes 40 seconds
 
-[Watch the captioned local rehearsal](../evidence/upgrade/after/local-walkthrough.mp4). The 94.88-second MP4 is a silent, scripted Chromium recording of the local product using DynamoDB Local and fictional data. Playwright changes signed-in profiles between scenes and drives the interface. A second browser context races the visible volunteer. The rehearsal intentionally drops the pickup response after a real commit, disconnects the reporting browser, and adds a count discrepancy before receipt. FFmpeg appends a caption strip. The recount is part of the fictional scenario. The API records the actors’ statements and cannot verify physical events itself.
+[Watch the captioned local rehearsal](../evidence/upgrade/after/local-walkthrough.mp4). The 94.36-second MP4 is a silent, scripted Chromium recording of the local product using DynamoDB Local and fictional data. Playwright changes signed-in profiles between scenes and drives the interface. A second browser context races the visible volunteer. The rehearsal intentionally drops the pickup response after a real commit, disconnects the reporting browser, and adds a count discrepancy before receipt. FFmpeg appends a caption strip. The recount is part of the fictional scenario. The API records the actors’ statements and cannot verify physical events itself.
 
 ## Set up
 
-Use a fresh disposable drive with current receiving windows. Leave any active drive intact. Keep separate browser profiles for both volunteers, the coordinator and both sites. Load the volunteer shell online first. Open the same North to A match in both volunteer profiles. Show **Local demonstration • fictional data** while demonstrating locally. Recheck the event requirements before recording for submission. The [AWS checks](deployment.md#continuation-checklist) must precede any deployed demonstration.
+Follow the [practice drive instructions](../README.md) for a fresh disposable drive with current receiving windows. For the sample on port 5175, open [local accounts](http://127.0.0.1:5175/__local). Leave any active drive intact. Keep separate browser profiles for both volunteers, the coordinator and both sites. Load the volunteer shell online first. Open the same North to A match in both volunteer profiles. Show **Local demonstration • fictional data** while demonstrating locally. Recheck the event requirements before recording for submission. The [AWS checks](deployment.md#continuation-checklist) must precede any deployed demonstration.
 
 ## Script
 

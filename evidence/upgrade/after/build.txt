@@ -1,5 +1,5 @@
-d039758353b9d891c445cdb3b7eff7d442c9bba3
-2026-12-17T17:57:56.239Z | Windows Node v24.23.0 | local only
+7ca3019918e2c9586bcabf9525fe3700d386c43e
+2026-12-19T09:00:08.026Z | Windows Node v24.23.0 | local only
 
 $ npm.cmd run typecheck
 > warmrelay@0.1.0 typecheck
@@ -19,11 +19,11 @@ dist/index.html                                              0.53 kB │ gzip:  
 dist/sw.js                                                   0.90 kB
 dist/assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2   14.90 kB
 dist/assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2        24.53 kB
-dist/assets/index-BZnfncLj.css                              35.55 kB │ gzip:  10.33 kB
+dist/assets/index-DyKWpf-J.css                              38.54 kB │ gzip:  11.05 kB
 dist/assets/oidc-client-ts-Unqf1BKj.js                      67.45 kB │ gzip:  17.04 kB
-dist/assets/index-Ce38uF2F.js                              449.94 kB │ gzip: 136.63 kB
+dist/assets/index-D5PlCl_k.js                              452.36 kB │ gzip: 137.35 kB
 
-✓ built in 759ms
+✓ built in 676ms
 Exit 0
 
 $ npm.cmd audit
@@ -43,13 +43,26 @@ $ npm.cmd run reconcile
 }
 Exit 0
 
+$ npm.cmd run reconcile -- --practice 5175
+> warmrelay@0.1.0 reconcile
+> tsx scripts/local.ts reconcile --demo --practice 5175
+
+{
+  table: 'WarmRelay-demo-practice-5175',
+  missions: 0,
+  lots: 2,
+  needs: 3,
+  discrepancies: []
+}
+Exit 0
+
 $ node --import tsx infra/ops.ts preflight
 Web build allowlist checked 5 hashed assets and 4 shell files
 Exit 0
 
 $ node infra/build.mjs
-application 1056865 bytes
-maintenance 1046170 bytes
+application 1057465 bytes
+maintenance 1046561 bytes
 Loaded both Lambda bundles. Private route rejected anonymous role headers.
 Exit 0
 

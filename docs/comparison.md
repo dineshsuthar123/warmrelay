@@ -17,4 +17,14 @@ Both builds use the fictional local Delhi drive. The three locations requested 3
 
 The first visible work item moved from roughly 585 to 347 CSS pixels from the top. The baseline is an estimate from the captured image. The [new position](../evidence/upgrade/after/viewports.json) comes from Chromium. When a receiving site changes its request after collection, the decision takes the first position. The accepted site and holder remain visible. These are layout measurements. Task completion speed and field outcomes were not measured.
 
+## Applying the visual brief
+
+On 19 December the [previous desktop](../evidence/upgrade/before/dec17-workbench-1280.png) cut off Site B at 1280 × 800. The [new desktop](../evidence/upgrade/after/board-1280.png) shows all three requests, both collection points and the live handoff count. The [previous mobile view](../evidence/upgrade/before/dec17-workbench-390.png) already met the first-item target. Both earlier overview captures were taken from the existing upgraded UI before changing styles, on a fresh local practice table.
+
+| Earlier recovery drawer | Side-by-side recovery |
+| --- | --- |
+| [![Earlier proposal editor](../evidence/upgrade/before/dec17-recovery-1440.png)](../evidence/upgrade/before/dec17-recovery-1440.png) | [![Handoff and destination options](../evidence/upgrade/after/recovery-1440.png)](../evidence/upgrade/after/recovery-1440.png) |
+
+The earlier drawer image comes from the 17 December run. The two runs may have different winning volunteers. In the new panel the holder, accepted site and requested quantity change remain visible while choosing and reviewing the replacement.
+
 [Follow the recovery in screenshots](ux-review.md) · [Watch the local walkthrough](../evidence/upgrade/after/local-walkthrough.mp4)

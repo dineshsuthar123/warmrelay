@@ -2,11 +2,15 @@
 
 The target is one Mumbai (`ap-south-1`) stack with synthetic data and an admin-created user pool. The included code does **not** grant access to an AWS account. No live endpoint, credentials or account-specific test result is supplied. Use the commands from the repository root.
 
+## Local checkpoint on 19 December 2026
+
+AWS CLI 2.44.2 is installed on the development machine. `aws configure list-profiles` returned zero profiles and no AWS session credentials were configured in the shell. Account activation is unknown. No account request, deployment, hosted preview or managed test was attempted. Local SAM output is recorded in [the package log](../evidence/upgrade/after/sam.txt).
+
 ## Continuation checklist
 
 The local candidate is on `upgrade/drive-workbench`. No managed environment has been verified. Use this order for a separate authorized deployment.
 
-- [ ] **Activation and authority** • Confirm billing activation privately. Install or enable AWS CLI v2 and sign in with a short-lived sandbox profile. Verify the account and approved Mumbai Region. Agree on the resource list, maximum planned spend, who can approve the change set and when to retire the stack. Keep secrets out of chat, logs and the repository.
+- [ ] **Activation and authority** • Confirm billing activation privately. Sign in locally with a short-lived sandbox profile using AWS CLI v2. For an IAM Identity Center account, configure the authorized profile with `aws configure sso --profile warmrelay-qa` and run `aws sso login --profile warmrelay-qa`. Verify the account and approved Mumbai Region. Agree on the resource list, maximum planned spend, who can approve the change set and when to retire the stack. Keep secrets out of chat, logs and the repository.
 - [ ] **Preflight** • Check out the locally qualified source listed in [EVIDENCE.md](../EVIDENCE.md), record `git rev-parse HEAD` and confirm clean status. Recheck quotas, domain availability and prices using the sections below. Review the CloudFormation changes for CloudFront, S3, Cognito, API Gateway, two Lambdas, DynamoDB, Scheduler, IAM and CloudWatch.
 - [ ] **Isolated stack** • Follow [Build and deploy](#build-and-deploy) and [Provision identities and publish](#provision-identities-and-publish) using the same dedicated stack name throughout, such as `warmrelay-demo-qa`. Do this only with explicit authorization for spend and exposure of the synthetic preview. Keep the printed origin in the deployment record. Never reseed a live drive for a recording.
 - [ ] **Identity and delivery** • Run [live checks](#live-checks-still-required). Verify real Cognito login and logout, rejected issuer/audience/scope and expired tokens, original-actor recovery, site loss after reroute and revoked membership. Check deep links after login. Inspect CloudFront private no-store responses, direct S3 denial, public redaction and service worker cache contents in separate browser profiles.

@@ -18,6 +18,12 @@ The board comes from a successful API read. Device storage can fail while that b
 
 If the browser can no longer recover a record, reconcile physical custody with the coordinator before creating any further action. A missing record or an unsuccessful lookup cannot rule out an in-flight transaction.
 
+## When access changes
+
+A failed network request can leave last-known information available. A board response denying access (401 or 403) closes the private view and removes the tab's markers for reopening offline instructions. It preserves the per-actor intent and report records. A different signed-in actor gets a fresh workspace. A 401 during submission also prompts a board refresh. A disconnected tab cannot learn about another tab signing out until it reaches the service. Close all tabs before handing over a shared device.
+
+The [browser session store](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) is scoped to the tab and origin. The practice port has separate storage from the original drive. Reconnect using the original port, account and browser profile. A saved report that is already 24 hours old when the original volunteer signs back in stays paused until they review it and select **Try now**.
+
 ## Storage boundaries
 
 - [Network and session code](../apps/web/data.ts) keeps access tokens in memory. Sign-in state may retain an allowlisted internal hash. The server authorizes every command. Each attempt checks the current session against the original organization and subject. The local adapter also checks the expected actor when dispatching a cookie-backed request.
