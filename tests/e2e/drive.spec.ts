@@ -1476,11 +1476,14 @@ test("Slow live fetch, recoverable outage and workspace-limit screen with no par
     route.fulfill({ status: 503, json: { code: "WORKSPACE_LIMIT" } }),
   );
   await enter(button(p, "Refresh drive"));
-  await expect(p.getByRole("heading")).toHaveText(
+  // Wait for all five old headings to be replaced before matching the sole
+  // failure heading. A scalar assertion throws while the board is still live.
+  await expect(p.getByRole("heading")).toHaveText([
     "Drive exceeds workspace capacity",
-  );
+  ]);
   await expect(p.locator("main")).toContainText("Totals are unavailable");
   await expect(p.locator(".coverage-row")).toHaveCount(0);
+  await snap(p, "workspace-limit-1440");
   await scan(p, "workspace limit (injected 503)");
   expect(issues).toEqual([]);
   await p.close();
