@@ -96,21 +96,30 @@ export function Panel({
 export function Activity({ b, id }: { b: Board; id?: string }) {
   const list = b.activity.filter((x) => !id || id === x.missionId);
   return (
-    <ol className="activity">
-      {list.length === 0 ? (
-        <li>Handoffs and changes will appear here.</li>
-      ) : (
-        list.map((x) => (
-          <li key={x.id}>
-            <b>
-              {x.actor} {x.message}
-            </b>
-            {x.reason && <p>{x.reason}</p>}
-            <small>{stamp(x.at)} IST</small>
-          </li>
-        ))
-      )}
-    </ol>
+    <section className="folio">
+      <div className="folio-heading">
+        {id ? "Handoff #" + short(id) : "Drive record"}
+        <small>Recent events only · Times in IST</small>
+      </div>
+      <ol className="activity">
+        {list.length === 0 ? (
+          <li>Handoffs and changes will appear here.</li>
+        ) : (
+          list.map((x) => (
+            <li key={x.id}>
+              <b>
+                {x.actor} {x.message}
+              </b>
+              {x.reason && <p>{x.reason}</p>}
+              <small>
+                <time dateTime={x.at}>{stamp(x.at)} IST</time>
+                {x.missionId && " · #" + short(x.missionId)}
+              </small>
+            </li>
+          ))
+        )}
+      </ol>
+    </section>
   );
 }
 const statusIcons = {

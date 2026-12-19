@@ -131,6 +131,15 @@ export function useExperience(
         ?.focus({ preventScroll: true });
     }
   }, [intro]);
+  useEffect(() => {
+    if (!intro) return;
+    const scroll = () => {
+      if (!root.current?.matches(":focus-within") && window.scrollY > 80)
+        enter();
+    };
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => window.removeEventListener("scroll", scroll);
+  }, [intro, enter]);
   function replay() {
     if (!online || recovering || b.session.activeMissionId || path !== "board")
       return;

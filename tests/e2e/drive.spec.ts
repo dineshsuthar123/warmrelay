@@ -291,6 +291,14 @@ test("Compact overview keeps full same-day and overnight windows beside a deskto
       await expect(destination).toBeInViewport({ ratio: 1 });
       await destination.click({ trial: true });
     }
+    await p.locator(".cloth").evaluate((el) => el.scrollIntoView());
+    await expect(p.locator(".origin")).toBeInViewport({ ratio: 1 });
+    for (const need of await rows.all()) {
+      await expect(need).toBeInViewport({ ratio: 1 });
+      await expect(need).toContainText("unassigned");
+      await expect(need).toContainText("priority");
+    }
+    await snap(p, "cloth-1024-" + fixture);
     // Full dates remain available in the detailed reading order below
     // the scene, including every overnight endpoint.
     for (const window of await windows.all()) {

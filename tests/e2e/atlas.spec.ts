@@ -80,6 +80,7 @@ test("Every cinematic phase can be skipped. Returning, replay, pause, keyboard a
     await expect(skip).toBeFocused();
     await p.keyboard.press("Enter");
     await expect(skip).toHaveCount(0);
+    await expect(button(p, "WarmRelay drive overview")).toBeFocused();
     await expect(find(p)).toBeEnabled();
     await expect(atlasSites(p).first()).toBeVisible();
     expect(await canvas!.evaluate((el) => el.isConnected)).toBe(true);

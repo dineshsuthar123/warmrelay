@@ -1,18 +1,17 @@
 import { createRoot } from "react-dom/client";
-import { StrictMode, useEffect, useState, type ReactNode } from "react";
+import {
+  StrictMode,
+  useMemo,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   QueryClient,
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  ChevronRight,
-  Search,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from "lucide-react";
 import { type Board, type Need, type Lot } from "../../packages/contracts";
 import { actor, board, Failure, login, logout, snapshot } from "./data";
 import { useSync } from "./useSync";
@@ -32,12 +31,12 @@ import {
   Activity,
   Empty,
   Match,
-  MissionCard,
   Panel,
   StableList,
   stamp,
   blankets,
 } from "./ui";
+import { LotFold, CustodyStrand, Coverage } from "./cloth";
 import { Thread } from "./thread";
 import { Editor, Workspace, type Edit } from "./workspace";
 import {
@@ -172,10 +171,10 @@ function App() {
                 ? "Loading drive…"
                 : "Checking saved instructions…"}
             </p>
-            <div className="placeholders" />
-            <div className="skeleton">
-              <div />
-              <div />
+            <div className="cloth-loading" aria-hidden="true">
+              <div className="fold-edge" />
+              <span />
+              <span />
             </div>
           </>
         ) : (
@@ -326,7 +325,7 @@ function Drive({
   useEffect(() => {
     if (screen !== "board") trackDraft(undefined);
   }, [screen]);
-  const all = tasks(b),
+  const all = useMemo(() => tasks(b), [b]),
     live = all.filter((t) => t.m && active(t.m)),
     mine = vol && (all.find((t) => t.m && t.id === draftId) ?? live[0]);
   const ownLast = all
@@ -571,9 +570,9 @@ function Drive({
   const handoffs = (list: Task[]) =>
     list.length ? (
       <StableList
-        className="handoff-list"
+        className="strand-list"
         items={list}
-        render={(t) => <MissionCard key={t.id} go={go} t={t} />}
+        render={(t) => <CustodyStrand key={t.id} go={go} b={b} t={t} />}
       />
     ) : (
       <Empty reset={term ? clear : undefined}>
@@ -626,7 +625,7 @@ function Drive({
       return ownLast && !mine ? (
         <section className="stack">
           <h2>Last handoff</h2>
-          <MissionCard t={ownLast} go={go} />
+          <CustodyStrand t={ownLast} b={b} go={go} />
         </section>
       ) : null;
     if (receiving)
@@ -649,22 +648,22 @@ function Drive({
               <ArrowUpRight />
             </button>
           </div>
-          {b.needs
-            .filter((n) => contains(term, n.id, showName(b, n.receivingSiteId)))
-            .map((n) => (
-              <button
-                className="point surface row"
-                key={n.id}
-                onClick={() => go("need/" + n.id)}
-              >
-                {showName(b, n.receivingSiteId)} · {n.targetQty} requested ·{" "}
-                {n.fulfilledQty} received
-                <ChevronRight className="ml-auto" />
-              </button>
-            ))}
+          <StableList
+            items={sortedNeeds(b).filter((n) =>
+              contains(term, n.id, showName(b, n.receivingSiteId)),
+            )}
+            render={(n) => <Coverage key={n.id} b={b} n={n} go={go} />}
+          />
+          {!b.needs.length && (
+            <button className="text" onClick={() => editor("need")}>
+              Record a request
+            </button>
+          )}
         </section>
       );
-    return <Register {...props} choose={choose} create={()=>editor("need")} />;
+    return (
+      <Register {...props} choose={choose} create={() => editor("need")} />
+    );
   }
   const titles: Record<string, string> = {
     lot: "Inspected stock",
@@ -694,21 +693,11 @@ function Drive({
     if (selectedLot && (coord || preview))
       return (
         <section className="stack">
-          <h2>{blankets(selectedLot.availableQty)} available</h2>
-          <p>
-            Lot #{short(selectedLot.id)} ·{" "}
-            {showName(b, selectedLot.collectionPointId)} ·{" "}
-            {selectedLot.reservedQty} reserved · {selectedLot.inTransitQty} in
-            transit · {selectedLot.deliveredQty} received
-          </p>
-          {coord && selectedLot.availableQty > 0 && (
-            <button
-              className="secondary"
-              onClick={() => editor("adjust", selectedLot)}
-            >
-              Correct available stock
-            </button>
-          )}
+          <LotFold
+            b={b}
+            l={selectedLot}
+            correct={() => editor("adjust", selectedLot)}
+          />
           <h3>Possible matches</h3>
           {eligible.some((t) => t.l.id === id) ? (
             eligible
@@ -796,6 +785,9 @@ function Drive({
           {focusCopy()}
         </ExperienceShell>
         <div className="register" inert={experience.intro}>
+          {((vol && ownLast && !mine) || receiving || screen !== "board") && (
+            <div aria-hidden="true" className="fold-edge branch-edge" />
+          )}
           {screen !== "board" && screen !== "map" && (
             <div className="row spread wrap">
               <button className="text" onClick={() => go("board")}>

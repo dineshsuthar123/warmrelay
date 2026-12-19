@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera, ACESFilmicToneMapping } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -9,6 +9,7 @@ const url = new URL("./art/loom.glb", import.meta.url).href;
 
 function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
   const state = useRef(props);
+  const onscreen = useRef(true);
   const { gl, scene, camera, invalidate } = useThree();
   const studio = useRef<Studio | null>(null);
   const samples = useRef({
@@ -35,6 +36,13 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
 
   useLayoutEffect(() => {
     const canvas = gl.domElement;
+    // Suppress decorative draw work below the hero. The first draw still
+    // signals graphics readiness, even on a restored deep scroll position.
+    const visibility = new IntersectionObserver(([entry]) => {
+      onscreen.current = entry.isIntersecting;
+      if (onscreen.current && !document.hidden) invalidate();
+    });
+    visibility.observe(canvas);
     const dt = samples.current;
     dt.failed = false;
     let dead = false;
@@ -105,6 +113,7 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
       });
     return () => {
       dead = true;
+      visibility.disconnect();
       controller.abort();
       gl.debug.onShaderError = onShaderError;
       canvas.removeEventListener("webglcontextlost", lose);
@@ -132,6 +141,7 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
     if (
       !studio.current ||
       samples.current.failed ||
+      (!onscreen.current && samples.current.ready) ||
       document.hidden ||
       gl.getContext().isContextLost()
     )
@@ -199,7 +209,7 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
       ) {
         metrics.slow++;
         if (metrics.slow >= 2) {
-          const cap = fps < 14 ? 0.75 : gl.getPixelRatio() <= 1 ? 0.9 : 1;
+          const cap = fps < 14 ? 0.65 : gl.getPixelRatio() <= 1 ? 0.8 : 1;
           if (cap < gl.getPixelRatio()) p.reduceOnce(cap);
           metrics.reduced = true;
         }
@@ -227,7 +237,7 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
   return null;
 }
 
-export default function RelayScene(props: SceneProps) {
+function RelayScene(props: SceneProps) {
   // Canvas reapplies its own DPR prop on updates. Keep the one-time quality
   // decision here so a board refresh cannot accidentally undo the reduction.
   const [cap, reduceOnce] = useState<number>();
@@ -244,3 +254,21 @@ export default function RelayScene(props: SceneProps) {
     </Canvas>
   );
 }
+
+// A five-second freshness poll rebuilds the anonymous projection even when
+// nothing visible changed. Exclude no visual facts or callback changes.
+export default memo(
+  RelayScene,
+  (a, b) =>
+    a.clock === b.clock &&
+    a.intro === b.intro &&
+    a.paused === b.paused &&
+    a.blocked === b.blocked &&
+    a.quality === b.quality &&
+    a.onReady === b.onReady &&
+    a.onFailure === b.onFailure &&
+    a.onAnchor === b.onAnchor &&
+    a.onChoose === b.onChoose &&
+    a.onMetrics === b.onMetrics &&
+    JSON.stringify(a.scene) === JSON.stringify(b.scene),
+);

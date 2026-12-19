@@ -15,7 +15,7 @@ const ctx = await browser.newContext({
 const output =
   process.env.WARMRELAY_CAPTURE === "local"
     ? ".local/preview-captures"
-    : "evidence/atlas/after";
+    : "evidence/cloth/after";
 mkdirSync(output, { recursive: true });
 const phoneSize = { width: 390, height: 844 };
 const phone = await browser.newContext({
@@ -73,10 +73,17 @@ async function record() {
   await pause(1200);
   endIntro = (Date.now() - start) / 1000;
   caption(
-    "Preview    /    Three requests share 20 blankets. Select a receiving hall to see its window.",
+    "Preview    /    Three requests share 20 blankets. Inspecting possible matches reserves nothing.",
   );
-  await p.locator('[data-slot="Site0"]').click();
-  await pause(2100);
+  await p
+    .locator(".cloth")
+    .evaluate((el) => el.scrollIntoView({ behavior: "smooth" }));
+  await pause(2300);
+  await p.locator(".cloth-need").first().click();
+  await pause(2050);
+  await p.locator(".source-link").first().click();
+  await expect(p.getByRole("dialog")).toContainText("Deliver to");
+  await pause(1250);
   await p.keyboard.press("Escape");
   caption(
     "Volunteer    /    Inspect the bundle for Site A. The blankets are still available.",

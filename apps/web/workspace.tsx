@@ -1,24 +1,18 @@
 import { useState, useEffect, type FormEvent } from "react";
-import {
-  Plus,
-  Warehouse,
-  Building2,
-  ArrowRight,
-  TriangleAlert,
-} from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import type { Board, Need, Lot, Input } from "../../packages/contracts";
-import { stamp, type Execute, Empty, blankets, Status } from "./ui";
+import { stamp, type Execute, StableList, Empty, blankets, Status } from "./ui";
 import {
   active,
   site,
-  short,
   contains,
-  eligibility,
   coverage,
   tasks,
+  totals,
+  sortedNeeds,
   matches,
 } from "./presentation";
-import { canSend } from "../../packages/domain";
+import { Coverage, LotFold } from "./cloth";
 export type Edit = "stock" | "need" | "adjust";
 export function Workspace({
   b,
@@ -36,132 +30,99 @@ export function Workspace({
   go: (to: string) => void;
 }) {
   const all = tasks(b);
-  const groups = b.locations
-    .map((p) => ({
-      p,
-      items: (inventory ? b.lots : b.needs).filter(
-        (x) =>
-          ("receivedQty" in x ? x.collectionPointId : x.receivingSiteId) ===
-            p.id &&
-          (contains(term, p.name, x.id) ||
-            all.some(
-              (t) =>
-                ("receivedQty" in x ? t.l.id : t.n.id) === x.id &&
-                matches(term, t),
-            )),
+  const stock = b.session.role === "coordinator";
+  const sites = new Map(b.locations.map((p) => [p.id, p]));
+  const matchesTask = new Set(
+    all
+      .filter((t) => matches(term, t))
+      .map((t) => (inventory ? t.l.id : t.n.id)),
+  );
+  const records: (Need | Lot)[] = (inventory ? b.lots : sortedNeeds(b)).filter(
+    (x) =>
+      !term ||
+      matchesTask.has(x.id) ||
+      contains(
+        term,
+        x.id,
+        sites.get("availableQty" in x ? x.collectionPointId : x.receivingSiteId)
+          ?.name,
       ),
-    }))
-    .filter((g) => g.items.length);
+  );
+  const summary = totals(b);
+  const subtotal = records.reduce(
+    (a, x) =>
+      a + ("availableQty" in x ? x.availableQty : coverage(x).unassigned),
+    0,
+  );
   return (
-    <section className="stack">
+    <section className="stock-book">
       <h1>{inventory ? "Inspected inventory" : "Receiving needs"}</h1>
       <p>
         {inventory
-          ? "Standard blankets by collection point. In transit includes delivery reports awaiting receipt."
-          : "Requests by receiving site. Committed counts include reservations and collected blankets."}
+          ? "In transit includes reports awaiting receipt. Only available stock can be written off."
+          : "Committed includes reserved and collected blankets."}
       </p>
-      {!groups.length && (
+      <div className="row spread wrap book-caption">
+        <span>
+          {records.length} of {inventory ? b.lots.length : b.needs.length}{" "}
+          {inventory ? "lots" : "requests"} · {subtotal}{" "}
+          {inventory ? "available" : "unassigned"}
+          {term ? " in results" : ""}
+          {term && inventory && (
+            <>
+              {" "}
+              · {summary.available ?? "Unavailable"} available across the drive
+            </>
+          )}
+        </span>
+        {(stock || (!inventory && b.session.role === "receiving")) && (
+          <button
+            className="text"
+            onClick={() => edit(inventory ? "stock" : "need")}
+          >
+            <Plus />
+            {inventory ? "New stock" : "New request"}
+          </button>
+        )}
+      </div>
+      {!records.length && (
         <Empty reset={term ? clear : undefined}>
           {term
             ? "No records match your search."
-            : "There are no records here yet."}
+            : inventory
+              ? "No inspected stock."
+              : "No requests yet."}
         </Empty>
       )}
-      {groups.map(({ p, items }) => (
-        <section key={p.id} className="location-group surface">
-          <h2 className="row">
-            {inventory ? <Warehouse /> : <Building2 />}
-            {p.name}
-          </h2>
-          {items.map((x) => {
-            const stock = "receivedQty" in x;
-            const metrics = stock
-              ? {
-                  Inspected: x.receivedQty,
-                  Available: x.availableQty,
-                  Reserved: x.reservedQty,
-                  "In transit": x.inTransitQty,
-                  Delivered: x.deliveredQty,
-                  "Written off": x.writtenOffQty,
-                }
-              : {
-                  Requested: x.targetQty,
-                  Received: x.fulfilledQty,
-                  Committed: coverage(x).commitment,
-                  Unassigned: coverage(x).unassigned,
-                  "Active excess": coverage(x).activeExcess,
-                  "Past excess": coverage(x).historicalExcess,
-                };
-            return (
-              <article key={x.id} className="record">
-                <div className="row spread wrap">
-                  <strong>
-                    {stock ? "Lot" : "Request"} #{short(x.id)}
-                  </strong>
-                  <span className="badge">
-                    {stock
-                      ? canSend(Date.parse(b.now), x, p) && x.availableQty
-                        ? "Ready for collection"
-                        : "Unavailable for collection"
-                      : (eligibility(b.now, x, p) ||
-                          (x.openBalance > 0
-                            ? "Open"
-                            : x.openBalance < 0
-                              ? "Above target"
-                              : x.targetQty
-                                ? "Covered"
-                                : "No demand")) +
-                        " · " +
-                        (x.urgency === "HIGH" ? "High priority" : "Standard")}
-                  </span>
-                </div>
-                <dl>
-                  {Object.entries(metrics).map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <small>
-                  {stamp(x.start)} – {stamp(x.end)} IST
-                </small>
-                {stock ? (
-                  x.notes && <p>{x.notes}</p>
-                ) : (
-                  <>
-                    <small>
-                      Confirmed {stamp(x.confirmedAt)} · Valid to{" "}
-                      {stamp(x.validUntil)}
-                    </small>
-                    {x.instructions && <p>{x.instructions}</p>}
-                  </>
-                )}
-                <div className="row spread wrap">
-                  {b.session.role !== "public" &&
-                    (!stock || x.availableQty > 0) && (
-                      <button
-                        className="secondary"
-                        onClick={() => edit(stock ? "adjust" : "need", x)}
-                      >
-                        {stock ? "Correct available stock" : "Amend need"}
-                      </button>
-                    )}
-                  <button
-                    className="text"
-                    onClick={() =>
-                      go(stock ? "location/" + p.id : "need/" + x.id)
-                    }
-                  >
-                    {stock ? "Location" : "Handoffs"}
-                    <ArrowRight />
+      <StableList
+        items={records}
+        render={(x) =>
+          "availableQty" in x ? (
+            <LotFold
+              key={x.id}
+              l={x}
+              b={b}
+              go={go}
+              correct={() => edit("adjust", x)}
+            />
+          ) : (
+            <article className="request-leaf" key={x.id}>
+              <Coverage b={b} n={x} go={go} />
+              <div>
+                <small>Valid to {stamp(x.validUntil)} IST</small>
+                {x.instructions && <p>{x.instructions}</p>}
+                {(stock ||
+                  (b.session.role === "receiving" &&
+                    b.session.siteIds.includes(x.receivingSiteId))) && (
+                  <button className="secondary" onClick={() => edit("need", x)}>
+                    Amend need
                   </button>
-                </div>
-              </article>
-            );
-          })}
-        </section>
-      ))}
+                )}
+              </div>
+            </article>
+          )
+        }
+      />
     </section>
   );
 }

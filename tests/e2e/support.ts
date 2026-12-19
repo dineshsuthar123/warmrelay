@@ -13,7 +13,7 @@ export const base = "http://127.0.0.1:5174";
 export const captures =
   process.env.WARMRELAY_CAPTURE === "local"
     ? ".local/preview-captures"
-    : "evidence/atlas/after";
+    : "evidence/cloth/after";
 export const issues: string[] = [];
 export const button = (p: Page | Locator, name: string) =>
   p.getByRole("button", { name, exact: true });

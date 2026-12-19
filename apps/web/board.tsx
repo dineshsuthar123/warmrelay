@@ -1,12 +1,16 @@
-import {WorkingCloth,Coverage,needCondition} from "./cloth";
 import {
-  AlarmClock,
+  WorkingCloth,
+  Coverage,
+  needCondition,
+  CustodyStrand,
+  LotFold,
+  RequestFacts,
+} from "./cloth";
+import {
   ArrowRight,
   ArrowUpRight,
   Building2,
   ChevronRight,
-  Map,
-  Users,
   Warehouse,
 } from "lucide-react";
 import type { Board, Need } from "../../packages/contracts";
@@ -14,22 +18,12 @@ import {
   coverage,
   site,
   decisions,
-  contains,
   matches,
   active,
-  short,
   type Task,
   type Decision,
 } from "./presentation";
-import {
-  age,
-  blankets,
-  Empty,
-  Match,
-  MissionCard,
-  StableList,
-  stamp,
-} from "./ui";
+import { blankets, Empty, Match, StableList, stamp } from "./ui";
 
 export type Nav = (route: string) => void;
 export type ViewProps = {
@@ -44,7 +38,9 @@ export const showName = (b: Board, id: string) =>
 function DecisionCard({ d, go }: { d: Decision; go: Nav }) {
   return (
     <button className="decision" onClick={() => go(d.route)}>
-      <b>{d.title}</b>
+      <b>
+        {d.title} · #{d.id.slice(0, 7).toUpperCase()}
+      </b>
       <span>{d.description}</span>
       {d.reasons.length > 0 && <small>{d.reasons.join(" · ")}</small>}
       <small>Next · {d.actor}</small>
@@ -55,123 +51,60 @@ function DecisionCard({ d, go }: { d: Decision; go: Nav }) {
     </button>
   );
 }
-export function Register(props:ViewProps & {choose:(t:Task)=>void;create:()=>void}) {
-  const {b,all,go,term,clear}=props;
+export function Register(
+  props: ViewProps & { choose: (t: Task) => void; create: () => void },
+) {
+  const { b, all, go, term } = props;
   const pending = decisions(b, all);
   const actual = all.filter((t) => t.m && active(t.m));
-  const points = b.locations.filter(
-    (p) =>
-      p.kind === "COLLECTION" &&
-      (contains(term, p.name) ||
-        b.lots.some(
-          (l) => l.collectionPointId === p.id && contains(term, l.id),
-        )),
-  );
   const open = (b.incidents ?? []).filter((x) => x.status === "OPEN");
   const affected = new Set(open.map((i) => i.missionId));
   const live = actual.filter((t) => matches(term, t));
   return (
     <>
-      <WorkingCloth {...props}/>
+      <WorkingCloth {...props} />
       <div className="register-pages">
-        <section className="surface handoffs">
-          <header className="box-heading">
+        {open.length > 0 && b.session.role === "coordinator" && (
+          <button className="text" onClick={() => go("exceptions")}>
+            {open.length} open ·{" "}
+            {blankets(
+              all
+                .filter((t) => affected.has(t.id))
+                .reduce((sum, t) => sum + t.q, 0),
+            )}{" "}
+            referenced <ChevronRight />
+          </button>
+        )}
+        {!term && pending.length > 0 && b.session.role === "coordinator" && (
+          <section className="decisions">
+            <h2>Needs attention</h2>
+            <StableList
+              items={pending}
+              render={(d) => <DecisionCard key={d.id} d={d} go={go} />}
+            />
+          </section>
+        )}
+        <section className="strand-book">
+          <header className="row spread wrap">
             <h2>
-              {term ? "Matching live handoffs" : "Live handoffs"}{" "}
-              <span className="count">{live.length}</span>
+              Live handoffs <span>{live.length}</span>
             </h2>
-            <button className="text" onClick={() => go("handoffs")}>
-              History <ArrowUpRight />
-            </button>
+            <div className="row wrap">
+              <button className="text" onClick={() => go("handoffs")}>
+                History <ArrowUpRight />
+              </button>
+              <button className="text" onClick={() => go("activity")}>
+                Activity <ArrowUpRight />
+              </button>
+            </div>
           </header>
           {live.length ? (
             <StableList
               items={live}
-              render={(t) => <MissionCard key={t.id} t={t} go={go} />}
+              render={(t) => <CustodyStrand key={t.id} t={t} b={b} go={go} />}
             />
           ) : (
-            <div className="quiet">
-              <Users />
-              {term
-                ? "No live handoffs match that search."
-                : "Handoffs appear here when a volunteer claims a pickup."}
-            </div>
-          )}
-        </section>
-        {!term && pending.length>0 && b.session.role==='coordinator' && (
-          <section
-            className={"surface priorities " + (pending.length ? "urgent" : "")}
-          >
-            <header className="box-heading">
-              <h2>
-                <AlarmClock />{" "}
-                {pending.length ? "Needs attention" : "Next decision"}
-              </h2>
-              {!!pending.length && (
-                <span className="count">{pending.length}</span>
-              )}
-            </header>
-            {open.length > 0 && (
-              <button
-                className="text overview-count"
-                onClick={() => go("exceptions")}
-              >
-                {open.length} open ·{" "}
-                {blankets(
-                  all
-                    .filter((t) => affected.has(t.id))
-                    .reduce((a, t) => a + t.q, 0),
-                )}{" "}
-                referenced <ChevronRight />
-              </button>
-            )}
-              <StableList
-                items={pending}
-                render={(d) => <DecisionCard d={d} go={go} key={d.id} />}
-              />
-          </section>
-        )}
-        <section className="surface points">
-          <header className="box-heading">
-            <h2>Collection points</h2>
-            <button
-              className="text"
-              aria-label="Open collection point schematic"
-              onClick={() => go("map")}
-            >
-              <Map /> Schematic
-            </button>
-          </header>
-          {points.map((p) => {
-            const lots = b.lots.filter((l) => l.collectionPointId === p.id);
-            return (
-              <button
-                key={p.id}
-                className="point row"
-                onClick={() => go("location/" + p.id)}
-              >
-                <i>
-                  <Warehouse />
-                </i>
-                <span>
-                  {p.name}
-                  <small>
-                    {lots.length} inspected {lots.length === 1 ? "lot" : "lots"}
-                  </small>
-                </span>
-                <span className="ml-auto">
-                  {lots.reduce((a, l) => a + l.availableQty, 0)}
-                  <small>available</small>
-                </span>
-              </button>
-            );
-          })}
-          {!points.length && (
-            <Empty>
-              {term
-                ? "No collection points match this search."
-                : "No collection points yet."}
-            </Empty>
+            <p>A strand starts here when a volunteer claims blankets.</p>
           )}
         </section>
       </div>
@@ -202,26 +135,15 @@ export function NeedDetail({
       <div className="row spread wrap">
         <h2>{showName(b, n.receivingSiteId)}</h2>
         <span className="badge">
-          {needCondition(b,n)} ·{" "}
+          {needCondition(b, n)} ·{" "}
           {n.urgency === "HIGH" ? "High priority" : "Standard"}
         </span>
       </div>
-      <p className="quantity">
-        <b>{blankets(n.targetQty)}</b> requested · {n.fulfilledQty} received ·{" "}
-        {c.commitment} committed · {c.unassigned} unassigned
-      </p>
-      {c.totalExcess > 0 && (
-        <p className="notice warn">
-          Above target by {c.totalExcess} · {c.activeExcess} active ·{" "}
-          {c.historicalExcess} already received
-        </p>
-      )}
-      <p>
-        {stamp(n.start)} – {stamp(n.end)} IST
-        <br />
-        Confirmed {age(b.now, n.confirmedAt)} · Valid until{" "}
-        {stamp(n.validUntil)}
-      </p>
+      <div className="request-proof">
+        <strong>{blankets(c.unassigned)} unassigned</strong>
+        <RequestFacts b={b} n={n} />
+        <small>Valid until {stamp(n.validUntil)} IST</small>
+      </div>
       {n.instructions && <p>{n.instructions}</p>}
       {["coordinator", "receiving"].includes(b.session.role) && (
         <button className="secondary" onClick={() => edit(n)}>
@@ -230,7 +152,7 @@ export function NeedDetail({
       )}
       <h3>Live handoffs · {live.length}</h3>
       {live.map((t) => (
-        <MissionCard key={t.id} t={t} go={go} />
+        <CustodyStrand key={t.id} t={t} b={b} go={go} />
       ))}
       {b.session.role !== "receiving" && (
         <>
@@ -296,14 +218,7 @@ export function LocationDetail({
       {b.lots
         .filter((l) => l.collectionPointId === id)
         .map((l) => (
-          <button
-            className="point row"
-            key={l.id}
-            onClick={() => go("lot/" + l.id)}
-          >
-            Lot {short(l.id)} · {l.availableQty} available · {l.reservedQty}{" "}
-            reserved · {l.inTransitQty} in transit <ChevronRight />
-          </button>
+          <LotFold key={l.id} b={b} l={l} go={go} />
         ))}
       <h3>Related needs</h3>
       {b.needs
@@ -318,7 +233,7 @@ export function LocationDetail({
       {relevant
         .filter((t) => t.m)
         .map((t) => (
-          <MissionCard key={t.id} go={go} t={t} />
+          <CustodyStrand key={t.id} go={go} t={t} b={b} />
         ))}
     </div>
   );
