@@ -1,0 +1,49 @@
+6f73b7ed1ea6200202762697df978ee3bd0bbfa0
+2026-12-19T18:07:00.316Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+
+$ npx.cmd tsx infra/ops.ts preflight
+Web build allowlist checked 12 hashed assets and 4 shell files
+Exit 0
+
+$ node infra/build.mjs
+application 1057465 bytes
+maintenance 1046561 bytes
+Loaded both Lambda bundles. Private route rejected anonymous role headers.
+Exit 0
+
+$ node infra/check-pkce.mjs
+PASS Local Chromium, simulated OAuth endpoints. Template CSP, PKCE S256, rejected exchange, URL cleanup and sign-in recovery.
+Exit 0
+
+$ aws.exe --version
+aws-cli/2.44.2 Python/3.14.10 Windows/11 script-exe/AMD64
+Exit 0
+
+$ .local\aws\Scripts\sam.exe --version
+SAM CLI, version 1.175.0
+Exit 0
+
+$ .local\aws\Scripts\sam.exe validate --lint --template-file infra/template.yaml --region ap-south-1
+<workspace>\infra\template.yaml is a valid SAM Template
+Exit 0
+
+$ .local\aws\Scripts\sam.exe build --template-file infra/template.yaml
+Build Succeeded
+
+Built Artifacts  : .aws-sam\build
+Built Template   : .aws-sam\build\template.yaml
+
+Commands you can use next
+=========================
+[*] Validate SAM template: sam validate
+[*] Invoke Function: sam local invoke
+[*] Test Function in the Cloud: sam sync --stack-name {{stack-name}} --watch
+[*] Deploy: sam deploy --guided
+
+Building codeuri: <workspace>\infra\dist\application runtime: nodejs24.x architecture: arm64 functions: Application
+package.json file not found. Continuing the build without dependencies.
+ Running NodejsNpmBuilder:CopySource
+Building codeuri: <workspace>\infra\dist\maintenance runtime: nodejs24.x architecture: arm64 functions: Maintenance
+package.json file not found. Continuing the build without dependencies.
+ Running NodejsNpmBuilder:CopySource
+Exit 0

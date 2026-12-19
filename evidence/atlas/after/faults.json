@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "idb",
+    "status": 200,
+    "warning": "Device storage unavailable. A report may already be pending. Allow browser storage and check free space before continuing.\nRetry storage",
+    "claimEnabled": false
+  },
+  {
+    "mode": "delete",
+    "status": 200,
+    "warning": "Offline instructions unavailable. Keep this page open and check device storage.\nRetry storage",
+    "claimEnabled": true
+  },
+  {
+    "mode": "session",
+    "status": 200,
+    "warning": "Session storage unavailable. Enable storage for this tab to protect pending actions.\nRetry storage",
+    "claimEnabled": false
+  },
+  {
+    "mode": "quota",
+    "status": 200,
+    "warning": "",
+    "claimEnabled": true
+  },
+  {
+    "mode": "quota-at-write",
+    "status": 200,
+    "warning": "Session storage unavailable. Enable storage for this tab to protect pending actions.\nRetry storage",
+    "claimEnabled": false
+  },
+  {
+    "mode": "malformed-pending",
+    "status": 200,
+    "warning": "Saved action needs review\nWe couldn’t validate this device record. It is preserved and won’t be sent. Check activity with your coordinator.\nRetry storage\nReview saved action",
+    "claimEnabled": false
+  },
+  {
+    "mode": "invalid-report-path",
+    "status": 200,
+    "warning": "Saved action needs review\nWe couldn’t validate this device record. It is preserved and won’t be sent. Check activity with your coordinator.\nRetry storage\nReview saved action",
+    "claimEnabled": false
+  },
+  {
+    "mode": "recovered",
+    "status": 200,
+    "warning": "",
+    "claimEnabled": true
+  }
+]

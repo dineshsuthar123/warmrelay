@@ -1,0 +1,73 @@
+{
+  "source": "0ecf60eaeebc9ac3d2cd53951389b1b369baf17d",
+  "time": "2026-12-19T17:35:21.904Z",
+  "browser": "160.0.8195.19",
+  "origin": "http://127.0.0.1:5175",
+  "changedByCapture": [],
+  "views": [
+    {
+      "role": "public",
+      "width": 1440,
+      "height": 900,
+      "heading": "32 blankets requested. 20 ready for collection.",
+      "file": "public-1440.png",
+      "script": "/assets/index-DgBNzzbT.js"
+    },
+    {
+      "role": "public",
+      "width": 390,
+      "height": 844,
+      "heading": "32 blankets requested.\n20 ready for collection.",
+      "file": "public-390.png",
+      "script": "/assets/index-DgBNzzbT.js"
+    },
+    {
+      "role": "coordinator",
+      "width": 1440,
+      "height": 900,
+      "heading": "32 blankets requested. 20 ready for collection.",
+      "file": "coordinator-1440.png",
+      "script": "/assets/index-DgBNzzbT.js"
+    },
+    {
+      "role": "coordinator",
+      "width": 390,
+      "height": 844,
+      "heading": "32 blankets requested.\n20 ready for collection.",
+      "file": "coordinator-390.png",
+      "script": "/assets/index-DgBNzzbT.js"
+    },
+    {
+      "role": "volunteer",
+      "width": 1440,
+      "height": 900,
+      "heading": "Available pickups",
+      "file": "volunteer-1440.png",
+      "script": "/assets/index-DgBNzzbT.js"
+    },
+    {
+      "role": "volunteer",
+      "width": 390,
+      "height": 844,
+      "heading": "Available pickups",
+      "file": "volunteer-390.png",
+      "script": "/assets/index-DgBNzzbT.js"
+    },
+    {
+      "role": "receiving",
+      "width": 1440,
+      "height": 900,
+      "heading": "Site A",
+      "file": "receiving-1440.png",
+      "script": "/assets/index-DgBNzzbT.js"
+    },
+    {
+      "role": "receiving",
+      "width": 390,
+      "height": 844,
+      "heading": "Site A",
+      "file": "receiving-390.png",
+      "script": "/assets/index-DgBNzzbT.js"
+    }
+  ]
+}

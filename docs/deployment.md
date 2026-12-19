@@ -2,13 +2,19 @@
 
 The target is one Mumbai (`ap-south-1`) stack with synthetic data and an admin-created user pool. The included code does **not** grant access to an AWS account. No live endpoint, credentials or account-specific test result is supplied. Use the commands from the repository root.
 
-## Local checkpoint on 19 December 2026
+## Warmth Atlas packaging
+
+The Atlas release branch is `experience/warmth-atlas`. [Local packaging](../evidence/atlas/after/prepare.txt) checked 12 hashed assets and four shell files, loaded both bundles and rejected an anonymous role-header attempt. SAM lint for Mumbai and the local SAM build passed. [The OAuth script](../infra/check-pkce.mjs) uses reduced motion and a simulated rejected exchange. Deployment, anonymous origin checks, live login and the signed-in checklist below all remain pending.
+
+The publisher and loopback adapter now serve WebP and binary glTF. The CSP allows blob URLs for model image decoding and local fetches. The deployed review must confirm binary GLB download and rendering, the ability to fall back when graphics fail, no private data in the worker cache, direct S3 denial and actual transfer sizes. Include the larger scene assets in any new transfer and pricing estimate.
+
+## Previous local checkpoint on 19 December 2026
 
 AWS CLI 2.44.2 is installed on the development machine. `aws configure list-profiles` returned zero profiles and no AWS session credentials were configured in the shell. Account activation is unknown. No account request, deployment, hosted preview or managed test was attempted. SAM CLI 1.175.0 passed local lint and build on `354555d5f40fcd2f2df199469597c4ce675851a0`. [Preparation log](../evidence/repair/after/prepare.txt) records the asset allowlist, bundle load and simulated OAuth denial. The private API header test used the bundled Lambda locally. No deployed `ops.ts verify` run took place. That command checks anonymous HTTP behavior only. Real roles, tokens, transactions and scheduling require the live scenarios below.
 
 ## Continuation checklist
 
-The local candidate is on `upgrade/drive-workbench`. The remaining prerequisite is an authorized, activated sandbox for an isolated Mumbai deployment. Confirm the account and role privately, approval for charges and public exposure of the fictional preview, and the retirement owner and time. The plan uses `warmrelay-demo-qa` in `ap-south-1` for up to four days, with retirement as soon as evidence is complete and device reports and custody are reconciled. If that alias is taken, choose a fresh approved name throughout. Do not update an unrelated stack.
+The remaining prerequisite is an authorized, activated sandbox for an isolated Mumbai deployment. Confirm the account and role privately, approval for charges and public exposure of the fictional preview, and the retirement owner and time. The plan uses `warmrelay-demo-qa` in `ap-south-1` for up to four days, with retirement as soon as evidence is complete and device reports and custody are reconciled. If that alias is taken, choose a fresh approved name throughout. Do not update an unrelated stack.
 
 - [ ] **Activation and authority** • Confirm billing activation privately. Sign in locally with a short-lived sandbox profile using AWS CLI v2. For an IAM Identity Center account, configure the authorized profile with `aws configure sso --profile warmrelay-qa` and run `aws sso login --profile warmrelay-qa`. Verify the account and approved Mumbai Region. Agree on the resource list, maximum planned spend, who can approve the change set and when to retire the stack. Keep secrets out of chat, logs and the repository.
 - [ ] **Preflight** • Check out the locally qualified source listed in [EVIDENCE.md](../EVIDENCE.md), record `git rev-parse HEAD` and confirm clean tracked source. Use a clean worktree for deployment, leaving the owner’s attachments and existing data in place. Recheck quotas, domain availability and prices using the sections below. Review the CloudFormation changes for CloudFront, S3, Cognito, API Gateway, two Lambdas, DynamoDB, Scheduler, IAM and CloudWatch.

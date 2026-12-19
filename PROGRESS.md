@@ -1,5 +1,9 @@
 # WarmRelay progress
 
+## Warmth Atlas • 19 December 2026 IST
+
+The local branch `experience/warmth-atlas` started at `0ecf60e`. Open the [practice drive](http://127.0.0.1:5175/) or [watch the local handoff](evidence/atlas/after/walkthrough.mp4). The [test record](EVIDENCE.md) covers the final build at `b43b5f1`, all 87 integration tests, all 21 browser scenarios and reconciliation. The software renderer missed the motion targets. Physical phone, Safari, screen-reader and managed AWS verification remain open. This branch has not been published.
+
 ## Release repairs • 19 December 2026, 22:30 IST
 
 Started on `upgrade/drive-workbench` at the reviewed `a1466cf`. Reproduced the capped retry decode failure and the 1024 × 768 overflow. Commit `354555d` fixes both, including compatible recovery of previously stored reports and a stale-tab authentication check. The [release record](EVIDENCE.md) covers 85 passing integration and model tests, 16 passing Playwright scenarios, 12 automated accessibility scans, clean reconciliation, local packaging and the simulated OAuth check. The prior evidence remains below.

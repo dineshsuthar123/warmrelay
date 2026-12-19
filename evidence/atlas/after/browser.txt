@@ -1,0 +1,90 @@
+b43b5f18bdfdd1cf420586709327c86efe375279
+2026-12-19T18:10:55.294Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+
+$ npm.cmd run e2e
+> warmrelay@0.1.0 e2e
+> playwright test
+
+
+Running 21 tests using 1 worker
+
+Skipping phase 0
+Skipping phase 1
+Skipping phase 2
+Skipping phase 3
+Skipping phase 6
+  ok  1 tests\e2e\atlas.spec.ts:6:1 › Every cinematic phase can be skipped. Returning, replay, pause, keyboard and quality (46.7s)
+  ok  2 tests\e2e\atlas.spec.ts:102:1 › Storage denied, unresolved action and deep link bypass the introduction (10.5s)
+  ok  3 tests\e2e\atlas.spec.ts:135:1 › Real WebGL context loss during inspection retains entered stock and focus, graphics can restart (7.4s)
+  ok  4 tests\e2e\atlas.spec.ts:169:1 › Asset, parser and font failures preserve a usable public drive. Loading never gates entry (4.2s)
+  ok  5 tests\e2e\atlas.spec.ts:217:1 › Portrait touch entry and authored stills for reduced motion (5.6s)
+First need top at 390x844 200.140625 CSS px
+axe mobile Atlas []
+axe board []
+200% document zoom opens match. Also checked 720x450 reflow.
+axe review []
+50 sequential warm GET board p50/p95/p99 ms 23.4 36.7 39.7
+  ok  6 tests\e2e\drive.spec.ts:60:1 › Preview, authenticated board, responsive layouts, keyboard and API latency (9.9s)
+1024x768 same-day [{"top":142.328125,"height":50.84375,"bottom":193.171875},{"top":156.15625,"height":50.84375,"bottom":207},{"top":232.1875,"height":50.84375,"bottom":283.03125}]
+1024x768 overnight [{"top":142.328125,"height":50.84375,"bottom":193.171875},{"top":156.15625,"height":50.84375,"bottom":207},{"top":232.1875,"height":50.84375,"bottom":283.03125}]
+  ok  7 tests\e2e\drive.spec.ts:244:1 › Compact overview keeps full same-day and overnight windows beside a desktop scrollbar (1.8s)
+axe claim []
+Two browsers [ 200, 409 ]
+axe reserved []
+Pickup HTTP response dropped after 200, retry same key true
+axe destination recovery []
+Report delivery target height at 360px 48
+Offline reload restored the assignment without a transient unavailable screen.
+Original report replayed once after account switch
+axe reported delivery []
+axe receipt []
+One receipt stitch. Same-key replay and refresh did not repeat it. Reload started at zero.
+L1 delivered 12 B fulfilled 12 audit [
+  'receipts',
+  'delivery-reports',
+  'reroute-acceptances',
+  'reroute-proposals',
+  'amend',
+  'pickup',
+  'reserve'
+]
+Volunteer draft survived receipt from another actor. Stale submission blocked until explicitly discarded.
+axe history []
+  ok  8 tests\e2e\drive.spec.ts:309:1 › Concurrent claim, lost pickup response, changed demand, reroute, offline reload, account isolation, receipt replay (15.8s)
+After a real 401 the volunteer tab could no longer reopen its prior assignment offline.
+axe incident review []
+Quota prevented unsaved dispatch. Two statements retained, one resolved against a full return. All physical counters unchanged by disposition.
+Two offline tabs retained one report through 401. Mismatch left 8 in transit. Full return restored 8 available.
+  ok  9 tests\e2e\drive.spec.ts:792:1 › Cross-tab outbox, auth failure, mismatch and coordinator full return (12.3s)
+axe stock form []
+503 preserved quantity. Same key recovered. Added two location types, stock and demand. Form and task list work with WebGL2 blocked.
+  ok 10 tests\e2e\drive.spec.ts:1041:1 › Service failure preserves input, same-key recovery, locations, adjustments, need form and graphics fallback (4.6s)
+Denied IDB open and session access. Failed only at pending write. Invalid JSON and mismatched report path retained for review. No command sent.
+  ok 11 tests\e2e\drive.spec.ts:1148:1 › Storage failure gates unsafe claims and corrupt actions survive for review while live reads continue (3.0s)
+Changed version review preserved both drafts, shared L2 verified across B and C. Real acceptance 409 NEED_REQUIRES_REVIEW
+  ok 12 tests\e2e\drive.spec.ts:1296:1 › Drafts survive polls and explicit review. Shared lot, excess and a real acceptance conflict (23.4s)
+After 25 hours and an auth failure only explicit same-actor retry replayed the already committed key.
+Legacy intent preserved for three attempts. Injected 503 and 409. Real late report recorded as an incident with no custody reversal.
+  ok 13 tests\e2e\drive.spec.ts:1536:1 › Legacy report preserved through transient failure, rejection, reload and deliberate same-key recovery (3.5s)
+  ok 14 tests\e2e\drive.spec.ts:1637:1 › A real cross-tab logout hides coordinator activity and prevents offline fallback after denial (1.5s)
+  ok 15 tests\e2e\drive.spec.ts:1669:1 › Incomplete mission links cannot select a stock suggestion and narrow receiving headers stay intact (1.6s)
+axe workspace limit (injected 503) []
+Final UI reconciliation {
+  table: 'WarmRelayTestUIc9825cb3-9fc5-414b-9a52-8ad3e485de0d',
+  missions: 4,
+  lots: 3,
+  needs: 4,
+  discrepancies: []
+}
+  ok 16 tests\e2e\drive.spec.ts:1710:1 › Slow live fetch, recoverable outage and workspace-limit screen with no partial totals (1.6s)
+IDB 7 retry elapsed 20000 write ready fresh read ready
+  ok 17 tests\e2e\outbox.spec.ts:67:3 › Capped attempt 7 survives retry write and a fresh page (439ms)
+IDB 8 auth elapsed 10000 write ready fresh read ready
+  ok 18 tests\e2e\outbox.spec.ts:67:3 › Capped attempt 8 survives auth write and a fresh page (505ms)
+IDB 25 rejected elapsed 15000 write ready fresh read ready
+  ok 19 tests\e2e\outbox.spec.ts:67:3 › Capped attempt 25 survives rejected write and a fresh page (481ms)
+  ok 20 tests\e2e\outbox.spec.ts:165:1 › A failed write leaves the active lease intact until another tab can claim it (476ms)
+  ok 21 tests\e2e\outbox.spec.ts:195:1 › Old overlong failures recover once without bypassing age, auth or rejection (623ms)
+
+  21 passed (2.7m)
+Exit 0

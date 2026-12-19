@@ -2,8 +2,10 @@
 
 [Browser library and font license texts](apps/web/public/licenses.txt) ship in the web build at /licenses.txt. The exact resolved dependency tree is in [package-lock.json](package-lock.json).
 
-- Manrope by the Manrope Project Authors and IBM Plex Mono by IBM are self-hosted Latin WOFF2 subsets distributed by Fontsource under SIL OFL 1.1.
-- Lucide React supplies interface icons under the ISC and accompanying Feather MIT terms. The blanket mark, Delhi skyline and schematic are authored SVGs. No external map data, imagery or partner logos are used.
+- Fraunces 5.3.2, Instrument Sans 5.3.1 and IBM Plex Mono 5.3.2 are self-hosted Latin WOFF2 subsets distributed by Fontsource under SIL OFL 1.1.
+- Lucide React supplies interface icons under the ISC and accompanying Feather MIT terms. The blanket mark is an authored SVG. [Blender geometry, twill textures](docs/atlas-assets.md), shaders, thread geometry and Web Audio tones are original. The WebP fallbacks are views of this scene. No external map data, imagery or partner logos are used.
+- Three.js 0.187.0 and React Three Fiber 9.8.2 are distributed under MIT. The [browser notices](apps/web/public/licenses.txt) include their copyright notices and supporting packages.
+- GSAP 3.15.1 and @gsap/react 2.1.2 use the [GSAP standard license](https://gsap.com/standard-license). The separate [GSAP skills](https://github.com/greensock/gsap-skills) were consulted for lifecycle and timeline guidance. They are development references and are absent from the shipped application.
 - React, React DOM, Scheduler, TanStack Query, Tailwind CSS, idb, Zod, oidc-client-ts and jwt-decode provide the client runtime. See the browser notices for their terms.
 - The server uses the AWS SDK for JavaScript v3 under Apache 2.0 and Zod. Development and verification use Node.js, npm, TypeScript, Vite, tsx, esbuild, Prettier, Vitest, Playwright, axe-core, AWS SAM CLI and DynamoDB Local. DynamoDB Local downloads separately from AWS and includes its own license and third-party notices.
 - The optional local recording uses FFmpeg with H.264 encoding. The Windows verification machine used an imageio-ffmpeg binary and the installed Arial font for captions. No FFmpeg binary or system font is redistributed here.

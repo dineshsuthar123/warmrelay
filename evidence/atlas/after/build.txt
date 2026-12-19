@@ -1,0 +1,44 @@
+b43b5f18bdfdd1cf420586709327c86efe375279
+2026-12-19T18:10:16.944Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+
+$ npm.cmd run typecheck
+> warmrelay@0.1.0 typecheck
+> tsc
+Exit 0
+
+$ npm.cmd run build
+> warmrelay@0.1.0 build
+> vite build --config apps/web/vite.config.ts
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2413 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                   0.53 kB │ gzip:   0.33 kB
+dist/sw.js                                                        1.75 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2        14.90 kB
+dist/assets/instrument-sans-latin-wght-normal-BbzFLZTg.woff2     30.09 kB
+dist/assets/city-portrait-llwSHkJM.webp                          52.91 kB
+dist/assets/fraunces-latin-standard-normal-CKNOLCeG.woff2        67.38 kB
+dist/assets/fraunces-latin-standard-italic-BY_xkvmD.woff2        81.54 kB
+dist/assets/city-C6NC8owd.webp                                   95.63 kB
+dist/assets/macro-C3JDyI8L.webp                                 189.48 kB
+dist/assets/loom-BfApPIAb.glb                                 2,065.52 kB
+dist/assets/index-bVvSl0Dg.css                                   41.52 kB │ gzip:  11.05 kB
+dist/assets/oidc-client-ts-Unqf1BKj.js                           67.45 kB │ gzip:  17.04 kB
+dist/assets/index-B8TdXgSD.js                                   537.42 kB │ gzip: 170.58 kB
+dist/assets/RelayScene-CitEOmXI.js                              990.21 kB │ gzip: 265.45 kB
+
+✓ built in 1.10s
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Exit 0
+
+$ npm.cmd audit
+found 0 vulnerabilities
+Exit 0

@@ -1,5 +1,51 @@
 # WarmRelay release verification
 
+## Warmth Atlas · 19 December 2026 IST
+
+**Local candidate** on `experience/warmth-atlas`. [76-second walkthrough](evidence/atlas/after/walkthrough.mp4) · [Uninterrupted opening](evidence/atlas/after/intro.mp4) · [Design and controls](docs/warmth-atlas.md) · [Rebuild the model](docs/atlas-assets.md) · [Visual review](docs/ux-review.md).
+
+The [baseline](evidence/atlas/before/baseline.json) is the repaired workbench at `0ecf60eaeebc9ac3d2cd53951389b1b369baf17d`. The Atlas uses the same service commands and durable report storage. One fictional campaign, blankets only, full quantities. The board still has a 500-record boundary per category including terminal records, a recent activity slice and a 24-hour automatic retry pause.
+
+### Which source ran
+
+- `6f73b7ed1ea6200202762697df978ee3bd0bbfa0` supplied the application, local packaging, zoom, StrictMode, measurements and recordings. In the [initial run](evidence/atlas/after/initial-browser.txt) 20 of 21 browser tests passed. The first shot advanced before the keyboard test paused the software renderer.
+- `b43b5f18bdfdd1cf420586709327c86efe375279` is the source for the final build and unfiltered suites. `git diff --name-only 6f73b7e b43b5f1` lists only `tests/e2e/atlas.spec.ts`. It holds the first real GLB request until keyboard pause and still asserts the shot, successful load, stable paused state, skip and canvas continuity. The walkthrough uses normal playback. The following commit adds documentation and evidence only.
+- Recheck the handoff with `git diff --exit-code b43b5f1 HEAD -- apps services scripts tests infra packages package.json package-lock.json playwright.config.ts`. Each command log begins with its tested commit and UTC start time.
+
+### Local results
+
+[Windows x64, Node 24.23.0, npm 11.21.3, Java 21.0.9, DynamoDB Local 3.3.1](evidence/atlas/after/setup.txt). Test and recording drives were disposable. The preserved local and practice drives were read separately. The following logs record the actual commands and exits.
+
+| Gate | Result |
+| --- | --- |
+| [Clean install](evidence/atlas/after/clean-install.txt), [typecheck, production build and audit](evidence/atlas/after/build.txt) | Isolated manifest and lockfile copy installed successfully. npm warned about the esbuild install script. Workspace typecheck and Vite build passed. Zero audit findings. Vite warned about chunks over 500 kB. |
+| [Integration and model](evidence/atlas/after/integration.txt) | 87/87 in 10 files. Includes contention, conditional expiry, scope checks, transaction recovery, incident evidence and receipt/return exclusion. Negative tests deliberately log injected failures. |
+| [Complete browser run](evidence/atlas/after/browser.txt) | 21/21 in 2.7 minutes, including skip in all five phases, 11 drive scenarios and 5 outbox scenarios. Twelve axe scans reported zero violations. Final reconciliation found 4 missions, 3 lots, 4 needs and zero discrepancies. |
+| [Browser geometry](evidence/atlas/after/viewports.json), [zoom and StrictMode](evidence/atlas/after/zoom.txt) | 1440×900, 1280×800, 1024×768, 768×1024, 390×844, 360×800 and 720×450. At 1024×768 the last receiving control ended at 283.03 CSS px. Full receiving windows are available in the register. No sampled split words. Real Chrome 156 tab zoom at 200% kept the board and dialogs inside 711×402. Three keyboard cycles, remount, one remaining canvas and zero page errors. |
+| [Original and practice reconciliation](evidence/atlas/after/reconcile.txt) | Each preserved drive had 0 missions, 2 lots, 3 needs and zero discrepancies. |
+| [Local film](evidence/atlas/after/film.txt) | 1 mission, 2 lots, 3 needs, zero discrepancies. Real 12-blanket claim, collection, changed need, [comparison](evidence/atlas/after/fork-3d.png), acceptance, browser offline/reload and [Site B confirmation](evidence/atlas/after/received-3d.png). Captions and an emulated phone cut are edited into the recording. The 16-second opening has a separate 18.16-second capture with startup and transition. |
+
+The browser suite includes real IndexedDB readback on fresh pages at attempts 7, 8 and 25, old interval recovery, lease preservation, actor changes and cross-tab replay. It exercises a dropped committed response, unresolved commands, revocation, destination conflict, independent confirmation and quiet receipt reload. Network interruption, graphics and [storage faults](evidence/atlas/after/faults.json) are deliberate injections. The loss test invokes the WebGL context-loss extension. Automated scans and keyboard review cannot establish accessibility certification.
+
+### Rendering limits
+
+[Instrumented lab](evidence/atlas/after/lab.txt) on Windows, Ryzen 7 8845HS, 15 GiB RAM, Chromium 160.0.8195.19, loopback, no network or CPU throttling. WebGL used **SwiftShader software rendering**. Instrumentation and the intro transition are included. Gaps measure time between observed draw ticks. The 60 fps desktop and 30 fps mobile targets were **missed** in this environment.
+
+| Intro sample | Skip ready / graphics ready | Median / p95 draw gap | Long tasks / longest | Last calls / triangles / textures | Unexpected shift sum |
+| --- | --- | --- | --- | --- | --- |
+| 1440×900 | 320 / 835 ms | 116.7 / 166.7 ms | 131 / 353 ms | 45 / 101,776 / 6 | 0.045 |
+| 390×844 emulated at DPR 3 | 294 / 559 ms | 50 / 83.4 ms | 189 / 166 ms | 43 / 87,712 / 6 | 0.356 |
+
+Mobile motion had substantial layout movement. Summed observed shifts differ from field CLS. Five fresh reduced-motion visits showed the first need after 221–259 ms with zero observed shift through the next second. Both intros and the Rich and Flat coordinator samples made zero draws in the two seconds following a quiet interval. Balanced recorded 86 draws during that window. The lab captures resource allocation and deletion during quality changes. It does not establish long-session GPU memory behavior. The lowest sampled opaque foreground contrast was 4.85:1, a limited sample.
+
+The built assets total 4,234,092 bytes, approximately 2,334,519 bytes using per-file gzip. Measured browser asset transfers in the two intro samples were 1,861,112 and 1,600,446 bytes. The model is loaded on demand. CDN compression, physical phones, native keyboard insets, hardware frame pacing, Safari and human screen-reader use remain unverified.
+
+### Deployment boundary
+
+[Asset preflight, bundles, PKCE and SAM](evidence/atlas/after/prepare.txt) passed locally. The preflight counted 12 hashed assets and 4 shell files. Both Lambda bundles loaded and the private route rejected anonymous role headers locally. The OAuth exchange was simulated and rejected. SAM 1.175.0 linted and built for the prepared Mumbai template. AWS CLI 2.44.2 listed zero configured profiles and there was no configured session here. No live identity, concurrency, deployment, anonymous edge probe, Cognito login, managed transactions, Scheduler, logs or alarms were verified. Continue only with an authorized local AWS session and approval for the isolated [deployment plan](docs/deployment.md).
+
+## Historical repaired workbench
+
 **Repaired local candidate** • `354555d5f40fcd2f2df199469597c4ce675851a0` on `upgrade/drive-workbench`. Tested 19 December 2026 IST. The next commit adds documentation and evidence only. The single campaign, blanket SKU, full-quantity rules, backend, SAM template and lockfile are unchanged.
 
 The supplied independent review of `a1466cfb7b38d0040ecb1a8f63418b12b0dcd12c` passed 84 integration tests. Its first browser case failed, so the nine skipped cases were run separately and passed. The earlier Windows run below used a different browser environment. This pass reproduced both findings against that exact reviewed commit before changing source.

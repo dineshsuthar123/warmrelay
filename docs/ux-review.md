@@ -1,6 +1,22 @@
 # WarmRelay browser review
 
-## Release repair on 19 December
+## Warmth Atlas review
+
+The [opening](../evidence/atlas/after/intro.mp4) and [walkthrough](../evidence/atlas/after/walkthrough.mp4) show motion. The reduced-motion captures below test the alternative composition with the same HTML. Captures are local fictional data.
+
+| View | Observation |
+| --- | --- |
+| [1440](../evidence/atlas/after/board-1440.png), [1280](../evidence/atlas/after/board-1280.png), [1024](../evidence/atlas/after/board-1024.png) | Three receiving controls and both collection controls fit with independently clickable labels. Complete same-day and overnight windows remain in the lower register. |
+| [768 portrait](../evidence/atlas/after/board-768.png), [390](../evidence/atlas/after/board-390.png), [360](../evidence/atlas/after/board-360.png) | The smaller layout puts the place above the decision. The [360 volunteer view](../evidence/atlas/after/mission-360.png) keeps Report delivery within reach at 48 CSS px high. |
+| [720 landscape](../evidence/atlas/after/board-720.png), [200% zoom](../evidence/atlas/after/zoom-200.png) | Browser zoom reduced the viewport from 1422 × 804 to 711 × 402. The overview and nested dialogs reported zero horizontal overflow. Focus returned to Site A. |
+| [Unknown outcome](../evidence/atlas/after/unknown-390.png), [saved offline](../evidence/atlas/after/offline-360.png), [recovery](../evidence/atlas/after/recovery-1440.png) | The first iteration let a volunteer act below a recovery notice they could no longer see. The revised view brings a new unresolved action into view and keeps the retry bound to the original operation. |
+| [Incident evidence](../evidence/atlas/after/incident-1440.png), [receipt](../evidence/atlas/after/receipt-1440.png) | Separate labelled confirmation controls keep incident review distinct from changing physical counts. |
+
+A code review and browser review by separate Codex agents informed the result. Visual revisions included correcting quantized fold normals, repairing a clipped bundle band, adding low fill light, moving the first mobile delivery action up, correcting accessible names, removing 18 px of overflow in the compact task header, and holding the desktop scene in view beside long custody details. The final walkthrough was reviewed again after reframing.
+
+The reflow and keyboard tests exercise Chromium. The shortened 360 × 430 input viewport approximates available keyboard space. No native mobile keyboard, physical phone GPU, Safari or human screen-reader session was available. Automated checks do not establish field usability or accessibility certification.
+
+## Earlier workbench release repair on 19 December
 
 The supplied Linux review of `a1466cf` failed the overview and ran the other nine scenarios separately. The default headless browser here initially fit the overview. A separate reviewer and the implementer each reproduced the reported 777.734 px bottom on Windows with a 15 px scrollbar. That narrowed the heading enough to add a 31.25 px line. [Side-by-side inspection](comparison.md) shows the 16 px spacing correction. Type sizes, receiving information and the original ratio-one assertion are unchanged.
 

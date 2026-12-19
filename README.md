@@ -1,12 +1,14 @@
 # WarmRelay
 
-**Keep every blanket handoff clear, even when the plan changes.**
+**Keep warmth moving.**
+
+[Watch the opening](evidence/atlas/after/intro.mp4) · [Explore the Warmth Atlas](docs/warmth-atlas.md) · [Build the textile assets](docs/atlas-assets.md)
 
 Three sites request 32 blankets. Two collection points have 20. The coordinator can see who holds each bundle, which sites still need a commitment, and which counts a receiving team must confirm. When a request changes during collection, a new destination takes effect only after the volunteer accepts it.
 
-[Watch the captioned local walkthrough](evidence/upgrade/after/local-walkthrough.mp4) · [Before and after](docs/comparison.md) · [Test evidence](EVIDENCE.md) · [Deployment guide](docs/deployment.md) · [API](packages/contracts/openapi.json) · [Handoff rules](docs/domain.md)
+[Watch the captioned local walkthrough](evidence/atlas/after/walkthrough.mp4) · [Before and after](docs/comparison.md) · [Test evidence](EVIDENCE.md) · [Deployment guide](docs/deployment.md) · [API](packages/contracts/openapi.json) · [Handoff rules](docs/domain.md)
 
-![WarmRelay coordinator workbench with 32 requested, 20 ready, three receiving needs and six shared-stock alternatives](evidence/upgrade/after/board-1440.png)
+![WarmRelay textile atlas showing three receiving halls and two collection depots](evidence/atlas/after/board-1440.png)
 
 One organization, one campaign and one SKU. Delhi locations, identities and quantities are fictional. The local product uses the AWS SDK and DynamoDB Local. The AWS deployment is prepared and unverified. There is no public instance.
 
@@ -43,6 +45,12 @@ npm run serve -- --practice 5175
 
 Open [the practice preview](http://127.0.0.1:5175/) or [choose a local role](http://127.0.0.1:5175/__local). Each practice port uses a dedicated DynamoDB Local table, a distinct session cookie name and separate browser storage. To resume an existing practice drive, run only the serve command on that port. To verify the drive, use `npm run reconcile -- --practice 5175`. Practice drives persist. The local reset command rejects practice flags. Never switch ports to retry a pending action.
 
+## Explore the blanket
+
+A new public visitor can watch the opening or choose **Enter drive**. Use **Experience settings** for replay or to switch between Rich, Balanced and Flat. The reduced-motion setting starts in Flat. Sign in at the top or open the test account page directly. Staff land on their work.
+
+Choose a building or its label to inspect a site. Select a canopy to review a lot. Volunteers can change matches with the arrows or open the bundle. The comparison buttons inspect the two destinations. The separate **Accept destination** action changes the handoff. Use **Find or act** (Ctrl/Cmd+K) to locate a task, review history, record stock or manage needs. Select **WarmRelay** to return home.
+
 ## Walk through one handoff
 
 | Actor | Action | What to verify |
@@ -66,7 +74,7 @@ Seed uses the current time. The first receiving window closes 14 hours after see
 | Stock, accepted condition, write-off with reason, location creation, site-scoped need creation and amendment | Implemented locally |
 | Ranked suggestions, self-claim, pre-pickup review, cancellation, server deadline, scheduled release and pickup | Implemented locally |
 | Whole reroute, mismatch incident, authorized full receipt, audited full return and late evidence | Implemented locally |
-| [Incident review](docs/incidents.md), coordinator-only evidence checks and dispositions, live handoffs, coverage, read-only preview, optional schematic, history and deep links | Implemented locally |
+| [Incident review](docs/incidents.md), coordinator-only evidence checks and dispositions, live handoffs, coverage, read-only preview, interactive textile atlas, history and deep links | Implemented locally |
 | [Device recovery](docs/storage.md), pending actions, preserved edit drafts, unknown outcomes, per-actor offline report and foreground retry | Implemented locally |
 | Managed Cognito, API Gateway, Lambda, DynamoDB, CloudFront, S3, schedules, alarms | SAM configuration and bundles verified locally. Deployment and live checks pending |
 | Partial fulfillment, in-transit loss settlement, extra SKUs, maps, imports, localization and notifications | Outside release scope |
@@ -93,7 +101,7 @@ The service worker stores the static shell. IndexedDB retains only the collected
 
 ## Verification
 
-Start DynamoDB Local first. The browser suite starts its own loopback app at port 5174. Keep the regular seeded app at 5173 running for the lab and simulated PKCE checks.
+Start DynamoDB Local first. The browser suite starts its own loopback app at port 5174. Keep the regular app at 5173 and a practice drive at 5175 running for the lab, StrictMode and simulated PKCE checks.
 
 ```powershell
 npx playwright install chromium --only-shell
@@ -102,6 +110,7 @@ npm run build
 npm test -- --reporter=verbose
 npm run e2e
 npm run lab
+node scripts/strict.mjs
 node infra/check-pkce.mjs
 node infra/build.mjs
 npx tsx infra/ops.ts preflight
@@ -110,10 +119,10 @@ npm run reconcile
 
 For an additional browser-level 200% reflow check, install full Playwright Chromium with `npx playwright install chromium` or set `CHROMIUM_TEST_PATH` to a full Chrome for Testing executable. Run `node scripts/zoom.mjs` with the named sample drive running on 5173. It uses a temporary browser profile and generates a local test extension to change tab zoom.
 
-Tests use generated local tables. Browser captures overwrite matching files under `evidence/upgrade/after/`. For an exploratory run, set `$env:WARMRELAY_CAPTURE = 'local'` in PowerShell to write the browser screenshots and measurements under `.local/preview-captures/`. The reviewed captures remain in `evidence/upgrade/before/`. For an optional fresh rehearsal on Windows, set `FFMPEG` to a local FFmpeg executable with drawtext and H.264, then run `npm run rehearse` with port 5174 free. It records the local browser, adds captions using installed Arial and replaces the rehearsal MP4. The winner of the claim race can vary. For recording a submission use the [deployed demo checklist](docs/demo.md).
+Tests use generated local tables. Browser captures overwrite matching files under `evidence/atlas/after/`. For an exploratory run, set `$env:WARMRELAY_CAPTURE = 'local'` in PowerShell to write the browser screenshots and measurements under `.local/preview-captures/`. The earlier workbench captures are in `evidence/atlas/before/`. For an optional fresh rehearsal on Windows, set `FFMPEG` to a local FFmpeg executable with drawtext and H.264, then run `npm run rehearse` with port 5174 free. It records the local browser, adds captions using installed Arial and replaces the two Atlas MP4s. The competing claim test runs separately in the browser suite. For recording a submission use the [deployed demo checklist](docs/demo.md).
 
 ## Limits and release status
 
-The board is designed for a small drive, with bounded queries and up to 500 records per operational category including historical missions and resolved incidents. At 501, the full drive read stops. See [limits and operator actions](docs/incidents.md#history-and-scale). The schematic communicates assignments only. It can crowd with many locations. The full list is always available. The preview is a sanitized projection of the demo namespace. No pilot, user study, production reliability, field impact or partnership is claimed.
+The board is designed for a small drive, with bounded queries and up to 500 records per operational category including historical missions and resolved incidents. At 501, the full drive read stops. See [limits and operator actions](docs/incidents.md#history-and-scale). The fictional schematic shows selected objects, custody and proposals. Refer to the register and search for complete records. The activity feed is a recent slice. Automatic report retries pause after 24 hours. The preview is a sanitized projection of the demo namespace. No pilot, user study, production reliability, field impact or partnership is claimed.
 
 [Release status](PROGRESS.md) · [Independent review](docs/review.md) · [Submission copy](docs/submission.md) · [AI assistance](AI_USE.md) · [Credits](THIRD_PARTY_NOTICES.md)

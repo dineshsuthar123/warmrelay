@@ -1,0 +1,49 @@
+b43b5f18bdfdd1cf420586709327c86efe375279
+2026-12-19T18:11:50.181Z | Windows x64 | isolated copy of package.json and package-lock.json
+
+$ npm.cmd ci --no-audit --no-fund
+added 133 packages in 33s
+
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+Exit 0
+
+$ npm.cmd ls --depth=0
+warmrelay@0.1.0 <workspace>\.local\atlas-ci-tSfE4x
+├── @aws-sdk/client-cognito-identity-provider@3.1192.0
+├── @aws-sdk/client-dynamodb@3.1192.0
+├── @aws-sdk/lib-dynamodb@3.1192.0
+├── @axe-core/playwright@4.14.1
+├── @fontsource-variable/fraunces@5.3.2
+├── @fontsource-variable/instrument-sans@5.3.1
+├── @fontsource/ibm-plex-mono@5.3.2
+├── @gsap/react@2.1.2
+├── @playwright/test@1.66.0
+├── @react-three/fiber@9.8.2
+├── @tailwindcss/vite@4.3.5
+├── @tanstack/react-query@5.108.8
+├── @types/aws-lambda@8.10.165
+├── @types/node@24.19.5
+├── @types/react-dom@19.3.0
+├── @types/react@19.3.4
+├── @types/three@0.187.0
+├── @vitejs/plugin-react@6.3.1
+├── esbuild@0.28.2
+├── fast-check@5.0.1
+├── gsap@3.15.1
+├── idb@8.0.4
+├── lucide-react@1.94.0
+├── oidc-client-ts@3.5.0
+├── prettier@3.10.3
+├── react-dom@19.3.1
+├── react@19.3.1
+├── tailwindcss@4.3.5
+├── three@0.187.0
+├── tsx@4.23.16
+├── typescript@5.9.3
+├── vite@8.4.4
+├── vitest@5.1.2
+└── zod@4.6.7
+Exit 0

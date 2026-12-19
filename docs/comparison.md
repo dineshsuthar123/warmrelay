@@ -1,4 +1,15 @@
-# One drive, two views
+# From the workbench to the Warmth Atlas
+
+The [baseline](../evidence/atlas/before/baseline.json) records the preserved practice data and no API mutations during capture. The new workflow tests use a separate fictional drive. Compare similar initial quantities across those drives. Times and generated references differ.
+
+| Repaired workbench at `0ecf60e` | Warmth Atlas |
+| --- | --- |
+| [![Coordinator with left sidebar](../evidence/atlas/before/coordinator-1440.png)](../evidence/atlas/before/coordinator-1440.png) | [![The five labelled physical places](../evidence/atlas/after/board-1440.png)](../evidence/atlas/after/board-1440.png) |
+| [![Phone workbench](../evidence/atlas/before/coordinator-390.png)](../evidence/atlas/before/coordinator-390.png) | [![Portrait city and first request](../evidence/atlas/after/board-390.png)](../evidence/atlas/after/board-390.png) |
+
+The first view trades simultaneous detail for a clear object selection and a single contextual action. Every site and depot still has a keyboard control. Read complete windows and per-need counts in the register or select a hall directly. When a request changes, review the [decision on a phone](../evidence/atlas/after/decision-390.png) and [the volunteer’s two destinations](../evidence/atlas/after/proposal-390.png). The interface distinguishes [saved on the device](../evidence/atlas/after/offline-360.png) from [a receiving confirmation](../evidence/atlas/after/final-stitch-1440.png).
+
+## Earlier workbench comparisons
 
 ## Compact desktop repair at 1024 × 768
 
