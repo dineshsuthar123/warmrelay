@@ -1457,6 +1457,10 @@ test("Slow live fetch, recoverable outage and workspace-limit screen with no par
   await p.reload();
   try {
     await expect(p.getByRole("status")).toContainText("Loading drive");
+    expect(
+      await p.evaluate(() => document.body.getBoundingClientRect().top),
+    ).toBe(0);
+    await snap(p, "loading-1440");
   } finally {
     release();
   }
@@ -1465,6 +1469,9 @@ test("Slow live fetch, recoverable outage and workspace-limit screen with no par
   ).toBeVisible();
   await enter(button(p, "Try again"));
   await expect(p.locator(".coverage-row")).toHaveCount(4);
+  expect(
+    await p.evaluate(() => document.body.getBoundingClientRect().top),
+  ).toBe(0);
   await p.route("**/board", (route) =>
     route.fulfill({ status: 503, json: { code: "WORKSPACE_LIMIT" } }),
   );

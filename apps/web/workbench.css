@@ -245,6 +245,11 @@ nav button:nth-last-child(2) {
   gap: var(--s5);
   grid-template-columns: minmax(0, 1fr);
 }
+/* Contain the loading card's margin so it cannot move the document body
+   while the first board read is in flight. */
+#root {
+  display: flow-root;
+}
 .loading.stack {
   width: min(540px, calc(100% - 32px));
   margin: clamp(24px, 12vh, 140px) auto;
