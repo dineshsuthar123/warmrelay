@@ -1,20 +1,41 @@
-# WarmRelay • Keep every blanket handoff clear, even when the plan changes
+# WarmRelay · Winter Hacks 2026
 
-A winter collection drive can have enough blankets on paper and still promise the same bundle twice. Once a volunteer collects it, a cancelled request creates a different problem. Who has the blankets, and where should they go?
+A shelter asks for twelve blankets before morning. A volunteer messages “delivered” just as the connection drops. Should the next shift cross the request off its list?
 
-WarmRelay lets a coordinator record inspected stock and confirmed requests. Volunteers claim pickups online. In the fictional Delhi drive, two volunteers ask for the last 12 blankets at North. One secures them. The other sees eight available at West. When Site A changes its request to zero after pickup, the 12 stay in transit. A coordinator proposes Site B and the volunteer accepts. A delivery report can wait on the phone through a connection loss. Only an authorized full receipt closes delivery. If the count differs, the original statement stays open for the coordinator to compare with full receipt or return evidence. Reviewing an incident never moves stock.
+WarmRelay gives the coordinator, volunteer and receiving desk a shared answer. Its Warmth Atlas turns a blanket into a map of collection points and shelters. In our fictional Delhi drive, three sites request 32 blankets and only 20 are ready. Asha claims 12 for Site A and confirms collection online. Her offline delivery report survives a reload. When it syncs, the blankets stay in transit until Leela at Site A confirms all 12. The final stitch closes on that acknowledgement.
 
-The TypeScript application uses the AWS SDK for DynamoDB transactions that update stock, demand, assignment, history and retry records together. Local tests used DynamoDB Local. The AWS SAM stack defines a private S3 origin behind CloudFront, a Cognito-protected HTTP API, Lambda handlers, DynamoDB, EventBridge Scheduler and CloudWatch. Managed deployment remains unverified.
+The AWS SDK for JavaScript v3 writes the handoff, stock, demand, activity and retry record together in DynamoDB Local. Reconciliation found 8 available, 12 received and zero discrepancies. AWS SAM CLI validated the template and built both Lambda packages locally. Managed deployment is pending.
 
-The prototype covers one campaign and standard blankets. All data is synthetic. The next validation step is to ask a willing drive coordinator to walk through a changed request and a count mismatch.
+OpenAI Codex assisted design, engineering, testing, documentation and video production. OpenAI image generation supplied textile artwork. Kokoro generated the narration. Credits and licences are in AI_USE.md and THIRD_PARTY_NOTICES.md.
 
-OpenAI Codex assisted design, implementation, testing, review and documentation. [Credits](../THIRD_PARTY_NOTICES.md) and [AI disclosure](../AI_USE.md) are included.
+## Reproduce the local handoff
 
----
+Follow the [local setup](../README.md#try-it-locally) with a fresh drive. The roles below are fictional local sessions. The example uses a new practice namespace on port 5198. If that port has been seeded, choose another unused practice port throughout. Never reset another drive to replay this example.
 
-**Owner checklist before submission**
+| Step | Action | What the recording showed |
+| --- | --- | --- |
+| 00:00 | Watch the opening, then sign in as Mira | The introductory handoff is an illustration. The operational overview reads the drive. |
+| 00:17 | Inspect Site A and compare both sources | 12 needed at A. North has 12. West has 8. Looking holds no stock. |
+| 00:36 | As Asha, open the North bundle, claim 12 and confirm collection online | 12 reserved, then 12 in transit. 8 still available. |
+| 01:04 | After the service worker is ready, go offline, report delivery, reload and reconnect as Asha | The device retains the report. One report reaches the server. No receipt yet. |
+| 01:26 | As Leela at A, review the arrival, attest to all 12 and confirm | The server acknowledges the receipt. The last stitch closes. |
+| 01:50 | As Mira, inspect the remaining stock | 8 available, 12 received, 0 reserved, 0 in transit. |
+| 01:59 | Read the records using the [SDK store](../services/api/store.ts) and run reconciliation | One delivered mission, two lots, three needs and no discrepancies. |
+| 02:19 | Inspect the [SAM template](../infra/template.yaml), validate and build | The local build produced the API and maintenance bundles. |
 
-- Keep this repository private. Recheck the [current event rules](https://www.wemakedevs.org/aws/winter/rules) for source availability, recording length and access before any submission. Obtain explicit permission for any publication or visibility change.
-- Confirm registration, check-in and verification personally. The general rules permit student verification before or after submitting. The Amazon fast-track section requires prior verification. Clarify any eligibility question directly with the organizer. No outcome is guaranteed.
-- Complete [AWS verification](deployment.md). Update the deployment sentence above only after observing the result. Record the [actual AWS demonstration](demo.md), upload a public or unlisted YouTube video under three minutes and check its playback signed out.
-- Verify all submission links without a session, submit once using the official [Winter Hacks page](https://www.wemakedevs.org/aws/winter) and retain the confirmation. Internal target is 20 December 2026 at 20:00 IST. Check the organizer's displayed deadline before submitting.
+The demo used the application and tests at `7d8f2edf2d4440066bc8ff8df5928e3b0d4e0bc0` on `experience/opening-and-origins`. The opening footage comes from the [earlier local qualification](../EVIDENCE.md). The recorded handoff ran separately on 20 December 2026. Playwright drove Chromium with desktop and emulated mobile viewports. Browser offline mode simulated a connection loss. These were local sessions, with no live Cognito or hosted service involved.
+
+### Check the ledger and build locally
+
+Use the port for the drive you just exercised. The repository's reconciliation command reads through the same AWS SDK. The video also shows a small recording-time readout of those rows from a separate process. Its path under `.local` is outside the repository.
+
+```powershell
+npm.cmd run reconcile -- --practice 5198
+node infra/build.mjs
+sam validate --lint --template-file infra/template.yaml --region ap-south-1
+sam build --template-file infra/template.yaml --region ap-south-1
+```
+
+The run used a region-only local SAM configuration with telemetry off. The validation and build both exited 0. The generated template and two prebundled function entry points matched the earlier local package byte for byte. No upload or stack creation is necessary for this demonstration.
+
+[AI assistance](../AI_USE.md) · [Attribution and licences](../THIRD_PARTY_NOTICES.md) · [Event brief](https://www.wemakedevs.org/aws/winter) · [Rules](https://www.wemakedevs.org/aws/winter/rules)
