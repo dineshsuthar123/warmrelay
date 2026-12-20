@@ -256,6 +256,12 @@ test("Compact overview keeps full same-day and overnight windows beside a deskto
       const response = await route.fetch();
       const board: Awaited<ReturnType<typeof getBoard>> = await response.json();
       board.now = "2026-12-19T09:00:00.000Z";
+      // Seeded location hours move with wall time. Anchor every permission
+      // window to this board clock so readiness still exercises all gates.
+      for (const location of board.locations) {
+        location.start = "2026-12-19T08:00:00.000Z";
+        location.end = "2026-12-19T23:00:00.000Z";
+      }
       for (const lot of board.lots) {
         lot.start = "2026-12-19T08:00:00.000Z";
         lot.end = "2026-12-19T23:00:00.000Z";
