@@ -1,0 +1,6 @@
+915c7b50a7151c8033b1a3a02cdb99c0ebc1f6de
+2026-12-20T10:48:29.777Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+
+$ node scripts/watch.mjs
+Returning profile, natural manual playback, focus and canvas retained. Reviewed sources, origin, illustration, record and last action. 9 public GETs, zero API writes.
+Exit 0

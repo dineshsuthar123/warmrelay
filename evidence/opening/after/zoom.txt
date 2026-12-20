@@ -1,0 +1,41 @@
+915c7b50a7151c8033b1a3a02cdb99c0ebc1f6de
+2026-12-20T10:47:48.290Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+CHROMIUM_TEST_PATH set to local full Chrome for Testing.
+
+$ node scripts/zoom.mjs
+{
+  "browser": "156.0.8078.4",
+  "zoom": 2,
+  "initial": {
+    "width": 1422,
+    "height": 804,
+    "pixelRatio": 1,
+    "overflows": [
+      0
+    ]
+  },
+  "board": {
+    "width": 711,
+    "height": 402,
+    "pixelRatio": 2,
+    "overflows": [
+      0
+    ]
+  },
+  "editor": {
+    "width": 711,
+    "height": 402,
+    "pixelRatio": 2,
+    "overflows": [
+      0,
+      0,
+      0
+    ]
+  },
+  "focusRestored": true
+}
+Exit 0
+
+$ node scripts/strict.mjs
+Development React StrictMode, three keyboard focus cycles and Flat → Balanced remount passed. One final canvas, zero page errors.
+Exit 0

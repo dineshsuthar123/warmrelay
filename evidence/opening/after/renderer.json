@@ -1,0 +1,618 @@
+{
+  "source": "915c7b50a7151c8033b1a3a02cdb99c0ebc1f6de",
+  "browser": "160.0.8195.19",
+  "platform": "win32",
+  "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+  "canvas": [
+    1440,
+    810
+  ],
+  "quality": "rich",
+  "bytes": {
+    "total": 2065528,
+    "images": 178682,
+    "indices": 281736,
+    "morphs": 658080,
+    "vertices": 937376
+  },
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "phases": {
+    "macro": 0.8,
+    "city": 8.52,
+    "handoff": 11.35,
+    "arrival": 14.38,
+    "site": 16,
+    "fork": 16,
+    "receipt": 16
+  },
+  "results": [
+    {
+      "phase": "macro",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 6,
+      "triangles": 161844,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 137.2,
+      "renderReadbackMs": [
+        133.8,
+        154.3,
+        134,
+        132.8,
+        137.2,
+        139.8,
+        140.3
+      ],
+      "studioMs": [
+        0.4,
+        0.4,
+        0.4,
+        0.2,
+        0.2,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 147.1,
+      "renderReadbackMs": [
+        147.3,
+        146.9,
+        144.9,
+        145.9,
+        147.4,
+        147.1,
+        151.6
+      ],
+      "studioMs": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.2,
+        0.1
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 207.1,
+      "renderReadbackMs": [
+        191.9,
+        207.1,
+        209.2,
+        210,
+        207.1,
+        203.7,
+        203.7
+      ],
+      "studioMs": [
+        0.4,
+        0.2,
+        0.7,
+        0.3,
+        0.2,
+        0.2,
+        0.1
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 165.2,
+      "renderReadbackMs": [
+        190.3,
+        168.5,
+        165.2,
+        159.2,
+        161.5,
+        159.6,
+        168.5
+      ],
+      "studioMs": [
+        0.1,
+        0.2,
+        0.1,
+        0.1,
+        0,
+        0.1,
+        0
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 198.5,
+      "renderReadbackMs": [
+        167.2,
+        168.3,
+        195.3,
+        198.5,
+        201.1,
+        200.5,
+        206.8
+      ],
+      "studioMs": [
+        0,
+        0.2,
+        0.1,
+        0.2,
+        0.1,
+        0.3,
+        0.1
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 208.9,
+      "renderReadbackMs": [
+        222.1,
+        219,
+        223.2,
+        208.6,
+        207.9,
+        208.9,
+        208.5
+      ],
+      "studioMs": [
+        0.2,
+        0.3,
+        0.2,
+        0.1,
+        0.1,
+        0.2,
+        0.1
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 14,
+      "bytes": 102312,
+      "medianMs": 257.5,
+      "renderReadbackMs": [
+        235.4,
+        247.9,
+        255.1,
+        257.5,
+        264.7,
+        260,
+        262.4
+      ],
+      "studioMs": [
+        0.3,
+        0.3,
+        0.2,
+        0.2,
+        0.4,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "phase": "macro",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 6,
+      "triangles": 161844,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 84,
+      "renderReadbackMs": [
+        90.5,
+        83.4,
+        85,
+        83.6,
+        84.1,
+        83.9,
+        84
+      ],
+      "studioMs": [
+        0.3,
+        0.2,
+        0.1,
+        0,
+        0.2,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 100.5,
+      "renderReadbackMs": [
+        98.3,
+        100.2,
+        100.4,
+        102.1,
+        101.3,
+        100.5,
+        102.3
+      ],
+      "studioMs": [
+        0.3,
+        0.2,
+        0.1,
+        0.1,
+        0.2,
+        0.1,
+        0.3
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 129.1,
+      "renderReadbackMs": [
+        125,
+        128.2,
+        129.1,
+        129.4,
+        131.9,
+        128,
+        132
+      ],
+      "studioMs": [
+        0.2,
+        0.1,
+        0.1,
+        0.2,
+        0.1,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 118.3,
+      "renderReadbackMs": [
+        121.4,
+        119.6,
+        118.3,
+        117.2,
+        119.9,
+        108.8,
+        105.5
+      ],
+      "studioMs": [
+        0.3,
+        0.1,
+        0.1,
+        0.2,
+        0.2,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 118.5,
+      "renderReadbackMs": [
+        110.5,
+        117,
+        123.6,
+        118.5,
+        117.4,
+        120.4,
+        143.2
+      ],
+      "studioMs": [
+        0.2,
+        0.1,
+        0.1,
+        0.2,
+        0.1,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 132.9,
+      "renderReadbackMs": [
+        131.4,
+        132.9,
+        133.2,
+        131.2,
+        132.7,
+        140.3,
+        132.9
+      ],
+      "studioMs": [
+        0.1,
+        0.2,
+        0.2,
+        0.1,
+        0.2,
+        0.1,
+        0
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 14,
+      "bytes": 102312,
+      "medianMs": 146.9,
+      "renderReadbackMs": [
+        144.7,
+        146.9,
+        148.7,
+        154.3,
+        146.3,
+        149.2,
+        146.4
+      ],
+      "studioMs": [
+        0.1,
+        0.3,
+        0.1,
+        0.2,
+        0.3,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "macro",
+      "variant": "adaptive",
+      "dpr": 0.65,
+      "calls": 5,
+      "triangles": 140524,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 74.4,
+      "renderReadbackMs": [
+        75.3,
+        74.5,
+        74.3,
+        73.1,
+        74.4,
+        73,
+        74.4
+      ],
+      "studioMs": [
+        0.4,
+        0.2,
+        0.1,
+        0.2,
+        0.1,
+        0.1,
+        0.2
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "adaptive",
+      "dpr": 0.65,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 72.7,
+      "renderReadbackMs": [
+        72.7,
+        69.8,
+        69.6,
+        71.9,
+        73.8,
+        77.5,
+        78
+      ],
+      "studioMs": [
+        0.3,
+        0.2,
+        0.2,
+        0.1,
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "adaptive",
+      "dpr": 0.65,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 93.6,
+      "renderReadbackMs": [
+        91.2,
+        92.5,
+        93.6,
+        97.1,
+        95,
+        92.9,
+        94.6
+      ],
+      "studioMs": [
+        0.2,
+        0.2,
+        0.2,
+        0.1,
+        0.1,
+        0.2,
+        0.3
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "adaptive",
+      "dpr": 0.65,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 82.6,
+      "renderReadbackMs": [
+        86.8,
+        85.2,
+        82.6,
+        82.4,
+        81,
+        81.3,
+        84.4
+      ],
+      "studioMs": [
+        0.1,
+        0.2,
+        0.1,
+        0.2,
+        0.2,
+        0.2,
+        0.1
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "adaptive",
+      "dpr": 0.65,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 85.7,
+      "renderReadbackMs": [
+        83.4,
+        83.2,
+        85.1,
+        85.7,
+        86.8,
+        90.8,
+        89.5
+      ],
+      "studioMs": [
+        0.2,
+        0.1,
+        0.1,
+        0.1,
+        0.2,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "adaptive",
+      "dpr": 0.65,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 97.2,
+      "renderReadbackMs": [
+        97,
+        97.6,
+        98.4,
+        91.7,
+        97.4,
+        97.2,
+        92.3
+      ],
+      "studioMs": [
+        0.2,
+        0.1,
+        0.1,
+        0.1,
+        0.2,
+        0.2,
+        0.1
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "adaptive",
+      "dpr": 0.65,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 14,
+      "bytes": 102312,
+      "medianMs": 103.8,
+      "renderReadbackMs": [
+        106.8,
+        104.1,
+        103.8,
+        102.9,
+        101.7,
+        103.5,
+        104
+      ],
+      "studioMs": [
+        0.1,
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+        0.3
+      ]
+    }
+  ]
+}

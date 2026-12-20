@@ -1,0 +1,29 @@
+915c7b50a7151c8033b1a3a02cdb99c0ebc1f6de
+2026-12-20T10:53:07.546Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+
+$ npm.cmd run rehearse
+> warmrelay@0.1.0 rehearse
+> tsx scripts/rehearse.ts
+
+WarmRelay at http://127.0.0.1:5174 | local accounts http://127.0.0.1:5174/__local
+A blanket opens into a city. The first handoff illustrates how the drive works.
+Preview    /    Three requests share 20 blankets. Inspecting possible matches reserves nothing.
+Volunteer    /    Inspect the bundle for Site A. The blankets are still available.
+Asha claims 12 blankets and confirms collection online.
+Site A    /    The receiving room closes. All 12 blankets stay with Asha.
+Coordinator    /    The solid thread still leads to Site A. Proposing Site B holds no capacity.
+Volunteer    /    Compare the two threads. Only acceptance moves the commitment.
+390 × 844    /    With no connection the delivery report stays on this device.
+Back online    /    The server records the report. Site B still has to confirm the count.
+Site B    /    Receiving staff count the blankets at the door.
+Receipt acknowledged    /    The last stitch closes. Site B has received 12 blankets.
+Walkthrough reconciliation {
+  table: 'WarmRelayTestUI6e298f5e-ed10-4f39-ab2e-5791949b9619',
+  missions: 1,
+  lots: 2,
+  needs: 3,
+  discrepancies: []
+}
+Intro ends, mobile starts, desktop resumes (seconds) 18.567 57.561 67.311
+Local browser walkthrough saved
+Exit 0

@@ -2,17 +2,17 @@
 
 **Keep warmth moving.**
 
-[Watch the opening](evidence/cloth/after/arrival-1440.mp4) · [Explore the working cloth](docs/working-cloth.md) · [Explore the Warmth Atlas](docs/warmth-atlas.md) · [Build the textile assets](docs/atlas-assets.md)
+[Watch the opening and explore the public drive](evidence/opening/after/watch.mp4) · [Local measurements](evidence/opening/README.md) · [Explore the working cloth](docs/working-cloth.md) · [Explore the Warmth Atlas](docs/warmth-atlas.md) · [Build the textile assets](docs/atlas-assets.md)
 
 Three sites request 32 blankets. Two collection points have 20. The coordinator can see who holds each bundle, which sites still need a commitment, and which counts a receiving team must confirm. When a request changes during collection, a new destination takes effect only after the volunteer accepts it.
 
-[Watch the captioned local walkthrough](evidence/cloth/after/walkthrough.mp4) · [Before and after](docs/comparison.md) · [Test evidence](EVIDENCE.md) · [Deployment guide](docs/deployment.md) · [API](packages/contracts/openapi.json) · [Handoff rules](docs/domain.md)
+[Watch the captioned local walkthrough](evidence/opening/after/walkthrough.mp4) · [Before and after](docs/comparison.md) · [Test evidence](EVIDENCE.md) · [Deployment guide](docs/deployment.md) · [API](packages/contracts/openapi.json) · [Handoff rules](docs/domain.md)
 
-![The textile Atlas with receiving halls and collection depots](evidence/cloth/after/board-1440.png)
+![The textile Atlas with receiving halls and collection depots](evidence/opening/after/board-1440.png)
 
 Scroll below the city to see the stock pool and three requests. Open a request to compare lots from the same pool. Selecting a possible match reserves nothing. The practice snapshot below uses fictional quantities. Its collection windows can expire.
 
-![Shared stock and three receiving requests on the working cloth](evidence/cloth/after/working-1024.png)
+![Shared stock and three receiving requests on the working cloth](evidence/opening/after/working-1024.png)
 
 One organization, one campaign and one SKU. Delhi locations, identities and quantities are fictional. The local product uses the AWS SDK and DynamoDB Local. The AWS deployment is prepared and unverified. There is no public instance.
 
@@ -51,7 +51,9 @@ Open [the practice preview](http://127.0.0.1:5175/) or [choose a local role](htt
 
 ## Explore the blanket
 
-A new public visitor can watch the opening or choose **Enter drive**. Use **Experience settings** for replay or to switch between Rich, Balanced and Flat. The reduced-motion setting starts in Flat. Sign in at the top or open the test account page directly. Staff land on their work.
+On an eligible first visit, **Skip intro** and **Enter drive** go straight to the overview. Returning visitors and coordinators can choose **Watch the opening · 16s** beside the main action. Flat and reduced motion offer **View the opening story** with stills. **Experience settings** also offers replay and a choice of Rich, Balanced or Flat. Saved work and recovery take priority. Sign in at the top or open the test account page directly. Staff land on their work.
+
+In the public preview, open a collection point to inspect individual lot conditions, follow the four stages of **What closes the stitch**, and check **Drive record** for recent events. The illustration cannot move blankets or confirm a receipt. The last edge of the cloth takes you to a real request when one exists. [See the complete desktop page](evidence/opening/after/public-1440.png) or [the phone layout](evidence/opening/after/public-390.png).
 
 Choose a building or its label to inspect a site. Select a canopy to review a lot. Volunteers can change matches with the arrows or open the bundle. The comparison buttons inspect the two destinations. The separate **Accept destination** action changes the handoff. Use **Find or act** (Ctrl/Cmd+K) to locate a task, review history, record stock or manage needs. Select **WarmRelay** to return home.
 
@@ -123,7 +125,7 @@ npm run reconcile
 
 For an additional browser-level 200% reflow check, install full Playwright Chromium with `npx playwright install chromium` or set `CHROMIUM_TEST_PATH` to a full Chrome for Testing executable. Run `node scripts/zoom.mjs` with the named sample drive running on 5173. It uses a temporary browser profile and generates a local test extension to change tab zoom.
 
-Tests use generated local tables. Browser captures overwrite matching files under `evidence/cloth/after/`. For an exploratory run, set `$env:WARMRELAY_CAPTURE = 'local'` in PowerShell to write the browser screenshots and measurements under `.local/preview-captures/`. The previous Atlas register is in `evidence/cloth/before/`. The earlier workbench captures are in `evidence/atlas/before/`. For an optional fresh rehearsal on Windows, set `FFMPEG` to a local FFmpeg executable with drawtext and H.264, then run `npm run rehearse` with port 5174 free. It records the local browser, adds captions using installed Arial and replaces `intro.mp4` and `walkthrough.mp4`. Use `node scripts/cloth-trace.mjs` with FFmpeg and the practice drive on 5175 to capture uninterrupted arrivals, frame traces and an additional orientation and simulated visibility check. This assumes the sample has three inspectable requests. The competing claim test runs separately in the browser suite. For recording a submission use the [deployed demo checklist](docs/demo.md).
+Tests use generated local tables. Browser captures overwrite matching files under `evidence/opening/after/`. For an exploratory run, set `$env:WARMRELAY_CAPTURE = 'local'` in PowerShell to write the browser screenshots and measurements under `.local/preview-captures/`. The previous Atlas register is in `evidence/cloth/before/`. The earlier workbench captures are in `evidence/atlas/before/`. For an optional fresh rehearsal on Windows, set `FFMPEG` to a local FFmpeg executable with drawtext and H.264, then run `npm run rehearse` with port 5174 free. It records the local browser, adds captions using installed Arial and replaces `intro.mp4` and `walkthrough.mp4`. Use `node scripts/cloth-trace.mjs` with FFmpeg and the practice drive on 5176 to capture uninterrupted arrivals, frame traces and an additional orientation and simulated visibility check. Use `node scripts/watch.mjs` for the returning visitor recording and `node scripts/opening-profile.mjs after` for full-page captures and raw profiles. These three scripts default to a separate practice drive at 5176. Seed and serve that port using the practice procedure above, or set `PRACTICE_PORT` to a suitable existing fixture. Use a quiet, fresh sample with three inspectable requests and possible matches. The competing claim test runs separately in the browser suite. For recording a submission use the [deployed demo checklist](docs/demo.md).
 
 ## Limits and release status
 

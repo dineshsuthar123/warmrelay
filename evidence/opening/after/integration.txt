@@ -1,0 +1,143 @@
+40eaee295d4113f9b3038e3545e91dee9af356de
+2026-12-20T10:54:57.019Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+
+$ npm.cmd test -- --reporter=verbose
+> warmrelay@0.1.0 test
+> vitest run tests/integration --reporter=verbose
+
+
+ RUN  v5.1.2 <workspace>
+
+ ✓ tests/integration/presentation.test.ts > zero target and historical excess do not invent current commitments 3ms
+ ✓ tests/integration/presentation.test.ts > ready follows both operational windows and the available ledger never counts alternatives 1ms
+ ✓ tests/integration/presentation.test.ts > scoped statements split a shared lot across two volunteers and two sites 1ms
+ ✓ tests/integration/presentation.test.ts > destination eligibility includes site, request, revision-independent time and product rules 1ms
+ ✓ tests/integration/presentation.test.ts > a proposed site stays actionable only while the original request, space and deadline still hold 3ms
+ ✓ tests/integration/presentation.test.ts > terminal conflicts count once, never as active custody 1ms
+ ✓ tests/integration/presentation.test.ts > projection pins a grouped destination without leaking personal data or transferring a commitment 11ms
+ ✓ tests/integration/presentation.test.ts > the final stitch requires the same identity, a confirmed transition and a new matching receipt event 1ms
+ ✓ tests/integration/authorization.test.ts > role headers, absent identity, ID token, wrong issuer/client, missing scope and expired access tokens fail closed 4ms
+ ✓ tests/integration/authorization.test.ts > Lambda refuses developer endpoint overrides even with an otherwise authorized identity 1ms
+ ✓ tests/integration/storage.test.ts > stored command validation > retains the exact legacy action and versioned action 13ms
+ ✓ tests/integration/storage.test.ts > stored command validation > rejects schema drift, forged actors, altered commands and unsafe routes 3ms
+ ✓ tests/integration/storage.test.ts > stored command validation > limits timing recovery to identifiable capped failures of the same report 1ms
+ ✓ tests/integration/storage.test.ts > stored command validation > only restores allowlisted internal views after login 0ms
+ ✓ tests/integration/storage.test.ts > pending online command > cannot overwrite or clear a different action; storage is partitioned by actor 3ms
+ ✓ tests/integration/storage.test.ts > pending online command > preserves malformed bytes and mismatched actors until deliberate quarantine 2ms
+ ✓ tests/integration/storage.test.ts > pending online command > never treats quota denial, silent write failure or blocked reads as empty and healthy 1ms
+ ✓ tests/integration/storage.test.ts > foreground retry policy > honors the lease, retry backoff with jitter, and 24h age boundary 1ms
+ ✓ tests/integration/storage.test.ts > foreground retry policy > requires a new sign-in for authentication failure and operator review for rejection 0ms
+ ✓ tests/integration/access.test.ts > reject absent key, non-integral, nonpositive or oversized counts and client authority fields 641ms
+ ✓ tests/integration/storage.test.ts > storage failures alongside actual volunteer data > preserves a legacy pickup through a lost acknowledgement and retries one persisted transition 493ms
+ ✓ tests/integration/storage.test.ts > storage failures alongside actual volunteer data > preserves an HTTP authentication failure even if the gateway returns an empty body 124ms
+ ✓ tests/integration/split-read.test.ts > a receipt committed after totals were read cannot appear alongside older custody 802ms
+ ✓ tests/integration/storage.test.ts > storage failures alongside actual volunteer data > keeps the successful API board usable when indexedDB.open throws and blocks replay under another session 205ms
+ ✓ tests/integration/split-read.test.ts > a concurrent amendment cannot show a zero target beside 12 requested 381ms
+ ✓ tests/integration/incidents.test.ts > an ambiguous legacy confirmation cannot be selected by guessing one of two matching events 1312ms
+ ✓ tests/integration/split-read.test.ts > a concurrent write-off is reflected in available stock and suggestions 276ms
+ ✓ tests/integration/split-read.test.ts > a newly recorded location is visible with its creation event 192ms
+ ✓ tests/integration/storage.test.ts > storage failures alongside actual volunteer data > restores a real collected handoff with the accepted destination only, excluding unrelated records 846ms
+ ✓ tests/integration/changes.test.ts > a negative balance blocks review, collection and replacement even with current revision 1748ms
+ ✓ tests/integration/access.test.ts > administer a new location, inspected lot and scoped request. Public projection must be sanitized 1280ms
+ ✓ tests/integration/incidents.test.ts > a report based on a revised reservation preserves its statement without advancing a later pickup 768ms
+ ✓ tests/integration/split-read.test.ts > same-key receipts replays when another request commits between dependency reads 614ms
+ ✓ tests/integration/changes.test.ts > material changes require explicit review. A consumed open balance of zero is enough at pickup 811ms
+stdout | tests/integration/transactions.test.ts > 20 different volunteers contend for stock
+first wave HTTP statuses [200,200,200,200,200,409,200,409,409,409,200,409,409,409,409,200,409,409,200,200]
+
+ ✓ tests/integration/incidents.test.ts > a role change during an incident read cannot return the private projection 556ms
+ ✓ tests/integration/split-read.test.ts > same-key returns replays when another request commits between dependency reads 481ms
+ ✓ tests/integration/transactions.test.ts > 20 different volunteers contend for stock 2827ms
+ ✓ tests/integration/access.test.ts > a receiving panel only exposes assignments and requests at its own site 1076ms
+ ✓ tests/integration/split-read.test.ts > same-key pickup replays when another request commits between dependency reads 489ms
+ ✓ tests/integration/changes.test.ts > stale target edits fail. Closure preserves custody and factual receipt may exceed revised target 874ms
+ ✓ tests/integration/incidents.test.ts > a foreign confirmation or operation cannot authorize a disposition or its replay 1324ms
+stdout | tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 0
+model run 0 verified events 23
+
+stdout | tests/integration/transactions.test.ts > 20 different volunteers contend for demand
+first wave HTTP statuses [200,200,200,409,409,409,200,409,409,409,409,409,409,409,200,409,409,409,409,409]
+
+ ✓ tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 0 4266ms
+ ✓ tests/integration/access.test.ts > volunteer cannot write coordinator or receiving commands, take another assignment or redirect others 1341ms
+ ✓ tests/integration/transactions.test.ts > 20 different volunteers contend for demand 1538ms
+ ✓ tests/integration/access.test.ts > same subject acquiring receiving or coordinator authority cannot self-confirm 316ms
+ ✓ tests/integration/transactions.test.ts > a stale worker finishing after a new assignment cannot clear that slot 335ms
+stdout | tests/integration/transactions.test.ts > a single volunteer cannot win two independent lots
+first wave HTTP statuses [200,409]
+
+ ✓ tests/integration/changes.test.ts > full story transfers precisely the demand side, then reports and confirms once 1302ms
+ ✓ tests/integration/transactions.test.ts > a single volunteer cannot win two independent lots 137ms
+stdout | tests/integration/transactions.test.ts > 20 concurrent identical reservations yield one event and one replayable outcome
+first wave HTTP statuses [200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200]
+
+ ✓ tests/integration/transactions.test.ts > 20 concurrent identical reservations yield one event and one replayable outcome 344ms
+ ✓ tests/integration/operations.test.ts > 500 missions reconcile; 501 block interactive totals and detail while the last-page reservation still expires 5133ms
+ ✓ tests/integration/access.test.ts > replay authorization and lookup are scoped by actor, active membership, role, site and organization 610ms
+ ✓ tests/integration/access.test.ts > a mission command key cannot be reused for another resource with the same body 180ms
+ ✓ tests/integration/transactions.test.ts > delayed sweep, exact boundary, duplicate workers and old reservation replay preserve the new slot 262ms
+ ✓ tests/integration/changes.test.ts > unheld proposal cannot overwrite a newly full site, or an amended destination 700ms
+ ✓ tests/integration/incidents.test.ts > two original counts stay separate through receipt and individual dispositions; only one duplicate commits 1400ms
+ ✓ tests/integration/transactions.test.ts > stale snapshots straddling expiry, pickup commits first 420ms
+ ✓ tests/integration/incidents.test.ts > a contradictory report after a full return can reference that earlier evidence without changing a newer slot 606ms
+ ✓ tests/integration/transactions.test.ts > stale snapshots straddling expiry, expiry commits first 359ms
+ ✓ tests/integration/changes.test.ts > replaced, guessed and expired proposals cannot redirect a mission 805ms
+stdout | tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 1
+model run 1 verified events 23
+
+ ✓ tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 1 2134ms
+stdout | tests/integration/transactions.test.ts > duplicate receipts and terminal alternatives never change quantities twice
+first wave HTTP statuses [200,200,200]
+
+ ✓ tests/integration/access.test.ts > real records under another partition cannot be fetched or used in mutation paths 1085ms
+ ✓ tests/integration/transactions.test.ts > duplicate receipts and terminal alternatives never change quantities twice 472ms
+ ✓ tests/integration/access.test.ts > reconciliation flags drift without repairs and demo reset refuses active custody 351ms
+stdout | tests/integration/transactions.test.ts > duplicate returns and terminal alternatives never change quantities twice
+first wave HTTP statuses [200,200,200]
+
+ ✓ tests/integration/access.test.ts > list pagination and filters cannot escape authorization or requested bounds 186ms
+ ✓ tests/integration/changes.test.ts > report wins against unaccepted reroute, including harmless proposal version drift 830ms
+ ✓ tests/integration/transactions.test.ts > duplicate returns and terminal alternatives never change quantities twice 488ms
+stdout | tests/integration/transactions.test.ts > receipt vs full return leaves exactly one terminal event
+first wave HTTP statuses [200,409]
+
+ ✓ tests/integration/incidents.test.ts > former destination, current destination and public preview never expose statements or review notes 1419ms
+ ✓ tests/integration/transactions.test.ts > receipt vs full return leaves exactly one terminal event 352ms
+ ✓ tests/integration/transactions.test.ts > actor membership revoked between read and commit cannot authorize a reservation 162ms
+ ✓ tests/integration/changes.test.ts > former-site offline report arriving after reroute becomes an incident with original destination 628ms
+ ✓ tests/integration/transactions.test.ts > site authority revoked between read and receipt cannot release a slot 360ms
+ ✓ tests/integration/transactions.test.ts > a transient interrupted commit cannot consume the key or create a partial mission 176ms
+ ✓ tests/integration/changes.test.ts > offline report after DELIVERED never reopens custody or releases a newer slot 426ms
+ ✓ tests/integration/changes.test.ts > offline report after RETURNED never reopens custody or releases a newer slot 225ms
+ ✓ tests/integration/incidents.test.ts > foreign partition, guessed IDs, promotion of the assignee, partial coordinator scope and revoked replay fail closed 890ms
+ ✓ tests/integration/operations.test.ts > the 500 incident limit is independent of handoff count and never clips the maintenance metric 3128ms
+stdout | tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 2
+model run 2 verified events 23
+
+ ✓ tests/integration/model.test.ts > compare every generated transition and replay to an independent item model, run 2 2106ms
+ ✓ tests/integration/changes.test.ts > a quantity discrepancy holds custody until full physical return, never silent partial receipt 237ms
+ ✓ tests/integration/incidents.test.ts > disposition transaction guards the reviewer until commit 266ms
+ ✓ tests/integration/changes.test.ts > write-offs affect only available stock, require a reason and stale edits fail 200ms
+ ✓ tests/integration/changes.test.ts > eligibility and reservation both enforce compatibility, window, quantity limits, and pickup deadline cap 303ms
+ ✓ tests/integration/incidents.test.ts > disposition transaction guards the evidence until commit 391ms
+ ✓ tests/integration/incidents.test.ts > disposition transaction guards the mission until commit 411ms
+ ✓ tests/integration/operations.test.ts > authoritative evidence for legacy and new rows survives clipping and same-time confirmations for other missions 2100ms
+ ✓ tests/integration/operations.test.ts > one expiry failure does not strand independent candidates or claim a successful sweep 107ms
+ ✓ tests/integration/operations.test.ts > a broken active slot surfaces as a candidate failure and is never repaired by expiry 70ms
+ ✓ tests/integration/operations.test.ts > maintenance counts each open statement after physical receipt and decreases only after disposition 160ms
+
+ Test Files  10 passed (10)
+      Tests  87 passed (87)
+   Start at  16:24:57
+   Duration  11.16s (tests 97%, import 3%)
+
+
+stderr | tests/integration/access.test.ts > reconciliation flags drift without repairs and demo reset refuses active custody
+{"requestId":"1b3b74a7-82c6-46b3-8ea9-d45118bbbe6d","error":"ProjectionChanged"}
+
+stderr | tests/integration/transactions.test.ts > a transient interrupted commit cannot consume the key or create a partial mission
+{"requestId":"836bdf0b-0a4f-4de3-aeee-d18866421f97","error":"InjectedPreCommitFailure"}
+
+stderr | tests/integration/operations.test.ts > a broken active slot surfaces as a candidate failure and is never repaired by expiry
+{"command":"expire","missionId":"0edf00fc4608bbd4ac5c6a001584993c","error":"MISSION_STATE_CONFLICT"}
+Exit 0

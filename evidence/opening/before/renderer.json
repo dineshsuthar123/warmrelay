@@ -1,0 +1,1206 @@
+{
+  "source": "a4516abfb6e9249e334f51557dbeb9556a620363",
+  "browser": "160.0.8195.19",
+  "platform": "win32",
+  "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+  "canvas": [
+    1440,
+    810
+  ],
+  "quality": "rich",
+  "bytes": {
+    "total": 2065528,
+    "images": 178682,
+    "indices": 281736,
+    "morphs": 658080,
+    "vertices": 937376
+  },
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "phases": {
+    "macro": 0.8,
+    "city": 8.52,
+    "handoff": 11.35,
+    "arrival": 14.38,
+    "site": 16,
+    "fork": 16,
+    "receipt": 16
+  },
+  "results": [
+    {
+      "phase": "macro",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 6,
+      "triangles": 161844,
+      "uploads": 14,
+      "bytes": 533400,
+      "medianMs": 108.2,
+      "renderReadbackMs": [
+        104.3,
+        105.3,
+        108.2,
+        107.8,
+        109.6,
+        113.4,
+        111
+      ],
+      "studioMs": [
+        0.6,
+        0.7,
+        1,
+        0.6,
+        1.5,
+        1.2,
+        1.8
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 7,
+      "bytes": 121800,
+      "medianMs": 112.6,
+      "renderReadbackMs": [
+        108.7,
+        112.7,
+        108.2,
+        109.7,
+        113.8,
+        114.3,
+        112.6
+      ],
+      "studioMs": [
+        0.2,
+        0.3,
+        0.3,
+        0.3,
+        0.6,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 143.5,
+      "renderReadbackMs": [
+        143.5,
+        141.1,
+        144.7,
+        144.6,
+        141.1,
+        140.7,
+        148.5
+      ],
+      "studioMs": [
+        0.3,
+        0.3,
+        0.2,
+        0.2,
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 115.4,
+      "renderReadbackMs": [
+        128.8,
+        124.4,
+        118.7,
+        115.4,
+        115.1,
+        112.9,
+        113.4
+      ],
+      "studioMs": [
+        0.2,
+        0.2,
+        0.1,
+        0.2,
+        0.2,
+        0.1,
+        0
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 7,
+      "bytes": 53508,
+      "medianMs": 135.6,
+      "renderReadbackMs": [
+        127.5,
+        128.5,
+        133.7,
+        142,
+        135.6,
+        136.8,
+        137.3
+      ],
+      "studioMs": [
+        0.3,
+        0.2,
+        0.3,
+        0.2,
+        0.1,
+        0.4,
+        0.2
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 28,
+      "bytes": 215208,
+      "medianMs": 151.6,
+      "renderReadbackMs": [
+        154.1,
+        151.2,
+        151.6,
+        152,
+        162.4,
+        149,
+        150.7
+      ],
+      "studioMs": [
+        0.4,
+        0.7,
+        0.4,
+        0.5,
+        0.9,
+        0.5,
+        0.4
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "native",
+      "dpr": 1,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 21,
+      "bytes": 155820,
+      "medianMs": 176.9,
+      "renderReadbackMs": [
+        179.8,
+        176.2,
+        172.7,
+        176.7,
+        177.8,
+        182.9,
+        176.9
+      ],
+      "studioMs": [
+        0.2,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "phase": "macro",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 6,
+      "triangles": 161844,
+      "uploads": 14,
+      "bytes": 533400,
+      "medianMs": 61.7,
+      "renderReadbackMs": [
+        61.7,
+        64.2,
+        61.6,
+        63.5,
+        62.3,
+        59.7,
+        61.7
+      ],
+      "studioMs": [
+        0.7,
+        0.5,
+        0.6,
+        0.5,
+        0.4,
+        0.5,
+        0.6
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 7,
+      "bytes": 121800,
+      "medianMs": 73.4,
+      "renderReadbackMs": [
+        68.3,
+        73,
+        73.8,
+        73.4,
+        71,
+        74,
+        73.9
+      ],
+      "studioMs": [
+        0.4,
+        0.2,
+        0.4,
+        0.3,
+        0.2,
+        0.3,
+        0.5
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 88.2,
+      "renderReadbackMs": [
+        89.2,
+        90.5,
+        87.4,
+        85.8,
+        87.5,
+        88.2,
+        90
+      ],
+      "studioMs": [
+        0.2,
+        0.1,
+        0.2,
+        0.2,
+        0.3,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 78.7,
+      "renderReadbackMs": [
+        80.9,
+        80.9,
+        83.1,
+        77.8,
+        78.7,
+        77.6,
+        76.8
+      ],
+      "studioMs": [
+        0.2,
+        0.1,
+        0.1,
+        0.2,
+        0,
+        0.1,
+        0.2
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 7,
+      "bytes": 53508,
+      "medianMs": 84,
+      "renderReadbackMs": [
+        76.4,
+        78.8,
+        81.5,
+        84,
+        87.3,
+        88.9,
+        86.7
+      ],
+      "studioMs": [
+        0.1,
+        0.3,
+        0.2,
+        0.3,
+        0.2,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 28,
+      "bytes": 215208,
+      "medianMs": 95.9,
+      "renderReadbackMs": [
+        95.9,
+        94.6,
+        95.9,
+        98,
+        94.3,
+        95.3,
+        96.1
+      ],
+      "studioMs": [
+        0.3,
+        0.4,
+        0.4,
+        0.6,
+        0.4,
+        0.5,
+        0.4
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "cap",
+      "dpr": 0.65,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 21,
+      "bytes": 155820,
+      "medianMs": 107.9,
+      "renderReadbackMs": [
+        105.9,
+        107.9,
+        110.8,
+        115.4,
+        102.4,
+        109.6,
+        107.6
+      ],
+      "studioMs": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.4,
+        0.3,
+        0.4
+      ]
+    },
+    {
+      "phase": "macro",
+      "variant": "unlit",
+      "dpr": 0.65,
+      "calls": 6,
+      "triangles": 161844,
+      "uploads": 14,
+      "bytes": 533400,
+      "medianMs": 59.6,
+      "renderReadbackMs": [
+        61.1,
+        59.6,
+        59,
+        58.8,
+        58.8,
+        60.7,
+        61.4
+      ],
+      "studioMs": [
+        0.6,
+        0.6,
+        0.4,
+        0.5,
+        0.4,
+        0.5,
+        1.5
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "unlit",
+      "dpr": 0.65,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 7,
+      "bytes": 121800,
+      "medianMs": 30.6,
+      "renderReadbackMs": [
+        31.4,
+        32.7,
+        32,
+        29.9,
+        30,
+        30.6,
+        30
+      ],
+      "studioMs": [
+        0.3,
+        0.3,
+        0.3,
+        0.2,
+        0.2,
+        0.3,
+        0.3
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "unlit",
+      "dpr": 0.65,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 36.6,
+      "renderReadbackMs": [
+        35.6,
+        34.3,
+        35.1,
+        36.6,
+        40,
+        40.3,
+        39.8
+      ],
+      "studioMs": [
+        0.2,
+        0.3,
+        0.3,
+        0.1,
+        0.2,
+        0.2,
+        0.4
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "unlit",
+      "dpr": 0.65,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 38.5,
+      "renderReadbackMs": [
+        35,
+        39.3,
+        42.8,
+        41.1,
+        38.5,
+        37.1,
+        35.4
+      ],
+      "studioMs": [
+        0.1,
+        0.1,
+        0.1,
+        0.2,
+        0.1,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "unlit",
+      "dpr": 0.65,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 7,
+      "bytes": 53508,
+      "medianMs": 44.1,
+      "renderReadbackMs": [
+        42.1,
+        42.5,
+        42.9,
+        44.3,
+        44.1,
+        45.2,
+        45.7
+      ],
+      "studioMs": [
+        0.3,
+        0.2,
+        0.2,
+        0.4,
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "unlit",
+      "dpr": 0.65,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 28,
+      "bytes": 215208,
+      "medianMs": 44.2,
+      "renderReadbackMs": [
+        47.9,
+        48.4,
+        45.2,
+        43.5,
+        44.2,
+        42.6,
+        41.4
+      ],
+      "studioMs": [
+        0.5,
+        0.5,
+        0.5,
+        0.4,
+        0.4,
+        0.4,
+        0.5
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "unlit",
+      "dpr": 0.65,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 21,
+      "bytes": 155820,
+      "medianMs": 53.2,
+      "renderReadbackMs": [
+        46.9,
+        49.8,
+        57.3,
+        54,
+        53,
+        53.2,
+        56.6
+      ],
+      "studioMs": [
+        0.3,
+        0.4,
+        0.5,
+        0.5,
+        0.3,
+        0.4,
+        0.3
+      ]
+    },
+    {
+      "phase": "macro",
+      "variant": "lambert",
+      "dpr": 0.65,
+      "calls": 6,
+      "triangles": 161844,
+      "uploads": 14,
+      "bytes": 533400,
+      "medianMs": 74.9,
+      "renderReadbackMs": [
+        75.4,
+        75.1,
+        74.9,
+        72.9,
+        75.1,
+        69.4,
+        72.2
+      ],
+      "studioMs": [
+        0.6,
+        0.7,
+        0.9,
+        0.4,
+        0.5,
+        0.7,
+        0.6
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "lambert",
+      "dpr": 0.65,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 7,
+      "bytes": 121800,
+      "medianMs": 58.4,
+      "renderReadbackMs": [
+        57.2,
+        70,
+        64.9,
+        63.9,
+        57.6,
+        56.8,
+        58.4
+      ],
+      "studioMs": [
+        0.2,
+        0.5,
+        0.3,
+        0.2,
+        0.3,
+        0.2,
+        0.3
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "lambert",
+      "dpr": 0.65,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 65.8,
+      "renderReadbackMs": [
+        66.7,
+        64.9,
+        65.8,
+        65.5,
+        66.4,
+        65.5,
+        70.6
+      ],
+      "studioMs": [
+        0.5,
+        0.2,
+        0.1,
+        0.3,
+        0.1,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "lambert",
+      "dpr": 0.65,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 58.9,
+      "renderReadbackMs": [
+        58.3,
+        59.1,
+        59.9,
+        64.6,
+        58.9,
+        56.4,
+        58.3
+      ],
+      "studioMs": [
+        0,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.2
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "lambert",
+      "dpr": 0.65,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 7,
+      "bytes": 53508,
+      "medianMs": 59.7,
+      "renderReadbackMs": [
+        59.2,
+        62.2,
+        61.5,
+        58.3,
+        59.7,
+        59.2,
+        59.7
+      ],
+      "studioMs": [
+        0.1,
+        0.2,
+        0.3,
+        0.2,
+        0.2,
+        0.1,
+        0.2
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "lambert",
+      "dpr": 0.65,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 28,
+      "bytes": 215208,
+      "medianMs": 65.1,
+      "renderReadbackMs": [
+        64.1,
+        65.7,
+        69.8,
+        64.6,
+        65.1,
+        65.3,
+        64.5
+      ],
+      "studioMs": [
+        0.4,
+        0.4,
+        0.4,
+        0.4,
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "lambert",
+      "dpr": 0.65,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 21,
+      "bytes": 155820,
+      "medianMs": 72,
+      "renderReadbackMs": [
+        70.5,
+        72.2,
+        72,
+        72.6,
+        72,
+        71.4,
+        72
+      ],
+      "studioMs": [
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.2,
+        0.3,
+        0.3
+      ]
+    },
+    {
+      "phase": "macro",
+      "variant": "matte",
+      "dpr": 0.65,
+      "calls": 6,
+      "triangles": 161844,
+      "uploads": 14,
+      "bytes": 533400,
+      "medianMs": 59.1,
+      "renderReadbackMs": [
+        59.4,
+        63,
+        59.5,
+        59.1,
+        57.2,
+        58.7,
+        58.3
+      ],
+      "studioMs": [
+        0.9,
+        0.4,
+        0.5,
+        0.9,
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "matte",
+      "dpr": 0.65,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 7,
+      "bytes": 121800,
+      "medianMs": 41.4,
+      "renderReadbackMs": [
+        39.9,
+        42.3,
+        39.8,
+        40.5,
+        41.4,
+        42.4,
+        41.5
+      ],
+      "studioMs": [
+        0.2,
+        0.2,
+        0.2,
+        0.3,
+        0.3,
+        0.2,
+        0.4
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "matte",
+      "dpr": 0.65,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 50.4,
+      "renderReadbackMs": [
+        48.9,
+        49.8,
+        50.4,
+        50.4,
+        49.7,
+        50.5,
+        50.5
+      ],
+      "studioMs": [
+        0.3,
+        0.1,
+        0.1,
+        0.2,
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "matte",
+      "dpr": 0.65,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 50.5,
+      "renderReadbackMs": [
+        46.8,
+        53,
+        53.2,
+        51.2,
+        50.5,
+        46,
+        45.1
+      ],
+      "studioMs": [
+        0.2,
+        0,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "matte",
+      "dpr": 0.65,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 7,
+      "bytes": 53508,
+      "medianMs": 47.7,
+      "renderReadbackMs": [
+        45.4,
+        47.7,
+        46.2,
+        47.6,
+        48.2,
+        49.4,
+        50.2
+      ],
+      "studioMs": [
+        0.2,
+        0.3,
+        0.2,
+        0.3,
+        0.2,
+        0.3,
+        0.1
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "matte",
+      "dpr": 0.65,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 28,
+      "bytes": 215208,
+      "medianMs": 54.9,
+      "renderReadbackMs": [
+        53.8,
+        54.9,
+        55.9,
+        55.7,
+        57.2,
+        53.6,
+        53.8
+      ],
+      "studioMs": [
+        0.3,
+        0.4,
+        0.5,
+        0.3,
+        0.6,
+        0.4,
+        0.5
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "matte",
+      "dpr": 0.65,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 21,
+      "bytes": 155820,
+      "medianMs": 59.2,
+      "renderReadbackMs": [
+        57.3,
+        60.3,
+        59.6,
+        59.2,
+        59.9,
+        58.8,
+        58.3
+      ],
+      "studioMs": [
+        0.2,
+        0.4,
+        0.3,
+        0.4,
+        0.4,
+        0.4,
+        0.3
+      ]
+    },
+    {
+      "phase": "macro",
+      "variant": "smooth",
+      "dpr": 0.65,
+      "calls": 6,
+      "triangles": 161844,
+      "uploads": 14,
+      "bytes": 533400,
+      "medianMs": 58.1,
+      "renderReadbackMs": [
+        59.3,
+        57.5,
+        58.1,
+        57.3,
+        59.2,
+        58.5,
+        57
+      ],
+      "studioMs": [
+        0.9,
+        0.5,
+        0.7,
+        0.5,
+        0.5,
+        0.8,
+        2.6
+      ]
+    },
+    {
+      "phase": "city",
+      "variant": "smooth",
+      "dpr": 0.65,
+      "calls": 49,
+      "triangles": 104540,
+      "uploads": 7,
+      "bytes": 121800,
+      "medianMs": 58,
+      "renderReadbackMs": [
+        56.3,
+        60.7,
+        57.5,
+        58,
+        58,
+        59.6,
+        61.4
+      ],
+      "studioMs": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.2,
+        0.3,
+        0.3
+      ]
+    },
+    {
+      "phase": "handoff",
+      "variant": "smooth",
+      "dpr": 0.65,
+      "calls": 50,
+      "triangles": 104828,
+      "uploads": 7,
+      "bytes": 59388,
+      "medianMs": 73,
+      "renderReadbackMs": [
+        71.9,
+        71.1,
+        73,
+        72.8,
+        73.2,
+        75,
+        77.2
+      ],
+      "studioMs": [
+        0.2,
+        0.3,
+        0.2,
+        0.2,
+        0.1,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "phase": "arrival",
+      "variant": "smooth",
+      "dpr": 0.65,
+      "calls": 45,
+      "triangles": 101776,
+      "uploads": 0,
+      "bytes": 0,
+      "medianMs": 67,
+      "renderReadbackMs": [
+        68.3,
+        67,
+        66.6,
+        64.1,
+        64.8,
+        74.2,
+        67.2
+      ],
+      "studioMs": [
+        0.1,
+        0,
+        0.1,
+        0,
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "phase": "site",
+      "variant": "smooth",
+      "dpr": 0.65,
+      "calls": 46,
+      "triangles": 102856,
+      "uploads": 7,
+      "bytes": 53508,
+      "medianMs": 75.5,
+      "renderReadbackMs": [
+        65.5,
+        70,
+        72.7,
+        75.5,
+        75.5,
+        75.9,
+        82.3
+      ],
+      "studioMs": [
+        0.3,
+        0.2,
+        0.2,
+        0.1,
+        0.2,
+        0.2,
+        0.1
+      ]
+    },
+    {
+      "phase": "fork",
+      "variant": "smooth",
+      "dpr": 0.65,
+      "calls": 51,
+      "triangles": 108640,
+      "uploads": 28,
+      "bytes": 215208,
+      "medianMs": 83.6,
+      "renderReadbackMs": [
+        79.9,
+        78.3,
+        82,
+        86.7,
+        87.6,
+        84.1,
+        83.6
+      ],
+      "studioMs": [
+        0.5,
+        0.5,
+        0.5,
+        0.4,
+        0.5,
+        0.4,
+        0.5
+      ]
+    },
+    {
+      "phase": "receipt",
+      "variant": "smooth",
+      "dpr": 0.65,
+      "calls": 52,
+      "triangles": 107610,
+      "uploads": 21,
+      "bytes": 155820,
+      "medianMs": 95.3,
+      "renderReadbackMs": [
+        91.3,
+        95.3,
+        100.5,
+        100.6,
+        92.7,
+        97,
+        92.1
+      ],
+      "studioMs": [
+        0.2,
+        0.5,
+        0.3,
+        0.4,
+        0.3,
+        0.4,
+        0.3
+      ]
+    }
+  ]
+}

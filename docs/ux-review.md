@@ -1,5 +1,16 @@
 # WarmRelay browser review
 
+## Opening and origins · 20 December 2026
+
+I inspected the complete [desktop](../evidence/opening/after/public-1440.png) and [portrait](../evidence/opening/after/public-390.png) captures against the [earlier public pages](../evidence/opening/README.md). The button sits beside Review on desktop and below it at 390. It remains within the initial phone viewport. The stitched boundary, folded stock, open request and restrained data typography stay in place. Origins are visible at rest, with separate ready counts and full hours. The dark teaching passage and quiet record use the same cloth edges and page scroll. A quiet sample has an empty record.
+
+- Inspected the final pullback and initial home frames in both uncut recordings. The city settles while the labels and copy arrive. The emulated portrait keeps its distinct composition. The measured transition held its geometry. Software rendering still produces visible uneven motion.
+- [Seven viewports](../evidence/opening/after/viewports.json) span 360 × 800 to 1440 × 900, including 720 × 450, 768 × 1024 and 1024 × 768. At [1024 with an overnight window](../evidence/opening/after/cloth-1024-overnight.png) all three requests retain the complete IST range with the cloth aligned to the viewport. [Long names](../evidence/opening/after/long-390.png) wrap and [narrow focus](../evidence/opening/after/working-360.png) remains visible.
+- Full Chromium 156 at real 200% tab zoom produced a 711 × 402 CSS viewport with no horizontal overflow in the [board and editor](../evidence/opening/after/zoom.txt). A [supplemental public check](../evidence/opening/after/public-zoom.json) activated request, origin, illustration, activity and closing action by keyboard and verified focus return for both dialogs. [Zoomed view](../evidence/opening/after/public-zoom-200.png).
+- Inspected the [unknown pickup outcome](../evidence/opening/after/unknown-390.png), [coordinator review](../evidence/opening/after/recovery-1440.png), [volunteer comparison](../evidence/opening/after/proposal-390.png), [offline copy](../evidence/opening/after/offline-360.png) [server report](../evidence/opening/after/reported-390.png), [receipt](../evidence/opening/after/received-3d.png) and [incident evidence](../evidence/opening/after/incident-1440.png). The destination remains accepted until the volunteer acts. The local report remains visibly pending. Independent receipt is a separate decision.
+
+See the [evidence and device limits](../evidence/opening/README.md). Older reviews below refer to their own revisions.
+
 ## Working cloth review
 
 [Design and task guide](working-cloth.md) · [Commands and measurements](../EVIDENCE.md)

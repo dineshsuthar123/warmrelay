@@ -1,0 +1,4 @@
+40eaee295d4113f9b3038e3545e91dee9af356de
+$ npx.cmd tsx infra/ops.ts preflight
+Web build allowlist checked 16 hashed assets and 4 shell files
+Exit 0

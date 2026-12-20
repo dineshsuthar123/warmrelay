@@ -1,0 +1,15 @@
+915c7b50a7151c8033b1a3a02cdb99c0ebc1f6de
+2026-12-20T10:49:21.984Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+
+$ node scripts/opening-profile.mjs after
+1440 film 350.7 1132 233
+1440 bypass 304.4 866.9 7
+1440 reduced 264.2 undefined 0
+1440 direct 269.6 undefined 0
+1440 coordinator 252.3 1175.5 3
+390 film 299.6 733.4 429
+390 bypass 271.3 778.9 9
+390 reduced 165.1 undefined 0
+390 direct 176.5 undefined 0
+390 coordinator 155.2 770.4 11
+Exit 0

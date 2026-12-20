@@ -8,7 +8,7 @@ The blanket carries two stories. First it opens into a fictional Delhi winter dr
 
 A new online public visitor can play the introduction once the session and local work checks succeed. **Enter drive**, **Skip intro** and Escape end it immediately, even while geometry is loading. **Pause motion** freezes the narrative clock. Tap the fabric or use **Touch the weave** and **Shift view** to explore without dragging. Sound starts off. It uses short synthesized notes, with no music samples.
 
-Returning visitors and signed-in staff see their work immediately. Deep links, recovery states, uncertain operations, queued reports, offline snapshots and inaccessible preference storage bypass automatic playback. The visit bit and chosen quality live in local storage, apart from the command records. A cross-actor pending check only counts stored reports. Reduced motion starts in Flat. Use **Experience settings** to choose a quality or replay from an idle overview. Flat replay advances through still compositions using **Next still**.
+Returning visitors and signed-in staff see their work immediately. Deep links, recovery states, uncertain operations, queued reports, offline snapshots and inaccessible preference storage bypass automatic playback. The visit bit and chosen quality live in local storage, apart from the command records. A cross-actor pending check only counts stored reports. Reduced motion starts in Flat. Use **Watch the opening · 16s** on an idle public or coordinator overview. **Experience settings** also offers replay and quality selection. The Flat and reduced-motion action is **View the opening story**. Flat replay advances through still compositions using **Next still**.
 
 ## Five shots
 
@@ -40,7 +40,7 @@ The camera, geometry and materials are original. The traditional WebGL2 renderer
 
 The receipt effect requires a newly observed matching receipt event, a transition from collected or reported to delivered, and a matching confirmation timestamp. The command callback and board observer share the previous board and observed IDs within the actor boundary. Historical hydration stays quiet. The selected mission must match the receipt target to animate. A clipped activity history may suppress a flourish. The authoritative receipt remains visible in the mission. A visual error never resets a form or clears the outbox.
 
-The service worker installs the public shell separately from optional fonts and posters. Only explicit emitted asset paths can enter runtime caching. The model and scene chunk load on demand. API, identity and query-string traffic bypass the cache. On the local server a no-store graphics response can require the flat view after offline reload. The previously installed shell, actor-scoped snapshot and durable outbox remain the recovery path.
+The service worker installs the operational shell without fetching optional art or fonts. On controlled pages, eligible static responses from the build allowlist enter the cache on demand. The model starts alongside the lazy scene for an eligible view. Direct task entry defers both. API, identity, private, no-store and query-bearing traffic stay outside the cache. The local server permits static responses to be stored with revalidation. Unavailable art can still require the Flat view. The previously installed shell, actor-scoped snapshot and durable outbox remain the recovery path.
 
 ## Reference study
 

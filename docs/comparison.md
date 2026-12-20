@@ -1,5 +1,17 @@
 # From the workbench to the Warmth Atlas
 
+## Extending the public cloth
+
+| Region | [Approved desktop](../evidence/opening/before/public-1440.png) · [Portrait](../evidence/opening/before/public-390.png) | [Current desktop](../evidence/opening/after/public-1440.png) · [Portrait](../evidence/opening/after/public-390.png) |
+| --- | --- | --- |
+| Entry | Replay inside settings | A visible Watch or still-story control beside the same first task. Settings replay remains available. |
+| Origins | Closed index | Each point shows available and ready counts, hours and lot count. Open the fold for separate lot conditions. |
+| Custody | One sentence on a quiet drive | An explicitly illustrative thread explains who is responsible at each step. Live work leads when present. |
+| Record and end | Separate activity route | Five recent authorized entries at most, full recent activity, then one action chosen from this drive. |
+| Operator | Direct role tasks | Same route ownership. Volunteers and receivers skip the public narrative. |
+
+[Uninterrupted walkthrough and measurements](../evidence/opening/README.md)
+
 ## From the Atlas register to the working cloth
 
 | Region | Atlas at 9c03596 | Working cloth at 8ce5f64 |

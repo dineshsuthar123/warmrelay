@@ -1,0 +1,64 @@
+Windows x64, Node 24.23.0, local production comparison on practice port 5177
+Build each archive with the installed Vite using vite build --config apps/web/vite.config.ts.
+Seed once for 5177. For each archive, launch node --import tsx scripts/local.ts serve --practice 5177.
+Check the entry hash and run the opening-profile.mjs probe with PRACTICE_PORT=5177 and before or after.
+Only the git rev-parse revision argument was set to the corresponding archive SHA.
+Each server stops before the next one starts. Reconcile with scripts/local.ts reconcile --demo --practice 5177.
+Output below omits the PowerShell stderr wrapper. Each case logs width, route, task ms, graphics ms if sampled and total frames.
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking:
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+a4516abfb6e9249e334f51557dbeb9556a620363 [
+  'dist/assets/index-DiHHMAbN.css                                   56.68 kB │ gzip:  14.81 kB',
+  'dist/assets/index-67BWPeZ2.js                                   544.44 kB │ gzip: 172.95 kB',
+  'dist/assets/RelayScene-ZJ40TKM7.js                              991.15 kB │ gzip: 265.81 kB'
+]
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking:
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+40eaee295d4113f9b3038e3545e91dee9af356de [
+  'dist/assets/index-EaRiwp2o.css                                   65.96 kB │ gzip:  16.84 kB',
+  'dist/assets/index-Bbd_xU-W.js                                   553.21 kB │ gzip: 175.90 kB',
+  'dist/assets/RelayScene-cbjssciC.js                              992.64 kB │ gzip: 266.30 kB'
+]
+{
+  table: 'WarmRelay-demo-practice-5177',
+  organizationId: 'demo',
+  seededAt: '2026-12-20T10:57:35.949Z'
+}
+2026-12-20T10:57:36.392Z a4516abfb6e9249e334f51557dbeb9556a620363 before
+1440 film 200.5 858.4 278
+1440 bypass 148.8 663.8 8
+1440 reduced 150.4 undefined 0
+1440 direct 163.8 846.8 6
+1440 coordinator 163.1 833.5 6
+390 film 162.3 636 509
+390 bypass 152.2 580 11
+390 reduced 154.7 undefined 0
+390 direct 164.3 762.7 15
+390 coordinator 150.2 767 11
+2026-12-20T10:58:37.396Z 40eaee295d4113f9b3038e3545e91dee9af356de after
+1440 film 200.9 616.3 364
+1440 bypass 169.8 688 8
+1440 reduced 172.4 undefined 0
+1440 direct 182.2 undefined 0
+1440 coordinator 154.8 829.9 6
+390 film 172 473.2 595
+390 bypass 161.5 562.6 11
+390 reduced 179.8 undefined 0
+390 direct 169.2 undefined 0
+390 coordinator 162.9 747.8 11
+{
+  table: 'WarmRelay-demo-practice-5177',
+  missions: 0,
+  lots: 2,
+  needs: 3,
+  discrepancies: []
+}
+Exit 0

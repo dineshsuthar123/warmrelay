@@ -1,0 +1,80 @@
+{
+  "source": "915c7b50a7151c8033b1a3a02cdb99c0ebc1f6de",
+  "browser": "156.0.8078.4",
+  "zoom": 2,
+  "initial": {
+    "width": 1422,
+    "height": 804,
+    "pixelRatio": 1,
+    "overflows": [
+      0
+    ]
+  },
+  "zoomed": {
+    "width": 711,
+    "height": 402,
+    "pixelRatio": 2,
+    "overflows": [
+      0
+    ]
+  },
+  "test": [
+    {
+      "trigger": "Site A High priority · Open12 unassigned12 requested · 0 committed · 0 received20 Dec · 15:34 – 21 Dec · 06:04 ISTConfirmed 12m ago · Request #AClose inspection ",
+      "metrics": {
+        "width": 711,
+        "height": 402,
+        "pixelRatio": 2,
+        "overflows": [
+          0
+        ]
+      }
+    },
+    {
+      "trigger": "West Collection Point8 available · 8 ready 19 Dec · 16:04 – 19 Jan · 16:04 ISTClose 1 lot",
+      "metrics": {
+        "width": 711,
+        "height": 402,
+        "pixelRatio": 2,
+        "overflows": [
+          0
+        ]
+      }
+    },
+    {
+      "trigger": "Receipt",
+      "metrics": {
+        "width": 711,
+        "height": 402,
+        "pixelRatio": 2,
+        "overflows": [
+          0
+        ]
+      }
+    },
+    {
+      "trigger": "View recent activity ",
+      "metrics": {
+        "width": 711,
+        "height": 402,
+        "pixelRatio": 2,
+        "overflows": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "trigger": "Inspect request at Site A ",
+      "metrics": {
+        "width": 711,
+        "height": 402,
+        "pixelRatio": 2,
+        "overflows": [
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,5 +1,38 @@
 # WarmRelay release verification
 
+## Discoverable opening and public origins · 20 December 2026 IST
+
+[Design and performance report](evidence/opening/README.md) · [Measurement tables](evidence/opening/measurements.md) · [Public walkthrough](evidence/opening/after/watch.mp4) · [Operator recording](evidence/opening/after/walkthrough.mp4) · [Visual review](docs/ux-review.md)
+
+The local branch `experience/opening-and-origins` continues `experience/working-cloth` at `a4516abfb6e9249e334f51557dbeb9556a620363`. Application changes are in `915c7b50a7151c8033b1a3a02cdb99c0ebc1f6de`. Final tested source is `40eaee295d4113f9b3038e3545e91dee9af356de`. The six lines added between them anchor a test clock. The production Vite entry hash remains `index-Bbd_xU-W.js`. The evidence commit can be checked with `git diff --exit-code 40eaee2 HEAD -- . ':(exclude)*.md' ':(exclude)evidence/**'`.
+
+| Local check | Observed |
+| --- | --- |
+| [Typecheck, build, audit](evidence/opening/after/build.txt) | All exit 0. Vite large-chunk warning remains. npm reported zero known vulnerabilities on this run. |
+| [Local preflight](evidence/opening/after/preflight.txt) | Allowlist passed for 16 hashed assets and four shell files. No account or hosted-service check. |
+| [Integration and models](evidence/opening/after/integration.txt) | 87/87 in ten files, including intentionally injected failures. |
+| [Initial full browser run](evidence/opening/after/initial-browser.txt) | 22 passed, one failed, nine did not run. The 19 December fixture rewound board, lot and request times but left wall-clock location hours in place. The UI correctly returned zero ready. |
+| [Final unfiltered browser run](evidence/opening/after/browser.txt) | 32/32 in one worker. Both 1024 × 768 dates retain all readiness, visibility and complete-window assertions. Fourteen axe checks returned empty violation lists. |
+| [Offline installation and update](tests/e2e/core-worker.spec.ts) | First installation with nine optional requests held. An offline reload and a waiting worker preserved an original report through activation and one replay. No replacement operation. |
+| [Zoom and StrictMode](evidence/opening/after/zoom.txt) | 200% real tab zoom, focus return, single canvas and zero page errors in StrictMode. Also checked the [new public actions](evidence/opening/after/public-zoom.json). |
+| [Uncut arrivals](evidence/opening/after/trace.txt), [lab](evidence/opening/after/lab.txt) and [recording](evidence/opening/after/film.txt) | All exit 0. Zero terminal displacement and quiet settled windows. SwiftShader missed the intended sustained frame rates. |
+
+The 32 cases include the previous 24 plus three entry, three public page and two worker cases. They cover access restrictions, dropped responses, durable failure metadata and reauthentication, changed demand, assignment conflicts, same-key retry, offline reload, actor isolation, two tabs, draft recovery, incident proof, full return and independent receipt.
+
+| Reconciliation | Missions | Lots | Needs | Discrepancies |
+| --- | ---: | ---: | ---: | ---: |
+| [Serial browser drive](evidence/opening/after/browser.txt) | 4 | 3 | 4 | 0 |
+| [Worker lifecycle drive](evidence/opening/after/browser.txt) | 1 | 2 | 3 | 0 |
+| [Recorded handoff](evidence/opening/after/film.txt) | 1 | 2 | 3 | 0 |
+| [Original, 5173](evidence/opening/after/reconcile.txt) | 0 | 2 | 3 | 0 |
+| [Prior practice, 5175](evidence/opening/after/reconcile.txt) | 0 | 2 | 3 | 0 |
+| [Fresh preview, 5176](evidence/opening/after/reconcile.txt) | 0 | 2 | 3 | 0 |
+| [Consecutive build comparison, 5177](evidence/opening/pair/run.txt) | 0 | 2 | 3 | 0 |
+
+The two existing drives had no current suggested pairings. Their data and browser profiles were preserved. Port 5176 uses a new practice namespace with six possible pairings when inspected. Never move to another origin to recover a saved report. The 500-record category boundary includes terminal records. Activity is recent only. Automatic delivery replay pauses after 24 hours.
+
+This was local qualification only. No push, managed sign-in, cloud transaction or Scheduler verification, deployment, publication or submission. Earlier evidence follows under its original revision headings.
+
 ## Working cloth · 20 December 2026 IST
 
 **Local implementation on `experience/working-cloth`.** [Desktop arrival](evidence/cloth/after/arrival-1440.mp4) · [Portrait arrival](evidence/cloth/after/arrival-390.mp4) · [Task walkthrough](evidence/cloth/after/walkthrough.mp4) · [Before and after](docs/comparison.md) · [Controls, data and design](docs/working-cloth.md) · [Visual review](docs/ux-review.md)

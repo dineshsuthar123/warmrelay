@@ -1,5 +1,7 @@
 # The working cloth
 
+[The public continuation](../evidence/opening/README.md) adds a visible opening action, point-by-point stock inspection, an illustrated explanation when no handoff is active, a five-event excerpt and a final request link. The coordinator keeps the compact index described below. The measurements in this document cover the earlier working-cloth release.
+
 The first question below the city is “Which blankets could fill this request?” The lighter cloth carries the available quantity at one end of a loose thread. At the other end is a receiving request. The thread points at one possibility at a time. Its caption makes the reservation state explicit. All quantities and controls are HTML.
 
 [Before, desktop](../evidence/cloth/before/working-1440.png) · [After, desktop](../evidence/cloth/after/practice-1440.png) · [Before, portrait](../evidence/cloth/before/working-390.png) · [After, portrait](../evidence/cloth/after/practice-390.png) · [Inspect the sources](../evidence/cloth/after/source-1024.png) · [Walkthrough](../evidence/cloth/after/walkthrough.mp4)

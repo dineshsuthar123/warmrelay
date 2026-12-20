@@ -1,0 +1,48 @@
+40eaee295d4113f9b3038e3545e91dee9af356de
+2026-12-20T10:54:44.171Z | Windows x64 | Node v24.23.0 | Local only, SAM telemetry and EC2 metadata disabled, disposable UI test table
+
+$ npm.cmd run typecheck
+> warmrelay@0.1.0 typecheck
+> tsc
+Exit 0
+
+$ npm.cmd run build
+> warmrelay@0.1.0 build
+> vite build --config apps/web/vite.config.ts
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2416 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                   0.53 kB │ gzip:   0.33 kB
+dist/sw.js                                                        2.36 kB
+dist/assets/linen-YdO_ox6M.webp                                   4.68 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2        14.90 kB
+dist/assets/instrument-sans-latin-wght-normal-BbzFLZTg.woff2     30.09 kB
+dist/assets/hem-Bk9g9_9y.webp                                    46.43 kB
+dist/assets/blankets-pqFMb-Kf.webp                               51.71 kB
+dist/assets/city-portrait-llwSHkJM.webp                          52.91 kB
+dist/assets/fraunces-latin-standard-normal-CKNOLCeG.woff2        67.38 kB
+dist/assets/fraunces-latin-standard-italic-BY_xkvmD.woff2        81.54 kB
+dist/assets/swatch-sH9CCHVc.webp                                 81.54 kB
+dist/assets/city-C6NC8owd.webp                                   95.63 kB
+dist/assets/macro-C3JDyI8L.webp                                 189.48 kB
+dist/assets/loom-BfApPIAb.glb                                 2,065.52 kB
+dist/assets/index-EaRiwp2o.css                                   65.96 kB │ gzip:  16.84 kB
+dist/assets/oidc-client-ts-Unqf1BKj.js                           67.45 kB │ gzip:  17.04 kB
+dist/assets/index-Bbd_xU-W.js                                   553.21 kB │ gzip: 175.90 kB
+dist/assets/RelayScene-cbjssciC.js                              992.64 kB │ gzip: 266.30 kB
+
+✓ built in 681ms
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Exit 0
+
+$ npm.cmd audit
+found 0 vulnerabilities
+Exit 0
