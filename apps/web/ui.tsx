@@ -93,19 +93,40 @@ export function Panel({
     </dialog>
   );
 }
-export function Activity({ b, id }: { b: Board; id?: string }) {
+export function Activity({
+  b,
+  id,
+  excerpt,
+}: {
+  b: Board;
+  id?: string;
+  excerpt?: (route: string) => void;
+}) {
   const list = b.activity.filter((x) => !id || id === x.missionId);
   return (
-    <section className="folio">
+    <section className={excerpt ? "folio record-excerpt" : "folio"}>
       <div className="folio-heading">
-        {id ? "Handoff #" + short(id) : "Drive record"}
-        <small>Recent events only · Times in IST</small>
-      </div>
-      <ol className="activity">
-        {list.length === 0 ? (
-          <li>Handoffs and changes will appear here.</li>
+        {excerpt ? (
+          <h2>Drive record</h2>
+        ) : id ? (
+          "Handoff #" + short(id)
         ) : (
-          list.map((x) => (
+          "Drive record"
+        )}
+        <small>Recent events only · Times in IST</small>
+        {excerpt && (
+          <button className="text" onClick={() => excerpt("activity")}>
+            View recent activity <ArrowRight />
+          </button>
+        )}
+      </div>
+      {list.length ? (
+        <StableList
+          as="ol"
+          className="activity"
+          items={list}
+          limit={excerpt ? 5 : undefined}
+          render={(x) => (
             <li key={x.id}>
               <b>
                 {x.actor} {x.message}
@@ -115,10 +136,26 @@ export function Activity({ b, id }: { b: Board; id?: string }) {
                 <time dateTime={x.at}>{stamp(x.at)} IST</time>
                 {x.missionId && " · #" + short(x.missionId)}
               </small>
+              {excerpt &&
+                x.missionId &&
+                b.missions.some((m) => m.id === x.missionId) && (
+                  <button
+                    className="text"
+                    onClick={() => excerpt("mission/" + x.missionId)}
+                  >
+                    View handoff #{short(x.missionId)} <ArrowRight />
+                  </button>
+                )}
             </li>
-          ))
-        )}
-      </ol>
+          )}
+        />
+      ) : (
+        <p>
+          {excerpt
+            ? "No recent events. Reservations, receipts, returns and corrections will appear here."
+            : "Handoffs and changes will appear here."}
+        </p>
+      )}
     </section>
   );
 }
@@ -204,10 +241,14 @@ export function StableList<T extends { id: string }>({
   items,
   render,
   className = "",
+  as: Container = "div",
+  limit,
 }: {
   items: T[];
   render: (t: T) => ReactNode;
   className?: string;
+  as?: "div" | "ol";
+  limit?: number;
 }) {
   const [order, freeze] = useState<string[]>([]);
   const pointer = useRef(false),
@@ -224,7 +265,7 @@ export function StableList<T extends { id: string }>({
       )
     : items;
   return (
-    <div
+    <Container
       className={className}
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") {
@@ -247,8 +288,10 @@ export function StableList<T extends { id: string }>({
         }
       }}
     >
-      {shown.map(render)}
-    </div>
+      {/* Limit only after applying the held order. Polling cannot push a
+          focused entry out of the excerpt while it's still in the board. */}
+      {(limit ? shown.slice(0, limit) : shown).map(render)}
+    </Container>
   );
 }
 export function Empty({

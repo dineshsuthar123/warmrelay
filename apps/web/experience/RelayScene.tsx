@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Studio, disposeModels } from "./render/studio";
 import type { SceneProps } from "./model";
 
-const url = new URL("./art/loom.glb", import.meta.url).href;
+import { loom } from "./loom";
 
 function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
   const state = useRef(props);
@@ -90,21 +90,19 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
       if (!dt.failed) state.current.onFailure("Textile shader unavailable");
       dt.failed = true;
     };
-    const controller = new AbortController();
-    const loader = new GLTFLoader();
-    fetch(url, { signal: controller.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error("Missing weave");
-        return r.arrayBuffer();
-      })
-      .then((data) => loader.parseAsync(data, ""))
-      .then((gltf) => {
+    loom()
+      .then(async (data) => {
+        if (dead) return;
+        performance.mark("loom-parse");
+        const gltf = await new GLTFLoader().parseAsync(data, "");
+        performance.mark("loom-parsed");
         if (dead) {
           disposeModels(gltf.scene);
           return;
         }
         studio.current = new Studio(gltf.scene, state.current);
         scene.add(studio.current.world);
+        performance.mark("loom-scene");
         dt.ready = false;
         invalidate();
       })
@@ -114,7 +112,6 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
     return () => {
       dead = true;
       visibility.disconnect();
-      controller.abort();
       gl.debug.onShaderError = onShaderError;
       canvas.removeEventListener("webglcontextlost", lose);
       canvas.removeEventListener("pointermove", move);
@@ -152,7 +149,14 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
     let active;
     // A render callback executes outside React's error boundary.
     try {
-      active = studio.current.frame(p, camera as PerspectiveCamera, w, h, dt);
+      active = studio.current.frame(
+        p,
+        camera as PerspectiveCamera,
+        w,
+        h,
+        dt,
+        metrics.reduced,
+      );
       gl.render(scene, camera);
       // Opt-in local instrumentation. No identifiers or commands enter the trace.
       if (gl.domElement.hasAttribute("data-trace")) {
@@ -175,6 +179,7 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
               ],
               exposure: gl.toneMappingExposure,
               dpr: gl.getPixelRatio(),
+              adaptive: metrics.reduced,
               calls: gl.info.render.calls,
               triangles: gl.info.render.triangles,
             },
@@ -195,7 +200,10 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
       metrics.count++;
     }
     metrics.last = now;
-    const windowComplete = metrics.total > 1100;
+    // Decide early enough to lighten the macro shot. Keep the last pullback
+    // and the first home frame on exactly the same material and resolution.
+    if (p.intro && p.clock.time >= 12) metrics.slow = 0;
+    const windowComplete = metrics.total > 720;
     if (!metrics.ready || windowComplete || (metrics.active && !active)) {
       const fps =
         metrics.total > 0 ? (1000 * metrics.count) / metrics.total : 0;
@@ -205,6 +213,7 @@ function Runtime(props: SceneProps & { reduceOnce: (cap: number) => void }) {
         windowComplete &&
         metrics.count >= 3 &&
         fps < 26 &&
+        (!p.intro || p.clock.time < 12) &&
         !metrics.reduced
       ) {
         metrics.slow++;

@@ -63,6 +63,18 @@ function blocksBoard(error: unknown): error is Failure {
     ([401, 403].includes(error.status) || error.code === "WORKSPACE_LIMIT")
   );
 }
+// The first poster is visible before optional 3D. Request just the matching
+// image on root navigation, while waiting for the authorized board.
+if (!location.hash && !location.search) {
+  const poster = document.createElement("link");
+  poster.rel = "preload";
+  poster.as = "image";
+  poster.fetchPriority = "high";
+  poster.href = matchMedia("(max-width:849px)").matches
+    ? new URL("./experience/art/city-portrait.webp", import.meta.url).href
+    : new URL("./experience/art/city.webp", import.meta.url).href;
+  document.head.append(poster);
+}
 if ("serviceWorker" in navigator)
   void navigator.serviceWorker.register("/sw.js").catch(() => {});
 const brand = (
@@ -342,9 +354,22 @@ function Drive({
     pick(t);
     open("match");
   };
-  const recovering = !!(queued || uncertain || sync.busy || sync.recovering);
+  const recovering = !!(
+    queued ||
+    uncertain ||
+    sync.busy ||
+    sync.recovering ||
+    draftId
+  );
   const blocked = !!(detail || modal);
-  const experience = useExperience(b, online, path, blocked, recovering);
+  const experience = useExperience(
+    b,
+    online,
+    path,
+    blocked,
+    recovering,
+    modal === "settings",
+  );
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (blocked) return;
@@ -662,7 +687,12 @@ function Drive({
         </section>
       );
     return (
-      <Register {...props} choose={choose} create={() => editor("need")} />
+      <Register
+        {...props}
+        online={online}
+        choose={choose}
+        create={() => editor("need")}
+      />
     );
   }
   const titles: Record<string, string> = {
@@ -818,16 +848,7 @@ function Drive({
           ) : modal === "settings" ? (
             <Settings
               e={experience}
-              enabled={
-                online &&
-                !recovering &&
-                !b.session.activeMissionId &&
-                path === "board"
-              }
-              replay={() => {
-                open(undefined);
-                experience.replay();
-              }}
+              replay={() => experience.replay(() => open(undefined))}
             />
           ) : modal === "matches" ? (
             <StableList

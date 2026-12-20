@@ -152,6 +152,10 @@ createServer(async (req, res) => {
     if (!file.startsWith(resolve("dist") + sep) || !types[extname(file)])
       return json(404, { code: "NOT_FOUND" });
     const bytes = await readFile(file);
+    // Only the static build is safe for shell revalidation. All other
+    // responses, including errors and account routes, retain no-store.
+    if (method === "GET" && !url.search)
+      res.setHeader("Cache-Control", "no-cache, max-age=0, must-revalidate");
     res.setHeader("Content-Type", types[extname(file)]);
     res.end(bytes);
   } catch {

@@ -219,6 +219,152 @@ export function clothData(b: Board, all: Task[]) {
 }
 type Field = ReturnType<typeof clothData>["fields"][number];
 
+function CollectionOrigins({
+  b,
+  data,
+  go,
+  online,
+}: {
+  b: Board;
+  data: ReturnType<typeof clothData>;
+  go: Nav;
+  online: boolean;
+}) {
+  const points = b.locations.filter((p) => p.kind === "COLLECTION");
+  return (
+    <section className="origins" aria-labelledby="origin-title">
+      <header>
+        <div>
+          <span className="cloth-label">
+            Collection points · {points.length > 4 ? "4 of " : ""}
+            {points.length}
+          </span>
+          <h2 id="origin-title">
+            Where the blankets are <em>waiting</em>
+          </h2>
+        </div>
+        <button className="text" onClick={() => go("map")}>
+          All locations <ArrowUpRight />
+        </button>
+      </header>
+      {!online && (
+        <p className="excess">
+          Last sync {stamp(b.now)} IST · Stock and collection windows may have
+          changed.
+        </p>
+      )}
+      {!points.length && <p>No collection points listed.</p>}
+      <StableList
+        className="origin-folds"
+        items={points}
+        limit={4}
+        render={(point) => (
+          <OriginFold
+            key={point.id}
+            b={b}
+            go={go}
+            point={point}
+            lots={data.stock.get(point.id) ?? []}
+            ready={data.ready}
+          />
+        )}
+      />
+    </section>
+  );
+}
+
+function OriginFold({
+  b,
+  go,
+  point,
+  lots,
+  ready,
+}: {
+  b: Board;
+  go: Nav;
+  point: Board["locations"][number];
+  lots: Lot[];
+  ready: Set<string>;
+}) {
+  const [expanded, expand] = useState(false);
+  const available = lots.reduce((n, l) => n + l.availableQty, 0);
+  const eligible = lots.reduce(
+    (n, l) => n + (ready.has(l.id) ? l.availableQty : 0),
+    0,
+  );
+  return (
+    <details
+      onToggle={(e) => expand(e.currentTarget.open)}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !e.currentTarget.open) return;
+        e.stopPropagation();
+        e.currentTarget.open = false;
+        e.currentTarget.querySelector("summary")?.focus();
+      }}
+    >
+      <summary>
+        <span className="depot-mark" aria-hidden="true">
+          <svg viewBox="0 0 72 58">
+            <path d="M7 31L20 9H51L65 31M12 31V50H60V31M20 9L14 31M28 9L26 31M43 9L46 31M51 9L58 31" />
+            <path d="M7 31Q11 38 16 31Q21 38 26 31Q31 38 36 31Q41 38 46 31Q51 38 56 31Q61 38 65 31M24 50V42Q24 40 27 40H45Q48 40 48 42V50M24 45H48" />
+          </svg>
+        </span>
+        <span className="depot-name">{point.name}</span>
+        {lots.every((l) => Number.isFinite(l.availableQty)) ? (
+          <span className="depot-qty">
+            <strong>{available}</strong> available · {eligible} ready
+          </span>
+        ) : (
+          <span>Stock unavailable</span>
+        )}
+        <span className="depot-hours">
+          <Clock3 /> {stamp(point.start)} – {stamp(point.end)} IST
+        </span>
+        <span className="cloth-action">
+          {lots.length
+            ? (expanded ? "Close " : "Inspect ") +
+              lots.length +
+              (lots.length === 1 ? " lot" : " lots")
+            : expanded
+              ? "No lots · Close"
+              : "No lots · Inspect point"}
+          <ArrowRight />
+        </span>
+      </summary>
+      {expanded && (
+        <div className="origin-lots">
+          {!lots.length && <p>No inspected lots here.</p>}
+          {lots.length > 3 && <small>Showing 3 of {lots.length} lots</small>}
+          <StableList
+            items={lots}
+            limit={3}
+            render={(l) => (
+              <button key={l.id} onClick={() => go("lot/" + l.id)}>
+                <span>
+                  Lot #{short(l.id)} ·{" "}
+                  {Number.isFinite(l.availableQty)
+                    ? l.availableQty + " available"
+                    : "Stock unavailable"}{" "}
+                  <ArrowUpRight />
+                </span>
+                {Number.isFinite(l.availableQty) && (
+                  <span>{stockCondition(b, l, point)}</span>
+                )}
+                <small>
+                  {stamp(l.start)} – {stamp(l.end)} IST
+                </small>
+              </button>
+            )}
+          />
+          <button className="text" onClick={() => go("location/" + point.id)}>
+            View point and all lots <ArrowUpRight />
+          </button>
+        </div>
+      )}
+    </details>
+  );
+}
+
 function StockOrigin({
   data,
   go,
@@ -417,7 +563,12 @@ export function WorkingCloth({
   clear,
   choose,
   create,
-}: ViewProps & { choose: (t: Task) => void; create: () => void }) {
+  online,
+}: ViewProps & {
+  choose: (t: Task) => void;
+  create: () => void;
+  online: boolean;
+}) {
   const data = useMemo(() => clothData(b, all), [b, all]);
   const [filter, search] = useState("");
   const query = term || filter;
@@ -459,16 +610,7 @@ export function WorkingCloth({
     ? "No eligible pairing is listed for this request"
     : data.reasons.join(" · ") || "No stock is ready for collection";
   return (
-    <div
-      className="cloth"
-      ref={work}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && opened) {
-          e.stopPropagation();
-          close();
-        }
-      }}
-    >
+    <div className="cloth" ref={work}>
       <div className="fold-edge" aria-hidden="true" />
       <div className="cloth-body">
         {data.fields.length > 6 && (
@@ -489,7 +631,15 @@ export function WorkingCloth({
             </span>
           </div>
         )}
-        <div className="spread-cloth">
+        <div
+          className="spread-cloth"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && opened) {
+              e.stopPropagation();
+              close();
+            }
+          }}
+        >
           <StockOrigin data={data} go={go} />
           {target && <PreviewThread origin={origin} target={target} />}
           {current?.count ? (
@@ -581,45 +731,49 @@ export function WorkingCloth({
           </button>
         </div>
         <CustodyEdge s={data.totals} />
-        <details className="sources-index">
-          <summary>
-            Collection points ·{" "}
-            {b.locations.filter((p) => p.kind === "COLLECTION").length}
-          </summary>
-          <div>
-            {b.locations
-              .filter((p) => p.kind === "COLLECTION")
-              .map((p) => {
-                const lots = data.stock.get(p.id) ?? [];
-                return (
-                  <section key={p.id}>
-                    <button
-                      className="text"
-                      onClick={() => go("location/" + p.id)}
-                    >
-                      {p.name} <ArrowUpRight />
-                    </button>
-                    <small>
-                      {stamp(p.start)} – {stamp(p.end)} IST
-                    </small>
-                    {lots.length ? (
-                      lots.map((l) => (
-                        <button key={l.id} onClick={() => go("lot/" + l.id)}>
-                          Lot #{short(l.id)} · {l.availableQty} available{" "}
-                          <ArrowRight />
-                        </button>
-                      ))
-                    ) : (
-                      <p>No inspected lots here.</p>
-                    )}
-                  </section>
-                );
-              })}
-          </div>
-          <button className="text" onClick={() => go("map")}>
-            All locations <ArrowUpRight />
-          </button>
-        </details>
+        {b.session.role === "public" ? (
+          <CollectionOrigins b={b} data={data} go={go} online={online} />
+        ) : (
+          <details className="sources-index">
+            <summary>
+              Collection points ·{" "}
+              {b.locations.filter((p) => p.kind === "COLLECTION").length}
+            </summary>
+            <div>
+              {b.locations
+                .filter((p) => p.kind === "COLLECTION")
+                .map((p) => {
+                  const lots = data.stock.get(p.id) ?? [];
+                  return (
+                    <section key={p.id}>
+                      <button
+                        className="text"
+                        onClick={() => go("location/" + p.id)}
+                      >
+                        {p.name} <ArrowUpRight />
+                      </button>
+                      <small>
+                        {stamp(p.start)} – {stamp(p.end)} IST
+                      </small>
+                      {lots.length ? (
+                        lots.map((l) => (
+                          <button key={l.id} onClick={() => go("lot/" + l.id)}>
+                            Lot #{short(l.id)} · {l.availableQty} available{" "}
+                            <ArrowRight />
+                          </button>
+                        ))
+                      ) : (
+                        <p>No inspected lots here.</p>
+                      )}
+                    </section>
+                  );
+                })}
+            </div>
+            <button className="text" onClick={() => go("map")}>
+              All locations <ArrowUpRight />
+            </button>
+          </details>
+        )}
       </div>
     </div>
   );

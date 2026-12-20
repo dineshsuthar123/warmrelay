@@ -967,3 +967,56 @@ body:has(dialog[data-focus="true"]) main {
     max-height: 96dvh;
   }
 }
+
+/* The primary destination and the optional story share one line where
+   space permits. Narrow screens keep both in normal reading order. */
+.atlas-stage
+  .work-copy:has(> .watch-opening)
+  > button:is(.linen, .watch-opening) {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: clamp(12px, 1.5vw, 26px);
+}
+.atlas-stage .work-copy:has(> .watch-opening) > button.watch-opening {
+  color: #f7d29c;
+  font-weight: 580;
+  font-size: clamp(15px, 1.08vw, 18px);
+  gap: 9px;
+  margin-right: 0;
+  text-align: left;
+  line-height: 1.3;
+}
+.watch-opening svg {
+  width: 25px;
+  height: 25px;
+  padding: 6px 5px 6px 7px;
+  border-radius: 50%;
+  border: 1px solid #daaa73;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.watch-opening:is(:hover, :focus-visible) svg {
+  background-color: #f7d29c;
+  color: #101923;
+}
+.opening-help {
+  display: block;
+  color: var(--linen);
+  margin-top: 6px;
+}
+@media (max-width: 490px) {
+  .atlas-stage .work-copy:has(> .watch-opening) > .linen {
+    padding-inline: 14px;
+    gap: 10px;
+  }
+  .atlas-stage .work-copy:has(> .watch-opening) > button.watch-opening {
+    gap: 6px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-opening svg {
+    transition: none;
+  }
+}

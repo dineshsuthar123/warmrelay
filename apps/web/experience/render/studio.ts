@@ -16,6 +16,8 @@ import {
   Material,
   SphereGeometry,
   MeshBasicMaterial,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
   LineSegments,
   InstancedMesh,
 } from "three";
@@ -38,7 +40,8 @@ const ease = (a: number, b: number, t: number) => MathUtils.smoothstep(t, a, b);
 // especially for historical receipts that must never kindle a new spark.
 const wave = (a: number, b: number, t: number) =>
   t <= a || t >= b ? 0 : Math.sin(Math.PI * ease(a, b, t));
-const base = (slot: Slot) => new Vector3(...positions[slot]);
+const base = (slot: Slot, out = new Vector3()) =>
+  out.fromArray(positions[slot]);
 const stitch = new Color("#ff8b3c"),
   gold = new Color("#ffd893"),
   mist = new Color("#aacee1");
@@ -113,13 +116,24 @@ function embroidery() {
   });
 }
 
+// These glTF children are fixed after construction. Each bundle instance
+// owns its own weights, even where the underlying geometry is shared.
+const morphs = new WeakMap<Object3D, number[][]>();
 function setMorph(object: Object3D, amount: number, crest?: number) {
-  object.traverse((child) => {
-    const weights = (child as Mesh).morphTargetInfluences;
-    if (!weights) return;
+  let targets = morphs.get(object);
+  if (!targets) {
+    const list: number[][] = [];
+    object.traverse((child) => {
+      const weights = (child as Mesh).morphTargetInfluences;
+      if (weights) list.push(weights);
+    });
+    morphs.set(object, list);
+    targets = list;
+  }
+  for (const weights of targets) {
     weights[0] = amount;
     if (weights.length > 1 && crest !== undefined) weights[1] = crest;
-  });
+  }
 }
 
 // Distant repetitions have no individual motion or picking. Batch each
@@ -207,6 +221,19 @@ export class Studio {
   private readonly aim = new Vector3();
   private readonly target = new Vector3();
   private readonly projection = new Vector3();
+  private readonly source = new Vector3();
+  private readonly receiving = new Vector3();
+  private readonly destination = new Vector3();
+  private readonly center = new Vector3();
+  private readonly offset = new Vector3();
+  private readonly startPoint = new Vector3();
+  private readonly endPoint = new Vector3();
+  private readonly adaptiveMaterials = new Map<
+    MeshStandardMaterial,
+    MeshLambertMaterial
+  >();
+  private readonly originalMaterials = new Map<Mesh, MeshStandardMaterial>();
+  private adaptive = false;
   private readonly terrain: Group;
   private readonly pointer = new Vector2();
   private readonly track = new Vector2();
@@ -384,6 +411,38 @@ export class Studio {
     group.add(item.clone());
     return group;
   }
+  // Very rough dyed wool is predominantly diffuse. On sustained slow draws
+  // omit its specular pass, retaining the same normals, dyes and point lights.
+  // Never substitute the window, porch, thread or receipt materials.
+  private setDetail(adaptive: boolean) {
+    if (adaptive === this.adaptive) return;
+    this.adaptive = adaptive;
+    this.fabric.detail(adaptive);
+    if (!this.originalMaterials.size) {
+      this.world.traverse((node) => {
+        if (!(node instanceof Mesh)) return;
+        const m = node.material;
+        if (!(m instanceof MeshStandardMaterial) || !m.map || !m.normalMap)
+          return;
+        this.originalMaterials.set(node, m);
+        if (!this.adaptiveMaterials.has(m)) {
+          this.adaptiveMaterials.set(
+            m,
+            new MeshLambertMaterial({
+              side: m.side,
+              color: m.color,
+              vertexColors: m.vertexColors,
+              map: m.map,
+              normalMap: m.normalMap,
+              normalScale: m.normalScale,
+            }),
+          );
+        }
+      });
+    }
+    for (const [node, m] of this.originalMaterials)
+      node.material = adaptive ? this.adaptiveMaterials.get(m)! : m;
+  }
   move(x: number, y: number, active = true) {
     this.pointer.set(x, y);
     this.activePointer = active;
@@ -420,7 +479,9 @@ export class Studio {
     w: number,
     h: number,
     delta: number,
+    adaptive = false,
   ) {
+    this.setDetail(adaptive);
     const { scene, clock, intro, paused, blocked } = props;
     const { focus, highlight } = scene;
     const t = intro ? clamp(clock.time, 0, 16) : 16;
@@ -476,8 +537,8 @@ export class Studio {
     const current = hero ? "Bundle" : focusOn;
     const from = hero ? "Depot0" : scene.from;
     const to = hero ? "Site1" : scene.accepted;
-    const a = base(from ?? "Depot0"),
-      b = base(to ?? "Site1");
+    const a = base(from ?? "Depot0", this.source),
+      b = base(to ?? "Site1", this.receiving);
     const atDoor =
       scene.state === "DELIVERED" || scene.state === "DELIVERY_REPORTED";
     const targetToken = atDoor ? 0.81 : scene.state === "IN_TRANSIT" ? 0.47 : 0;
@@ -498,7 +559,7 @@ export class Studio {
     const loft = hero ? ease(9.88, 10.84, t) : ease(0, 0.36, routePos);
     const angle = from === "Depot1" ? -0.18 : 0.47;
     const held = loft + this.unfurl * (1 - loft);
-    const center = new Vector3().lerpVectors(a, b, routePos);
+    const center = this.center.lerpVectors(a, b, routePos);
     center.x += (1 - held) * Math.sin(angle) * 0.31;
     center.y = lerp(
       0.38,
@@ -512,7 +573,7 @@ export class Studio {
     const landed = scene.state === "DELIVERED" && !hero ? settle : 0;
     if (!hero && scene.state === "DELIVERED") {
       center.lerp(
-        b.clone().add(new Vector3(to === "Site2" ? -0.18 : 0.27, 0.075, 1.28)),
+        this.offset.set(to === "Site2" ? -0.18 : 0.27, 0.075, 1.28).add(b),
         landed,
       );
     }
@@ -526,7 +587,7 @@ export class Studio {
     );
     setMorph(bundle, this.unfurl);
     const knot = this.actors.get("Knot")!;
-    knot.position.copy(center).add(new Vector3(0.96, 0.24, 0.3));
+    knot.position.set(0.96, 0.24, 0.3).add(center);
     const zoom =
       !!current &&
       (current === "Knot" ||
@@ -548,8 +609,7 @@ export class Studio {
     if (current) {
       goal.lerp(this.actors.get(current)!.position, zoom ? 0.82 : 0.65);
       if (comparing) {
-        goal
-          .copy(base(scene.proposed!))
+        base(scene.proposed!, goal)
           .add(a)
           .add(b)
           .multiplyScalar(1 / 3);
@@ -603,11 +663,9 @@ export class Studio {
     );
     const distance =
       (focal * width) / (aspect * 2 * Math.tan((camera.fov * Math.PI) / 360));
-    const target = new Vector3(
-      0.008 + 0.21 * ease(0, 3, t),
-      narrow ? 0.85 : 0.833,
-      0.145,
-    ).lerp(new Vector3(0, 0.245, 0), closeup);
+    const target = this.destination
+      .set(0.008 + 0.21 * ease(0, 3, t), narrow ? 0.85 : 0.833, 0.145)
+      .lerp(this.offset.set(0, 0.245, 0), closeup);
     target.lerp(center, glancing * 0.8);
     target.lerp(this.aim, enter);
     const yOffset = lerp(0.51, vertical, ease(2, 5, t));
@@ -620,7 +678,17 @@ export class Studio {
       .multiplyScalar(distance)
       .add(target);
     camera.lookAt(target);
-    camera.setViewOffset(w, h, (0.5 - offset) * w, (0.5 - yOffset) * h, w, h);
+    const dx = (0.5 - offset) * w,
+      dy = (0.5 - yOffset) * h,
+      view = camera.view;
+    if (
+      !view?.enabled ||
+      view.width !== w ||
+      view.height !== h ||
+      view.offsetX !== dx ||
+      view.offsetY !== dy
+    )
+      camera.setViewOffset(w, h, dx, dy, w, h);
     camera.updateMatrixWorld();
     this.fabric.mesh.visible = t < 4.32;
     if (this.fabric.mesh.visible) {
@@ -783,18 +851,18 @@ export class Studio {
     const tilt = wave(2.44, 7.02, t);
     const lamp = this.point;
     this.ribbon.mesh.visible = t < 10.88;
-    this.tufts.mesh.visible = t < 4.57 && props.quality === "rich";
+    this.tufts.mesh.visible =
+      t < 4.57 && props.quality === "rich" && !this.adaptive;
     this.tip.visible = this.bead.visible = this.spark.visible = false;
     lamp.intensity = 0.16;
     // Bring the eye from the rising amber fiber to the loading canopy.
     if (lead.mesh.visible) {
       const travel = ease(2.55, 6, t),
         magnitude = 1 + 2.05 * travel;
-      const p = new Vector3(),
-        end = new Vector3();
+      const end = this.offset;
       for (let i = 0; i < lead.points.length; i++) {
         const x = i / (lead.points.length - 1);
-        p.fromArray(macroYarn[i]);
+        const p = lead.points[i].fromArray(macroYarn[i]);
         p.x += this.track.x * 0.107 * ease(0.45, 0.76, x);
         p.y += this.track.y * 0.18 * ease(0.45, 0.76, x);
         p.x *= magnitude;
@@ -807,7 +875,6 @@ export class Studio {
           2.8 - 1.9 * x + Math.sin(x * 7.2),
         );
         p.lerp(end, open);
-        lead.points[i].copy(p);
       }
       lead.update(0.021 + 0.012 * travel);
       if (this.tufts.mesh.visible) {
@@ -838,12 +905,14 @@ export class Studio {
     const route = this.route;
     const cursor = hero ? undefined : s.inspect;
     const cordColor = prospective ? mist : stitch;
-    const start = a.clone().add(new Vector3(0, 0.51, 0.45));
-    const finish = b.clone().add(new Vector3(0, 0.22, 0.82));
+    const start = this.startPoint.set(0, 0.51, 0.45).add(a);
     // The arrival threshold keeps a gap until a receipt exists.
     const seated = arrival ? settle : 0;
     const gap = hero ? 0.56 : lerp(0.54, 0.13, seated);
-    const endpoint = finish.clone().lerp(start, gap * 0.17);
+    const endpoint = this.endPoint
+      .set(0, 0.22, 0.82)
+      .add(b)
+      .lerp(start, gap * 0.17);
     endpoint.x += 0.68 * seated;
     endpoint.z += 0.78 * seated;
     this.route.mesh.visible = active && t > 9.45;
@@ -887,14 +956,12 @@ export class Studio {
         const x = i / (this.loop.points.length - 1),
           ang = x * TAU;
         this.loop.points[i]
-          .copy(endpoint)
-          .add(
-            new Vector3(
-              0.255 * Math.sin(ang),
-              0.234 * (1 - Math.cos(ang)),
-              0.095 * Math.sin(ang * 2),
-            ),
-          );
+          .set(
+            0.255 * Math.sin(ang),
+            0.234 * (1 - Math.cos(ang)),
+            0.095 * Math.sin(ang * 2),
+          )
+          .add(endpoint);
       }
       this.loop.update(0.03);
       this.loop.uniforms.head.value = 0.67 + 0.33 * seated;
@@ -904,7 +971,7 @@ export class Studio {
     }
     this.fork.mesh.visible = !!s.proposed && !hero;
     if (this.fork.mesh.visible) {
-      const alt = base(s.proposed!);
+      const alt = base(s.proposed!, this.offset);
       alt.y += 0.31;
       alt.z += 0.96;
       for (let i = 0; i < this.fork.points.length; i++) {
@@ -930,14 +997,12 @@ export class Studio {
       for (let i = 0; i < this.selection.points.length; i++) {
         const th = (i / (this.selection.points.length - 1)) * TAU;
         this.selection.points[i]
-          .copy(c)
-          .add(
-            new Vector3(
-              Math.cos(th) * scale,
-              focus === "Bundle" ? -0.06 : 0.118,
-              Math.sin(th) * scale * 0.83,
-            ),
-          );
+          .set(
+            Math.cos(th) * scale,
+            focus === "Bundle" ? -0.06 : 0.118,
+            Math.sin(th) * scale * 0.83,
+          )
+          .add(c);
       }
       this.selection.update(0.019);
       this.selection.uniforms.dash.value = 32;
@@ -960,6 +1025,8 @@ export class Studio {
     } else lamp.position.set(0, 3, 0);
   }
   dispose() {
+    this.setDetail(false);
+    for (const matte of this.adaptiveMaterials.values()) matte.dispose();
     disposeModels(this.models, this.world);
   }
 }

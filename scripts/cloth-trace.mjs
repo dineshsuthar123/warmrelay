@@ -7,7 +7,7 @@ import { cpus, totalmem } from "node:os";
 const root =
   process.env.WARMRELAY_CAPTURE === "local"
     ? ".local/preview-captures"
-    : "evidence/cloth/after";
+    : "evidence/opening/after";
 mkdirSync(root, { recursive: true });
 const browser = await chromium.launch();
 const source = execFileSync("git", ["rev-parse", "HEAD"], {
@@ -42,8 +42,18 @@ function observe() {
     }
   }).observe({ entryTypes: ["layout-shift", "longtask"] });
   document.addEventListener("clothframe", (e) => {
-    const { t, film, size, pose, angle, dpr, calls, triangles, exposure } =
-      e.detail;
+    const {
+      t,
+      film,
+      size,
+      pose,
+      angle,
+      dpr,
+      adaptive,
+      calls,
+      triangles,
+      exposure,
+    } = e.detail;
     trace.renders.push({
       at: now(),
       t,
@@ -52,6 +62,7 @@ function observe() {
       pose,
       angle,
       dpr,
+      adaptive,
       calls,
       triangles,
       exposure,
@@ -134,7 +145,7 @@ function stats(t, start, end) {
 async function trace(width, height, adjust = false) {
   const viewport = { width, height };
   const ctx = await browser.newContext({
-    baseURL: "http://127.0.0.1:5175",
+    baseURL: "http://127.0.0.1:" + (process.env.PRACTICE_PORT || 5176),
     viewport,
     deviceScaleFactor: width < 600 ? 3 : 1,
     isMobile: width < 600,
@@ -225,6 +236,10 @@ async function trace(width, height, adjust = false) {
   if (!adjust) {
     expect(delta).toBeLessThanOrEqual(1);
     expect(next.pose).toEqual(last.pose);
+    expect(next.adaptive).toBe(last.adaptive);
+    expect(
+      await p.evaluate(() => document.activeElement === document.body),
+    ).toBe(true);
     expect(next.dpr).toBe(last.dpr);
     expect(next.exposure).toBe(last.exposure);
   } else {

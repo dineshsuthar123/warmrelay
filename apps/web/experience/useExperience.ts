@@ -31,22 +31,17 @@ function initialQuality(): Quality {
   }
   return matchMedia("(max-width: 740px)").matches ? "balanced" : "rich";
 }
-export function autoEntry(publicBoard: boolean, online: boolean) {
-  if (
-    !publicBoard ||
-    !online ||
-    location.hash ||
-    location.search ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    return false;
+// Diagnostic categories only. No identity or information about saved work.
+function policy(publicBoard: boolean, online: boolean) {
+  if (!publicBoard) return "operator";
+  if (!online) return "offline";
+  if (location.hash || location.search) return "direct";
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "reduced";
   try {
-    return (
-      !localStorage.getItem(pref) &&
-      localStorage.getItem("warmrelay:quality") !== "flat"
-    );
+    if (localStorage.getItem("warmrelay:quality") === "flat") return "flat";
+    return localStorage.getItem(pref) ? "visited" : "eligible";
   } catch {
-    return false;
+    return "storage";
   }
 }
 export function useExperience(
@@ -55,9 +50,10 @@ export function useExperience(
   path: string,
   blocked: boolean,
   recovering: boolean,
+  settings: boolean,
 ) {
   const [quality, setQuality] = useState(initialQuality);
-  const [status, setStatus] = useState<"loading" | "ready" | "flat">(
+  const [graphics, setStatus] = useState<"loading" | "ready" | "flat">(
     quality === "flat" ? "flat" : "loading",
   );
   const [reason, explain] = useState("");
@@ -67,7 +63,19 @@ export function useExperience(
   const [shot, setShot] = useState(0),
     [paused, pause] = useState(false);
   const [hidden, hide] = useState(document.hidden);
-  const initial = useRef(autoEntry(b.session.role === "public", online));
+  const [entry, diagnose] = useState(() =>
+    policy(b.session.role === "public", online),
+  );
+  const [manualError, explainManual] = useState("");
+  const pending = useRef<AbortController | undefined>(undefined),
+    focusIntro = useRef(false);
+  // A direct operational route needs only the static background. Once
+  // started, retain the renderer across inspections and ordinary navigation.
+  const [deferred, defer] = useState(path !== "board");
+  useLayoutEffect(() => {
+    if (path === "board") defer(false);
+  }, [path]);
+  const status = deferred ? "flat" : graphics;
   const root = useRef<HTMLDivElement>(null),
     timeline = useRef<gsap.core.Timeline | null>(null);
   const clock = useRef<Clock>({ time: 16, pulse: 0, angle: 0 }).current;
@@ -76,42 +84,98 @@ export function useExperience(
   const previous = useRef(b);
   const acknowledged = useRef(new Set<string>());
   const [finish, settle] = useState({ count: 0, id: "" });
-  const canPlay =
-    online &&
-    !blocked &&
-    !recovering &&
-    !b.session.activeMissionId &&
-    path === "board";
-  // Never let a late preference lookup take over an interaction or deep link.
-  useEffect(() => {
-    if (!initial.current) return;
-    let cancelled = false;
+  const unavailable = !online
+    ? "Reconnect before opening the story."
+    : recovering
+      ? "Finish or recover your saved work first."
+      : b.session.activeMissionId
+        ? "Finish your current handoff first."
+        : path !== "board"
+          ? "Return to the drive overview to play the opening."
+          : blocked && !settings
+            ? "Finish the open task first."
+            : "";
+  const canPlay = !unavailable;
+  function cancelCheck() {
+    pending.current?.abort();
+    pending.current = undefined;
+  }
+  // Invalidate an outstanding IndexedDB check before the new route or task
+  // can paint. A cancelled request never takes over after the user returns.
+  useLayoutEffect(() => {
+    explainManual("");
+    return cancelCheck;
+  }, [path, blocked, settings, unavailable]);
+  function requestOpening(manual: boolean, closeSettings?: () => void) {
+    if (intro || pending.current || !canPlay) return;
+    const check = new AbortController();
+    pending.current = check;
+    const locationAtStart = location.href;
     const cancel = () => {
-      cancelled = true;
+      cancelCheck();
+      if (!manual) diagnose("interaction");
     };
-    window.addEventListener("pointerdown", cancel);
-    window.addEventListener("keydown", cancel);
-    window.addEventListener("scroll", cancel);
+    const events = [
+      "pointerdown",
+      "keydown",
+      "hashchange",
+      "popstate",
+      "offline",
+    ];
+    if (!manual) events.push("scroll");
+    for (const name of events)
+      window.addEventListener(name, cancel, { signal: check.signal });
     void clearForIntroduction().then((clear) => {
-      if (!initial.current || cancelled || !clear || !canPlay || location.hash)
+      if (check.signal.aborted) return;
+      cancelCheck();
+      if (
+        locationAtStart !== location.href ||
+        !navigator.onLine ||
+        document.hidden
+      ) {
+        if (!manual) diagnose("interrupted");
         return;
-      initial.current = false;
+      }
+      if (!clear) {
+        if (manual)
+          explainManual(
+            "Check device storage and finish any saved work before playing.",
+          );
+        else diagnose("storage");
+        return;
+      }
+      closeSettings?.();
+      if (manual) window.scrollTo({ top: 0, behavior: "instant" });
+      focusIntro.current = manual;
+      diagnose(manual ? "manual" : "automatic");
+      explainManual("");
       store(pref, "1");
       clock.time = 0;
+      setShot(0);
+      pause(false);
       setPhase("intro");
     });
-    return () => {
-      cancel();
-      window.removeEventListener("pointerdown", cancel);
-      window.removeEventListener("keydown", cancel);
-      window.removeEventListener("scroll", cancel);
-    };
+  }
+  useEffect(() => {
+    if (entry !== "eligible") return;
+    if (canPlay && !blocked) requestOpening(false);
+    else diagnose("work");
+    // Eligibility is consumed on first mount only.
+    return cancelCheck;
   }, []);
+  useEffect(() => {
+    if (intro && focusIntro.current) {
+      focusIntro.current = false;
+      root.current
+        ?.querySelector<HTMLButtonElement>(".skip-intro")
+        ?.focus({ preventScroll: true });
+    }
+  }, [intro]);
   // Only an explicit bypass snaps the illustration. Natural playback reaches
   // the home pose while the clock and all the real controls are still mounted.
   const finishFilm = useCallback((skip: boolean) => {
-    focusHome.current = skip && !!root.current?.querySelector(".reel :focus");
-    initial.current = false;
+    focusHome.current = !!root.current?.querySelector(".reel :focus");
+    cancelCheck();
     store(pref, "1");
     timeline.current?.pause();
     clock.time = 16;
@@ -133,37 +197,35 @@ export function useExperience(
   }, [intro]);
   useEffect(() => {
     if (!intro) return;
+    let gesture = false;
+    const mark = () => {
+      gesture = true;
+    };
     const scroll = () => {
-      if (!root.current?.matches(":focus-within") && window.scrollY > 80)
+      if (
+        window.scrollY > 80 &&
+        (gesture || !root.current?.matches(":focus-within"))
+      )
         enter();
     };
     window.addEventListener("scroll", scroll, { passive: true });
-    return () => window.removeEventListener("scroll", scroll);
+    window.addEventListener("wheel", mark, { passive: true });
+    window.addEventListener("touchmove", mark, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("wheel", mark);
+      window.removeEventListener("touchmove", mark);
+    };
   }, [intro, enter]);
-  function replay() {
-    if (!online || recovering || b.session.activeMissionId || path !== "board")
-      return;
-    window.scrollTo(0, 0);
-    store(pref, "1");
-    root.current?.style.removeProperty("--film");
-    clock.time = 0;
-    setShot(0);
-    pause(false);
-    setPhase("intro");
+  function replay(closeSettings?: () => void) {
+    requestOpening(true, closeSettings);
   }
-  useEffect(() => {
-    if (
-      intro &&
-      ((!canPlay && !blocked) ||
-        recovering ||
-        !online ||
-        path !== "board" ||
-        b.session.activeMissionId)
-    )
-      enter();
-  }, [intro, canPlay, recovering, online, path, b.session.activeMissionId]);
+  useLayoutEffect(() => {
+    if (intro && (!canPlay || blocked)) enter();
+  }, [intro, canPlay, blocked, enter]);
   const onFailure = useCallback(
     (message: string) => {
+      diagnose("graphics-failed");
       explain(message);
       setStatus("flat");
       setQuality("flat");
@@ -310,7 +372,7 @@ export function useExperience(
   }, [b]);
   useEffect(
     () => () => {
-      void audio.current?.close();
+      void audio.current?.close().catch(() => {});
     },
     [],
   );
@@ -329,11 +391,14 @@ export function useExperience(
     osc.start(t);
     osc.stop(t + 1.2);
   }
+  function audioFailed() {
+    mute(false);
+    explain("Audio unavailable.");
+  }
   function toggleSound() {
     try {
       if (!sound) {
         audio.current ??= new AudioContext();
-        void audio.current.resume();
         tone(220);
       }
       mute(!sound);
@@ -343,8 +408,9 @@ export function useExperience(
     }
   }
   useEffect(() => {
-    if (!sound || hidden || paused) void audio.current?.suspend();
-    else void audio.current?.resume();
+    if (!sound || hidden || paused)
+      void audio.current?.suspend().catch(audioFailed);
+    else void audio.current?.resume().catch(audioFailed);
   }, [hidden, paused, sound]);
   useEffect(() => {
     if (sound && !hidden && !paused)
@@ -366,6 +432,10 @@ export function useExperience(
   }
   return {
     observe,
+    entry,
+    deferred,
+    unavailable,
+    manualError,
     quality,
     status,
     reason,

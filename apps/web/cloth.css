@@ -906,3 +906,477 @@ dialog .cloth-need {
     gap: 10px;
   }
 }
+
+/* Public continuation. Keep the original register and opening geometry. */
+.register:has(> .cloth-end) {
+  padding-bottom: 0;
+}
+.origins,
+.record-excerpt,
+.cloth-end {
+  color: #191d23;
+}
+.origins {
+  margin-top: clamp(20px, 3vw, 52px);
+  padding: clamp(34px, 4vw, 74px) 2vw;
+  position: relative;
+}
+.origins::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 20px;
+  border-top: 1px dashed #c49876;
+  background: linear-gradient(#c4966536, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14% 91%, transparent);
+}
+.cloth-label {
+  font:
+    650 clamp(12px, 1vw, 15px)/1.5 Instrument,
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #713a22;
+}
+.origins header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: clamp(24px, 2.8vw, 46px);
+}
+.origins h2,
+.handoff-story h2,
+.record-excerpt h2 {
+  font: 470 clamp(36px, 4.15vw, 72px)/1.03 var(--display);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  margin-top: 0.18em;
+}
+.origins h2 em {
+  color: #8a3418;
+}
+.origins .text,
+.origin-lots button,
+.record-excerpt .text {
+  color: #873519;
+  font-size: 16px;
+}
+.origin-folds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 34px 7%;
+  align-items: start;
+}
+.origin-folds details {
+  --tape: #86391e;
+  --width: clamp(64px, 6.7vw, 108px);
+  --gutter: clamp(16px, 2vw, 34px);
+  position: relative;
+  border-top: 1px dashed #a98260;
+}
+.origin-folds details:nth-child(even) {
+  --tape: #29465c;
+}
+.origin-folds summary {
+  display: grid;
+  grid-template-columns: var(--width) 1fr;
+  column-gap: var(--gutter);
+  align-items: start;
+  padding: 22px 0 6px;
+  text-align: left;
+  list-style: none;
+}
+.origin-folds summary::-webkit-details-marker {
+  display: none;
+}
+.origin-folds summary > span:not(.depot-mark) {
+  grid-column: 2;
+}
+.depot-mark {
+  grid-area: 1 / 1 / span 4;
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: -23px;
+  aspect-ratio: 0.78;
+  color: #ffedce;
+  transition: transform 0.25s;
+  transform: rotate(-2deg);
+  transform-origin: top center;
+  isolation: isolate;
+}
+.depot-mark::before,
+.depot-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tape) url("./experience/art/linen.webp") center/145% auto;
+  background-blend-mode: multiply;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+  box-shadow: inset 0 12px 9px -9px #0009;
+}
+.depot-mark::after {
+  inset: 0 6%;
+  background: none;
+  border-inline: 1px dashed #ffe8baab;
+}
+.depot-mark svg {
+  width: 82%;
+  height: auto;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  fill: none;
+  margin-bottom: 10%;
+}
+.origin-folds details:nth-child(even) .depot-mark {
+  transform: rotate(2deg);
+}
+.origins summary:is(:hover, :focus-visible) .depot-mark,
+.origins details[open] .depot-mark {
+  transform: rotate(0) scaleY(1.06);
+}
+.depot-name {
+  font: 500 clamp(26px, 2.4vw, 40px)/1.12 var(--display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.depot-qty {
+  display: block;
+  margin: 6px 0;
+  font-weight: 580;
+  font-size: clamp(16px, 1.3vw, 21px);
+  color: #3d4044;
+}
+.depot-qty strong {
+  font: 490 clamp(40px, 4.2vw, 74px)/1 var(--display);
+  color: var(--tape);
+  letter-spacing: -0.045em;
+  margin-right: 0.09em;
+}
+.depot-hours {
+  font-size: clamp(14px, 1.06vw, 17px);
+  font-weight: 540;
+  color: #40434a;
+}
+.depot-hours svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 3px;
+  vertical-align: -3px;
+}
+.origins .cloth-action {
+  margin-top: 12px;
+}
+.origins details[open] .cloth-action svg {
+  transform: rotate(-90deg);
+}
+.origin-lots {
+  padding-top: 10px;
+  margin-left: calc(var(--width) + var(--gutter));
+  animation: unroll 0.22s ease-out;
+}
+.origin-lots button:not(.text) {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  justify-items: start;
+  border-block-start: 1px dashed #ad825c;
+  padding: 12px 0;
+  gap: 4px;
+}
+.origin-lots button:not(.text):hover span:first-child {
+  text-decoration: underline;
+}
+.origin-lots button span + span {
+  color: #191d23;
+  font-weight: 600;
+}
+.origin-lots .text {
+  text-align: left;
+  padding: 0;
+}
+.strand-book input {
+  min-height: 44px;
+  width: min(240px, 100%);
+}
+.story-disclosure summary {
+  width: min(88%, 1320px);
+  margin: 0 auto;
+  padding: 18px 0;
+  border-block: 1px dashed #ad825c;
+  color: #843418;
+  font-size: 16px;
+}
+.handoff-story {
+  position: relative;
+  color: var(--linen);
+  background:
+    radial-gradient(
+      ellipse at 70% 32%,
+      #293e50e6 0%,
+      #111f2cee 50%,
+      #0b1621f5 80%
+    ),
+    url("./experience/art/linen.webp");
+  box-shadow:
+    inset 0 8px 12px -8px #020e18,
+    0 7px 10px -6px #57341f88;
+}
+.handoff-story::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0;
+  border-block: 2px dashed #cc8850a1;
+  pointer-events: none;
+}
+.handoff-story > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) 1fr;
+  width: min(88%, 1320px);
+  margin: auto;
+  padding: clamp(52px, 6vw, 96px) 0;
+  gap: 20px 5%;
+}
+.handoff-story .cloth-label {
+  color: #f5bc85;
+}
+.handoff-story h2 {
+  font-size: clamp(46px, 5.4vw, 92px);
+  max-width: 10ch;
+}
+.handoff-story h2 em {
+  color: #ffcc91;
+}
+.stitch-copy {
+  display: grid;
+}
+.stitch-copy p[aria-hidden="true"] {
+  visibility: hidden;
+}
+.stitch-copy p {
+  grid-area: 1 / 1;
+  font-size: clamp(17px, 1.32vw, 23px);
+  font-weight: 500;
+  line-height: 1.5;
+  max-width: 40ch;
+  color: var(--linen);
+  text-wrap: pretty;
+}
+.stitch-sampler {
+  grid-column: 2;
+  grid-row: 1/3;
+  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  --size: clamp(70px, 7.8vw, 132px);
+}
+.stitch-sampler button {
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  position: relative;
+  gap: 16px;
+  padding: 10px 0;
+  font: 480 clamp(18px, 1.65vw, 28px)/1.3 var(--display);
+  color: var(--linen);
+}
+.stitch-sampler button:focus-visible {
+  outline-color: var(--glow);
+}
+.stitch-sampler button svg {
+  width: var(--size);
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.25s;
+}
+.stitch-sampler button + button::before {
+  content: "";
+  position: absolute;
+  width: calc(100% - var(--size) * 0.68);
+  height: 22px;
+  right: calc(50% + var(--size) * 0.34);
+  top: calc(var(--size) * 0.36 + 10px);
+  border-bottom: 2px dashed #e6c7a8;
+  border-radius: 0 0 50% 50%;
+  pointer-events: none;
+}
+.stitch-sampler button:nth-child(3)::before {
+  transform: rotate(180deg);
+  margin-top: -22px;
+}
+.stitch-sampler button[data-woven="true"]::before {
+  border-bottom: 4px double #ffc07e;
+}
+.stitch-sampler button[data-woven="true"] svg,
+.stitch-sampler button[aria-pressed="true"] span {
+  color: #ffc07e;
+}
+.stitch-sampler button[aria-pressed="true"] span {
+  border-bottom: 2px solid currentColor;
+}
+.stitch-sampler button[aria-pressed="true"] svg {
+  fill: #8b381c;
+  filter: drop-shadow(0 3px 2px #0005);
+}
+.stitch-sampler button:is(:hover, :focus-visible) svg {
+  transform: translateY(-4px);
+}
+.record-excerpt,
+.cloth-end > div {
+  width: min(88%, 1320px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) 1fr;
+  gap: 18px 5%;
+  align-items: start;
+}
+.record-excerpt {
+  padding: clamp(40px, 5vw, 78px) 0;
+}
+.record-excerpt .folio-heading {
+  align-items: start;
+  flex-direction: column;
+  border: 0;
+  gap: 12px;
+  padding: 0;
+}
+.record-excerpt .folio-heading small,
+.record-excerpt > p {
+  font:
+    520 clamp(15px, 1.2vw, 20px)/1.5 Instrument,
+    sans-serif;
+  color: #40434a;
+}
+.record-excerpt .text {
+  padding-inline: 0;
+  font:
+    700 16px/1.4 Instrument,
+    sans-serif;
+}
+.record-excerpt > p,
+.record-excerpt .activity {
+  padding: 14px 0;
+  border-block: 3px double #ac8b6b;
+}
+.record-excerpt > p {
+  margin-block: auto;
+}
+.record-excerpt .activity li {
+  align-items: flex-start;
+}
+.record-excerpt .activity button {
+  font-size: 14px;
+}
+.cloth-end {
+  position: relative;
+  padding: 0 0 clamp(52px, 7.3vw, 140px);
+}
+.cloth-end:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(52px, 7.3vw, 140px);
+  transform: rotate(180deg);
+  background:
+    url("./experience/art/hem.webp") center/100% 100% no-repeat,
+    linear-gradient(#0b141e 42%, transparent 42%);
+}
+.cloth-end > div {
+  border-top: 1px dashed #ad825c;
+  padding: 28px 0 6px;
+  align-items: center;
+}
+.cloth-end button {
+  font: italic 510 clamp(24px, 2.4vw, 42px)/1.22 var(--display);
+  letter-spacing: -0.03em;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  color: #853114;
+  min-height: 48px;
+}
+.cloth-end button svg {
+  width: 1.1em;
+  height: 1.1em;
+  transition: transform 0.24s;
+}
+.cloth-end button:hover svg {
+  transform: translateX(5px);
+}
+@media (max-width: 900px) {
+  .origin-folds {
+    gap: 24px 4%;
+  }
+  .origin-folds details {
+    --width: 54px;
+    --gutter: 14px;
+  }
+  .handoff-story > div {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .stitch-sampler {
+    grid-column: auto;
+    grid-row: auto;
+    --size: clamp(52px, 15.2vw, 98px);
+  }
+  .stitch-sampler button {
+    font-size: clamp(16px, 3.7vw, 22px);
+    gap: 8px;
+  }
+  .handoff-story h2,
+  .handoff-story p {
+    max-width: none;
+  }
+}
+@media (max-width: 740px) {
+  .origin-folds,
+  .record-excerpt,
+  .cloth-end > div {
+    grid-template-columns: 1fr;
+  }
+  .origins {
+    padding-inline: 3%;
+  }
+  .origins header {
+    margin-bottom: 12px;
+  }
+  .origins header .text {
+    padding-inline: 0;
+  }
+  .origins .origin-folds {
+    gap: 18px;
+  }
+  .origin-lots {
+    margin-inline: 0;
+  }
+  .record-excerpt .folio-heading {
+    gap: 6px;
+  }
+  .cloth-end > div {
+    gap: 6px;
+  }
+  .cloth-end::after {
+    background-size:
+      140% 100%,
+      100% 100%;
+  }
+}
+@media (max-width: 375px) {
+  .origin-folds details {
+    --width: 48px;
+    --gutter: 12px;
+  }
+  .depot-name {
+    font-size: 25px;
+  }
+}

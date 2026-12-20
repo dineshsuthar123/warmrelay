@@ -15,7 +15,7 @@ const ctx = await browser.newContext({
 const output =
   process.env.WARMRELAY_CAPTURE === "local"
     ? ".local/preview-captures"
-    : "evidence/cloth/after";
+    : "evidence/opening/after";
 mkdirSync(output, { recursive: true });
 const phoneSize = { width: 390, height: 844 };
 const phone = await browser.newContext({
@@ -117,6 +117,7 @@ async function record() {
     "Coordinator    /    The solid thread still leads to Site A. Proposing Site B holds no capacity.",
   );
   await sign("coord");
+  await p.screenshot({ path: output + "/coordinator.png" });
   await pause(980);
   await click("Review destination");
   await click("Propose destination");
@@ -166,10 +167,23 @@ async function record() {
   phoneSource = await v.video()!.path();
   caption("Site B    /    Receiving staff count the blankets at the door.");
   await sign("siteB");
+  await p.screenshot({ path: output + "/receiving.png" });
   await pause(1300);
   await click("Review arrival");
   await click("Confirm receipt");
   await p.getByRole("checkbox").check();
+  // Measure only submissions after a real acknowledgement in this rehearsal.
+  await p.evaluate(() => {
+    const stage = document.querySelector<HTMLElement>(".atlas-stage")!;
+    stage.querySelector("canvas")!.dataset.trace = "1";
+    const frames: unknown[] = [];
+    Object.assign(window, { receiptFrames: frames });
+    document.addEventListener("clothframe", (event) => {
+      if (stage.dataset.finalStitch !== "1") return;
+      const { calls, triangles, dpr, adaptive } = (event as CustomEvent).detail;
+      frames.push({ at: performance.now(), calls, triangles, dpr, adaptive });
+    });
+  });
   await pause(1150);
   caption(
     "Receipt acknowledged    /    The last stitch closes. Site B has received 12 blankets.",
@@ -183,6 +197,14 @@ async function record() {
   await pause(2600);
   await p.screenshot({ path: output + "/received-3d.png" });
   await pause(500);
+  const samples = await p.evaluate(
+    () => (window as Window & { receiptFrames?: unknown[] }).receiptFrames,
+  );
+  expect(samples!.length).toBeGreaterThan(1);
+  writeFileSync(
+    output + "/receipt-frames.json",
+    JSON.stringify(samples) + "\n",
+  );
   const b = await (await p.request.get(url + "/api/v1/board")).json();
   expect(b.missions[0].state).toBe("DELIVERED");
   expect(b.needs[0].fulfilledQty).toBe(12);

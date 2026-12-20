@@ -8,7 +8,7 @@ const extension = resolve(".local", "zoom-check");
 const captures = resolve(
   process.env.WARMRELAY_CAPTURE === "local"
     ? ".local/preview-captures"
-    : "evidence/cloth/after",
+    : "evidence/opening/after",
 );
 mkdirSync(captures, { recursive: true });
 mkdirSync(extension, { recursive: true });

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { Board } from "../../../packages/contracts";
 import { time } from "../ui";
+import { prepareLoom } from "./loom";
 import { Still } from "./Still";
 import { login } from "../data";
 import type { Experience } from "./useExperience";
@@ -55,15 +56,7 @@ function Sound({ e }: { e: Experience }) {
     </button>
   );
 }
-export function Settings({
-  e,
-  replay,
-  enabled,
-}: {
-  e: Experience;
-  replay: () => void;
-  enabled: boolean;
-}) {
+export function Settings({ e, replay }: { e: Experience; replay: () => void }) {
   return (
     <div className="stack">
       <p>Choose how to explore the blanket. Flat keeps the objects still.</p>
@@ -80,15 +73,12 @@ export function Settings({
         ))}
       </div>
       {e.reason && <p role="status">{e.reason}</p>}
-      <button className="secondary" disabled={!enabled} onClick={replay}>
+      <button className="secondary" disabled={!!e.unavailable} onClick={replay}>
         <Play />
         Replay intro
       </button>
-      {!enabled && (
-        <p>
-          Replay from the drive overview when you’re online and have no work
-          pending.
-        </p>
+      {(e.unavailable || e.manualError) && (
+        <p role="status">{e.unavailable || e.manualError}</p>
       )}
       <p>
         This is a fictional schematic. A bundle represents a handoff. The thread
@@ -125,7 +115,7 @@ function Intro({ e }: { e: Experience }) {
               <span>{e.paused ? "Resume" : "Pause motion"}</span>
             </button>
           )}
-          <button onClick={e.enter}>
+          <button className="skip-intro" onClick={e.enter}>
             Skip intro <ArrowRight />
           </button>
         </div>
@@ -220,6 +210,11 @@ export function ExperienceShell({
   attention,
 }: Props) {
   const { anchors, scene, grouped } = projection;
+  const { quality } = e;
+  const showScene = !e.deferred && quality !== "flat";
+  useLayoutEffect(() => {
+    if (showScene) return prepareLoom();
+  }, [showScene]);
   useLayoutEffect(() => {
     const stage = e.root.current;
     if (!stage || !e.intro) return;
@@ -276,6 +271,8 @@ export function ExperienceShell({
         (e.intro ? " film" : "") +
         (compact && !e.intro ? " compact" : "")
       }
+      data-entry={e.entry}
+      data-deferred={e.deferred || undefined}
       data-phase={e.phase}
       data-shot={e.shot}
       data-graphics={e.status}
@@ -288,11 +285,11 @@ export function ExperienceShell({
       >
         <div className="art" aria-hidden="true">
           {e.status !== "ready" && !e.intro && <Still scene={scene} />}
-          {e.quality !== "flat" && (
+          {showScene && (
             <ArtBoundary fail={e.onFailure}>
               <Suspense fallback={null}>
                 <RelayScene
-                  quality={e.quality}
+                  quality={quality}
                   intro={e.intro}
                   paused={e.paused || e.hidden}
                   blocked={blocked || compact}
@@ -406,6 +403,25 @@ export function ExperienceShell({
         hidden={compact}
       >
         {children}
+        {(preview || role === "coordinator") && (
+          <>
+            <button
+              className="watch-opening"
+              disabled={!!e.unavailable}
+              onClick={() => e.replay()}
+            >
+              <Play aria-hidden="true" fill="currentColor" />
+              {e.quality === "flat"
+                ? "View the opening story"
+                : "Watch the opening · 16s"}
+            </button>
+            {(e.unavailable || e.manualError) && !blocked && (
+              <small className="opening-help" role="status">
+                {e.unavailable || e.manualError}
+              </small>
+            )}
+          </>
+        )}
       </div>
       <div
         inert={e.intro}

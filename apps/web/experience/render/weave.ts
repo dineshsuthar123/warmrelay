@@ -159,7 +159,13 @@ export function makeTwill() {
   mesh.name = "Macro twill • interlaced warp and weft";
   mesh.frustumCulled = false;
   mesh.renderOrder = -2;
-  return { mesh, uniforms };
+  return {
+    mesh,
+    uniforms,
+    // Index order keeps all of the yarn before the sub-pixel flyaways.
+    detail: (adaptive: boolean) =>
+      geo.setDrawRange(0, adaptive ? segments * sides * 6 : index.length),
+  };
 }
 
 // Build a luminescent wool cord on an editable spine. Keep topology and
@@ -183,6 +189,10 @@ export class Cord {
   private readonly side = new Vector3();
   private readonly cur = new Vector3();
   private readonly ahead = new Vector3();
+  private readonly previous: Vector3[];
+  private radius = 0;
+  private readonly ring: Vector3[];
+  revision = 0;
   constructor(
     label: string,
     count = 7,
@@ -190,6 +200,11 @@ export class Cord {
     readonly sides = 6,
   ) {
     this.points = Array.from({ length: count }, () => new Vector3());
+    this.previous = this.points.map((p) => p.clone());
+    this.ring = Array.from({ length: sides + 1 }, (_, j) => {
+      const angle = (j / sides) * Math.PI * 2;
+      return new Vector3(Math.cos(angle), Math.sin(angle), 0);
+    });
     this.spine = new CatmullRomCurve3(this.points, false, "catmullrom", 0.42);
     const geo = new BufferGeometry();
     const verts: number[] = [],
@@ -245,6 +260,17 @@ export class Cord {
     this.mesh.renderOrder = 1;
   }
   update(radius: number) {
+    // Only these inputs change tube positions. Camera, head, dash, light and
+    // receipt glow can animate without resubmitting the vertex buffer.
+    if (
+      this.radius === radius &&
+      this.points.every((p, i) => p.equals(this.previous[i]))
+    )
+      return;
+    this.radius = radius;
+    this.revision++;
+    for (let i = 0; i < this.points.length; i++)
+      this.previous[i].copy(this.points[i]);
     const { axis, binormal, side, cur, ahead, spine, length, sides } = this;
     const pos = this.mesh.geometry.attributes.position;
     side.set(0, 1, 0);
@@ -260,9 +286,8 @@ export class Cord {
       binormal.crossVectors(axis, side).normalize();
       side.crossVectors(binormal, axis);
       for (let j = 0; j <= sides; j++) {
-        const a = (j / sides) * Math.PI * 2,
-          c = Math.cos(a) * radius,
-          s = Math.sin(a) * radius;
+        const c = this.ring[j].x * radius,
+          s = this.ring[j].y * radius;
         pos.setXYZ(
           i * (sides + 1) + j,
           cur.x + side.x * c + binormal.x * s,
@@ -311,7 +336,10 @@ export function flyaways(cord: Cord) {
     spine = new Vector3(),
     curl = new Vector3(),
     up = new Vector3(0, 1, 0);
+  let last = -1;
   function update() {
+    if (last === cord.revision) return;
+    last = cord.revision;
     const pos = cord.mesh.geometry.attributes.position;
     let i = 0;
     for (const { row, col, radius, bend } of hairs) {
